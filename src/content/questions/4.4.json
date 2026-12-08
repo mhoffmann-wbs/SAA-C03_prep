@@ -3,8 +3,15 @@
     "id": "4.4-001",
     "taskId": "4.4",
     "kind": "single",
-    "objectives": ["4.4.10"],
-    "services": ["vpc-endpoints", "nat-gateway", "nat-instance", "s3"],
+    "objectives": [
+      "4.4.10"
+    ],
+    "services": [
+      "vpc-endpoints",
+      "nat-gateway",
+      "nat-instance",
+      "s3"
+    ],
     "stem": "Brightwater's image-processing EC2 instances run in private subnets. They download several terabytes a month from Amazon S3 buckets in the same Region through a NAT gateway, and the NAT gateway's data processing charges keep growing. Which change reduces this cost the MOST while keeping the instances private?",
     "options": [
       {
@@ -29,6 +36,1939 @@
       }
     ],
     "explanation": "The constraint is cost while staying private. A gateway endpoint for S3 is added to the subnets' route tables, keeps S3 traffic inside the AWS network and costs nothing extra, so the NAT gateway no longer processes those terabytes. An interface endpoint works but is billed, a NAT instance still carries the traffic, and public subnets break the privacy requirement.",
-    "sourceLinks": ["https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"]
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+    ]
+  },
+  {
+    "id": "4.4-002",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.8",
+      "4.4.4"
+    ],
+    "services": [
+      "nat-gateway",
+      "vpc"
+    ],
+    "stem": "Brightwater's development VPC spans three Availability Zones and has a zonal NAT gateway in each. Developers use them only for package downloads, nobody needs internet access during an AZ outage, and Bea Kowalski wants the LOWEST NAT cost. Which change meets this?",
+    "options": [
+      {
+        "text": "Keep one zonal NAT gateway per AZ so traffic never crosses zones",
+        "correct": false,
+        "rationale": "Three gateways cost three times the hours, and the availability this buys is not needed for development."
+      },
+      {
+        "text": "Replace the three gateways with one regional NAT gateway",
+        "correct": false,
+        "rationale": "A regional gateway bills hours in each AZ where it operates, so it automates the per-AZ design and does not shrink it."
+      },
+      {
+        "text": "Keep one zonal NAT gateway and point every private subnet's route table at it",
+        "correct": true,
+        "rationale": "It removes two hourly gateway charges, and the added cross-AZ transfer and single-AZ risk are acceptable for a development environment."
+      },
+      {
+        "text": "Add interface endpoints for the package repositories in every AZ",
+        "correct": false,
+        "rationale": "Each interface endpoint bills by the hour in each AZ and the repositories are public internet hosts."
+      }
+    ],
+    "explanation": "The constraint is lowest cost with no availability requirement. One shared zonal NAT gateway removes two hourly charges, at the price of cross-AZ traffic and a single point of failure that development can accept. Production would reverse this, and a regional gateway automates the per-AZ design rather than reducing its cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
+    ]
+  },
+  {
+    "id": "4.4-003",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.8"
+    ],
+    "services": [
+      "nat-gateway",
+      "vpc"
+    ],
+    "stem": "A Brightwater production VPC uses three Availability Zones and zonal NAT gateways. Aiko Tanaka requires that the loss of one AZ leaves egress working for the other two, and Bea Kowalski wants no avoidable cross-AZ data transfer. How should the NAT gateways be set up?",
+    "options": [
+      {
+        "text": "Create a zonal NAT gateway in each AZ and point each AZ's private route table at the gateway in its own AZ",
+        "correct": true,
+        "rationale": "Each AZ has its own egress path, so an AZ failure affects only that AZ, and traffic does not cross zones to reach a gateway."
+      },
+      {
+        "text": "Create one zonal NAT gateway and route all three AZs to it",
+        "correct": false,
+        "rationale": "If its AZ fails, the other two lose internet access, and traffic from them crosses AZs."
+      },
+      {
+        "text": "Create two zonal NAT gateways and route the third AZ to either of them",
+        "correct": false,
+        "rationale": "The third AZ pays cross-AZ transfer and depends on a gateway outside its own zone."
+      },
+      {
+        "text": "Run one NAT instance with a failover script in the first AZ",
+        "correct": false,
+        "rationale": "It remains a single point of failure, needs patching, and still draws cross-AZ traffic from the other zones."
+      }
+    ],
+    "explanation": "Zone independence plus no cross-AZ transfer requires an egress path inside every AZ. One zonal gateway per AZ with its own route table delivers that, and it is AWS's recommendation for production. Shared gateways, even two of them, trade availability and transfer cost for savings.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
+    ]
+  },
+  {
+    "id": "4.4-004",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.8",
+      "4.4.4"
+    ],
+    "services": [
+      "nat-gateway"
+    ],
+    "stem": "Brightwater's production workloads scale out into different Availability Zones as demand changes. Jonas Feld wants highly available outbound internet access with the LEAST operational effort, using a single route and without creating a gateway for each new zone by hand. Which solution fits?",
+    "options": [
+      {
+        "text": "A zonal NAT gateway in each AZ, with new gateways and routes added as zones are used",
+        "correct": false,
+        "rationale": "It works, but each new zone needs a gateway and route table change by hand."
+      },
+      {
+        "text": "An Auto Scaling group of NAT instances with a script that updates the routes",
+        "correct": false,
+        "rationale": "Patching, scripting and scaling NAT instances is the most operational work of the choices."
+      },
+      {
+        "text": "One zonal NAT gateway in the busiest AZ",
+        "correct": false,
+        "rationale": "It is a single point of failure for every other zone and adds cross-AZ transfer."
+      },
+      {
+        "text": "A regional NAT gateway that expands across the AZs where the workloads run",
+        "correct": true,
+        "rationale": "One gateway ID and one route serve the whole VPC, and AWS adds and removes AZ coverage automatically."
+      }
+    ],
+    "explanation": "The constraint is availability across a changing set of AZs with minimal effort. A regional NAT gateway automatically expands and contracts across AZs behind one route. It still bills hours per AZ, so it automates the design rather than making NAT cheaper, but zonal gateways or NAT instances need ongoing manual work.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
+    ]
+  },
+  {
+    "id": "4.4-005",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.8",
+      "4.4.4"
+    ],
+    "services": [
+      "nat-gateway"
+    ],
+    "stem": "An architect reads about regional NAT gateways before changing Brightwater's production design. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "It is billed for the hours in each Availability Zone where it operates, plus data processing",
+        "correct": true,
+        "rationale": "A regional gateway running in three AZs bills three NAT gateway-hours for each hour."
+      },
+      {
+        "text": "It expands to a new AZ immediately, with no delay at all",
+        "correct": false,
+        "rationale": "Expansion to a new AZ can take a while, and until then that AZ's traffic goes through an existing zone."
+      },
+      {
+        "text": "It supports private NAT for traffic to other private networks",
+        "correct": false,
+        "rationale": "Private NAT is not supported, so zonal gateways are used for it."
+      },
+      {
+        "text": "It uses one NAT gateway ID and one route, and needs no public subnet",
+        "correct": true,
+        "rationale": "AWS manages the AZ coverage behind a single VPC-level resource."
+      },
+      {
+        "text": "It always costs less than a single zonal NAT gateway",
+        "correct": false,
+        "rationale": "A single zonal gateway bills one gateway-hour, so a regional gateway across several AZs bills more."
+      }
+    ],
+    "explanation": "A regional gateway simplifies availability by automating one gateway per AZ in use, so it bills per AZ plus processing and is not a cost cut by itself. It does not support private NAT, and AZ expansion is not instant.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
+    ]
+  },
+  {
+    "id": "4.4-006",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.4"
+    ],
+    "services": [
+      "nat-instance",
+      "nat-gateway"
+    ],
+    "stem": "A Brightwater sandbox account has one private subnet whose instances download a few gigabytes of patches each month. It has no availability requirement, and the platform team accepts patching and managing an instance. Which choice has the LOWEST cost?",
+    "options": [
+      {
+        "text": "A zonal NAT gateway in the public subnet",
+        "correct": false,
+        "rationale": "It is managed and highly available, but its hourly and per-GB charges exceed the need for this tiny sandbox."
+      },
+      {
+        "text": "A small NAT instance in a public subnet",
+        "correct": true,
+        "rationale": "There is no per-gigabyte processing charge, and a small instance for tiny, non-critical traffic costs less than an hourly gateway."
+      },
+      {
+        "text": "A regional NAT gateway for the VPC",
+        "correct": false,
+        "rationale": "It adds hourly charges for each AZ where it operates, which is more than the sandbox needs."
+      },
+      {
+        "text": "An interface endpoint for each patch repository",
+        "correct": false,
+        "rationale": "The patch repositories are public internet hosts, and interface endpoints bill by the hour."
+      }
+    ],
+    "explanation": "With tiny, non-critical traffic and staff willing to operate it, a NAT instance undercuts a NAT gateway because it has no per-GB processing fee. It is wrong for production, where availability, bandwidth and patching favour NAT gateways.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html"
+    ]
+  },
+  {
+    "id": "4.4-007",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.4"
+    ],
+    "services": [
+      "nat-instance",
+      "nat-gateway"
+    ],
+    "stem": "Brightwater's production API calls an external payment partner through a NAT instance. During sales the instance hits its network limit, and a failed failover script once left the subnet without internet access. Jonas Feld wants this fixed with the LEAST ongoing operational work. What should the team do?",
+    "options": [
+      {
+        "text": "Move the NAT instance to a larger instance type",
+        "correct": false,
+        "rationale": "More capacity raises the limit, but the single point of failure and patching remain."
+      },
+      {
+        "text": "Replace the NAT instance with a NAT gateway in each AZ in use",
+        "correct": true,
+        "rationale": "NAT gateways are managed, scale automatically and are redundant within their AZ, so there is nothing to patch or script."
+      },
+      {
+        "text": "Run two NAT instances behind a network load balancer with health checks",
+        "correct": false,
+        "rationale": "This adds components and scripting to maintain, which is the operational work the team wants to avoid."
+      },
+      {
+        "text": "Give the application instances public IP addresses and remove NAT",
+        "correct": false,
+        "rationale": "This exposes the instances to the internet, which a production API tier should not be."
+      }
+    ],
+    "explanation": "The problems are a single point of failure, a bandwidth cap and operational work, which are the NAT instance's weaknesses. A managed NAT gateway removes all three. Larger instances and instance fleets keep the maintenance burden, and public IPs weaken security.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html"
+    ]
+  },
+  {
+    "id": "4.4-008",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.4"
+    ],
+    "services": [
+      "nat-gateway",
+      "nat-instance"
+    ],
+    "stem": "A junior engineer compares NAT gateways and NAT instances for Brightwater. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A NAT gateway is billed for each hour it exists and for each gigabyte it processes",
+        "correct": true,
+        "rationale": "The processing charge applies on top of any data transfer charge."
+      },
+      {
+        "text": "A NAT instance is a single point of failure unless failover is scripted, and the team must patch it",
+        "correct": true,
+        "rationale": "It is an EC2 instance that the team operates."
+      },
+      {
+        "text": "A NAT instance needs no changes to its source and destination check",
+        "correct": false,
+        "rationale": "The check must be disabled for it to forward traffic for other instances."
+      },
+      {
+        "text": "A NAT gateway has no hourly charge and bills only for processed data",
+        "correct": false,
+        "rationale": "It bills hours as well as processing."
+      },
+      {
+        "text": "A NAT instance scales automatically up to 100 Gbps",
+        "correct": false,
+        "rationale": "Its bandwidth is limited by the instance type and size."
+      }
+    ],
+    "explanation": "A NAT gateway bills per hour and per gigabyte, which is the usual surprise on the bill. A NAT instance has no processing fee but is operated by the team, with bandwidth bound by its size and a single point of failure.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
+    ]
+  },
+  {
+    "id": "4.4-009",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.10",
+      "4.4.4"
+    ],
+    "services": [
+      "vpc-endpoints",
+      "dynamodb",
+      "nat-gateway"
+    ],
+    "stem": "Brightwater's pipelines in private subnets write several terabytes a month to Amazon DynamoDB in the same Region through a NAT gateway, and the NAT processing charges are large. The instances must stay private, and Rafael Ortiz wants no change to application code. Which change cuts cost the MOST?",
+    "options": [
+      {
+        "text": "Add an interface endpoint for DynamoDB in each Availability Zone",
+        "correct": false,
+        "rationale": "DynamoDB uses gateway endpoints, and an interface endpoint would bill by the hour and per gigabyte."
+      },
+      {
+        "text": "Replace the NAT gateway with a larger NAT instance",
+        "correct": false,
+        "rationale": "The traffic still flows through a NAT device that the team must operate and keep available."
+      },
+      {
+        "text": "Place the instances in public subnets with Elastic IP addresses",
+        "correct": false,
+        "rationale": "This removes NAT cost but exposes the instances and breaks the private requirement."
+      },
+      {
+        "text": "Add a DynamoDB gateway endpoint to the subnets' route tables",
+        "correct": true,
+        "rationale": "Requests to DynamoDB go through the endpoint at no additional charge, so the NAT gateway no longer processes them."
+      }
+    ],
+    "explanation": "The constraint is cost with private instances, and the destination is DynamoDB, which has a gateway endpoint. Gateway endpoints add no charge, keep traffic on the AWS network and need only a route table entry. NAT devices still carry the traffic, and public subnets break privacy.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+    ]
+  },
+  {
+    "id": "4.4-010",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.10",
+      "4.4.4"
+    ],
+    "services": [
+      "vpc-endpoints",
+      "privatelink",
+      "nat-gateway"
+    ],
+    "stem": "Instances in Brightwater's private subnets send a large volume of records to Amazon Kinesis Data Streams through a NAT gateway. Bea Kowalski has confirmed that an interface endpoint's hourly and per-gigabyte charges would total less than the NAT gateway's processing and hourly charges. The traffic must stay private. What should the team do?",
+    "options": [
+      {
+        "text": "Create an interface VPC endpoint for Kinesis Data Streams and use its private DNS name",
+        "correct": true,
+        "rationale": "The traffic stays on the AWS network through PrivateLink, and the stated pricing makes it cheaper than the NAT path."
+      },
+      {
+        "text": "Create a gateway VPC endpoint for Kinesis Data Streams",
+        "correct": false,
+        "rationale": "Gateway endpoints exist only for Amazon S3 and DynamoDB, so none is available for Kinesis."
+      },
+      {
+        "text": "Move the instances to public subnets so they reach Kinesis directly",
+        "correct": false,
+        "rationale": "This removes the NAT cost but exposes the instances and breaks the private requirement."
+      },
+      {
+        "text": "Route the traffic through a Transit Gateway attached to the VPC",
+        "correct": false,
+        "rationale": "A Transit Gateway adds hourly and per-gigabyte charges and does not provide a path to Kinesis."
+      }
+    ],
+    "explanation": "Only S3 and DynamoDB have gateway endpoints, so a private path to Kinesis is an interface endpoint powered by PrivateLink. Since its charges were confirmed to be lower than NAT here, it is both private and cheaper. A gateway endpoint for Kinesis does not exist, and the other choices break privacy or add cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+      "https://aws.amazon.com/privatelink/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-011",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.10"
+    ],
+    "services": [
+      "vpc",
+      "vpc-endpoints"
+    ],
+    "stem": "Two tiers of a Brightwater application in one Region exchange a lot of data, and the data transfer line is growing. Which TWO changes reduce transfer charges? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Place the busiest pair of instances in the same Availability Zone where the availability requirement allows",
+        "correct": true,
+        "rationale": "Traffic between resources in the same AZ over private IPs is free, while cross-AZ traffic is charged."
+      },
+      {
+        "text": "Address the database by its public DNS name instead of its private name",
+        "correct": false,
+        "rationale": "Resolving to the public address sends traffic over a charged path."
+      },
+      {
+        "text": "Replicate the data to a second Region to read it from a nearer copy",
+        "correct": false,
+        "rationale": "Inter-Region transfer is charged and a copy adds storage cost."
+      },
+      {
+        "text": "Turn on cross-zone load balancing for a Network Load Balancer in front of the tier",
+        "correct": false,
+        "rationale": "It sends traffic across AZs, which adds data transfer charges."
+      },
+      {
+        "text": "Use private IP addresses for traffic between the tiers instead of public or Elastic IP addresses",
+        "correct": true,
+        "rationale": "Traffic over public or Elastic IP addresses is charged in each direction, even inside one Region."
+      }
+    ],
+    "explanation": "Private IPs avoid the charge for public and Elastic IP paths, and keeping chatty pairs in one AZ avoids cross-AZ charges when resilience allows. Public names, cross-zone balancing and extra Regions all add charged paths.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/pricing/on-demand/"
+    ]
+  },
+  {
+    "id": "4.4-012",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.3",
+      "4.4.10"
+    ],
+    "services": [
+      "nlb",
+      "elb"
+    ],
+    "stem": "After Brightwater enabled cross-zone load balancing on a Network Load Balancer, the EC2 data transfer line rose. Each Availability Zone has an equal number of targets and the zones receive similar traffic, so Jonas Feld sees no benefit from spreading it. What should the team do?",
+    "options": [
+      {
+        "text": "Move all targets into a single Availability Zone",
+        "correct": false,
+        "rationale": "This removes the transfer cost but also removes the multi-AZ resilience the design relies on."
+      },
+      {
+        "text": "Replace the Network Load Balancer with a Gateway Load Balancer",
+        "correct": false,
+        "rationale": "A Gateway Load Balancer serves traffic inspection appliances and does not address cross-zone transfer."
+      },
+      {
+        "text": "Turn cross-zone load balancing off for the Network Load Balancer",
+        "correct": true,
+        "rationale": "It is off by default for an NLB, and with equal targets per zone, keeping traffic in its zone avoids the cross-AZ transfer."
+      },
+      {
+        "text": "Add a second Network Load Balancer in each zone for the same targets",
+        "correct": false,
+        "rationale": "More load balancers add hourly capacity charges and the cross-zone behavior still applies."
+      }
+    ],
+    "explanation": "Cross-zone load balancing sends traffic to targets in other AZs, which is charged data transfer for an NLB, unlike an ALB where it is always on without a charge. With balanced zones, turning it off saves money and keeps availability. Collapsing zones or adding balancers does not fit.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html",
+      "https://aws.amazon.com/elasticloadbalancing/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-013",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.3",
+      "4.4.12"
+    ],
+    "services": [
+      "alb",
+      "elb"
+    ],
+    "stem": "Brightwater runs twelve microservices, each behind its own Application Load Balancer, and several balancers carry almost no traffic. Bea Kowalski wants to cut the load balancer line. Which TWO actions fit? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Replace each ALB with its own Network Load Balancer",
+        "correct": false,
+        "rationale": "This keeps one balancer per service and gives up the path routing the services use."
+      },
+      {
+        "text": "Add a Gateway Load Balancer in front of every service",
+        "correct": false,
+        "rationale": "It adds another balancer per service for inspection appliances the services do not need."
+      },
+      {
+        "text": "Delete any load balancer that has no registered targets",
+        "correct": true,
+        "rationale": "An idle balancer bills by the hour and serves no purpose."
+      },
+      {
+        "text": "Consolidate the services behind one ALB using host-based or path-based listener rules",
+        "correct": true,
+        "rationale": "One ALB can front many services, so the per-balancer hourly charge is paid once."
+      },
+      {
+        "text": "Enable cross-zone load balancing on each ALB",
+        "correct": false,
+        "rationale": "It is always on for an ALB and does not reduce the number of balancers."
+      }
+    ],
+    "explanation": "Load balancers bill per hour plus capacity units, so fewer balancers cost less. Host and path rules let one ALB host many services, and idle balancers with no targets are pure waste. Swapping or stacking other balancer types does not reduce the count.",
+    "sourceLinks": [
+      "https://aws.amazon.com/elasticloadbalancing/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-014",
+    "taskId": "4.4",
+    "kind": "order",
+    "objectives": [
+      "4.4.12",
+      "4.4.10"
+    ],
+    "services": [
+      "cost-explorer",
+      "cur",
+      "vpc-endpoints",
+      "nat-gateway"
+    ],
+    "stem": "Bea Kowalski has to investigate a NAT gateway data processing bill at Brightwater. Put the steps in the order she should follow.",
+    "steps": [
+      "Group the bill by service and usage type in Cost Explorer to confirm that NAT processing is the cost",
+      "Use VPC Flow Logs and the NAT gateway's CloudWatch metrics to find which instances send the traffic and where",
+      "Match the finding to a fix, such as an S3 gateway endpoint for traffic to S3",
+      "Verify that the NAT gateway's processed bytes drop, then tag and budget the resource"
+    ],
+    "explanation": "A cost review starts with where the money is, then who sends the traffic, then the matching fix, then a check that the change worked. Tagging and budgets come last so the next change is visible.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
+    ]
+  },
+  {
+    "id": "4.4-015",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.12"
+    ],
+    "services": [
+      "nat-gateway",
+      "alb",
+      "vpc-peering",
+      "vpc-endpoints"
+    ],
+    "stem": "While reviewing Brightwater's staging VPC for network savings, Bea Kowalski lists some resources. Which TWO resources bill by the hour without doing useful work and should be removed? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A route table associated with two private subnets",
+        "correct": false,
+        "rationale": "Route tables carry no charge and are needed for routing."
+      },
+      {
+        "text": "An Application Load Balancer with no registered targets",
+        "correct": true,
+        "rationale": "The balancer bills hourly and serves no traffic."
+      },
+      {
+        "text": "A VPC peering connection carrying steady traffic",
+        "correct": false,
+        "rationale": "Peering connections carry no hourly charge and serve an active flow."
+      },
+      {
+        "text": "An S3 gateway endpoint used by the data pipeline",
+        "correct": false,
+        "rationale": "Gateway endpoints have no additional charge and save NAT processing."
+      },
+      {
+        "text": "A NAT gateway in a subnet whose workloads were retired",
+        "correct": true,
+        "rationale": "Idle NAT gateways bill per hour whether or not traffic flows."
+      }
+    ],
+    "explanation": "Hourly-billed components such as NAT gateways, interface endpoints and load balancers cost money while they exist. Ones with no workload or targets should go. Gateway endpoints, peering connections and route tables carry no hourly charge.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html",
+      "https://aws.amazon.com/elasticloadbalancing/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-016",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.2",
+      "4.4.12"
+    ],
+    "services": [
+      "cost-explorer",
+      "budgets",
+      "cur"
+    ],
+    "stem": "After a release, Brightwater's NAT gateway processed terabytes more than usual. Daily traffic varies a lot, so Aiko Tanaka's fixed-dollar budget did not fire. Which TWO measures find such spikes and their source faster next time? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Lower the monthly budget threshold and check it each quarter",
+        "correct": false,
+        "rationale": "A fixed threshold still misses a spike inside the month and the quarterly check is too slow."
+      },
+      {
+        "text": "Enable AWS Config rules for the NAT gateway",
+        "correct": false,
+        "rationale": "Config tracks configuration changes and compliance, not cost."
+      },
+      {
+        "text": "Review the NAT gateway's bytes processed in CloudWatch and the Cost and Usage Report by resource",
+        "correct": true,
+        "rationale": "These show which gateway and which period caused the charge."
+      },
+      {
+        "text": "Create a Cost Anomaly Detection monitor with an alert subscription",
+        "correct": true,
+        "rationale": "Machine-learning detection flags unusual spend even when normal levels vary."
+      },
+      {
+        "text": "Run Compute Optimizer on the application instances",
+        "correct": false,
+        "rationale": "It recommends instance sizes and does not detect network cost spikes."
+      }
+    ],
+    "explanation": "Normal spend varies, so a fixed budget misses unusual spikes while anomaly detection learns the pattern. Per-resource data from CloudWatch and the Cost and Usage Report then pinpoint the gateway. Threshold edits, Compute Optimizer and Config do not do this.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+    ]
+  },
+  {
+    "id": "4.4-017",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.1",
+      "4.4.2"
+    ],
+    "services": [
+      "cost-allocation-tags",
+      "organizations"
+    ],
+    "stem": "A single Transit Gateway and several NAT gateways serve every Brightwater team, so Bea Kowalski cannot say which team owns the network cost. Which TWO actions improve visibility? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Rename the resources with the team name in their Name tag only, without activating cost allocation tags",
+        "correct": false,
+        "rationale": "Resource names do not appear as grouping dimensions in cost data unless tags are activated."
+      },
+      {
+        "text": "Move the Transit Gateway into each workload account",
+        "correct": false,
+        "rationale": "This duplicates hubs and their attachment charges."
+      },
+      {
+        "text": "Tag each network resource with Project and Owner and activate the tags as cost allocation tags",
+        "correct": true,
+        "rationale": "Activated tags appear in Cost Explorer and the cost reports for grouping and filtering."
+      },
+      {
+        "text": "Create one AWS Budget for the whole organization",
+        "correct": false,
+        "rationale": "One budget alerts on total spend but does not attribute it."
+      },
+      {
+        "text": "Host the shared Transit Gateway and Direct Connect in a dedicated networking account",
+        "correct": true,
+        "rationale": "The hub's cost and its data processing then show up separately from workload accounts."
+      }
+    ],
+    "explanation": "Attribution needs activated tags on resources and a clear account boundary for shared infrastructure. Names without activated tags, one big budget or duplicate hubs do not show who owns the cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.4-018",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.1"
+    ],
+    "services": [
+      "service-catalog",
+      "vpc",
+      "cost-allocation-tags"
+    ],
+    "stem": "Brightwater wants workload teams to launch their own VPCs from a standard design, with approved NAT and endpoint settings and the Project tag applied automatically. Teams must not hold permissions to create VPC resources directly. Which approach has the LEAST ongoing manual checking?",
+    "options": [
+      {
+        "text": "Email a CloudFormation template and ask teams to run it with their own roles",
+        "correct": false,
+        "rationale": "This requires teams to hold the permissions and nothing enforces the template or its tags."
+      },
+      {
+        "text": "Review each team's VPC in a monthly meeting and fix tags by hand",
+        "correct": false,
+        "rationale": "Manual review happens after resources exist and does not prevent non-standard designs."
+      },
+      {
+        "text": "Create a budget per team and wait for alerts",
+        "correct": false,
+        "rationale": "Budgets alert about spend and do not standardize or tag anything."
+      },
+      {
+        "text": "Publish the standard VPC as an AWS Service Catalog product with TagOptions and let teams launch it",
+        "correct": true,
+        "rationale": "Teams launch a vetted product through Service Catalog, so settings and tags are applied without direct VPC permissions."
+      }
+    ],
+    "explanation": "The need is self-service with enforced design and tags and no direct permissions. Service Catalog products encapsulate the approved template and apply TagOptions on launch. The others rely on trust and manual review.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.4-019",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.1",
+      "4.4.2"
+    ],
+    "services": [
+      "consolidated-billing",
+      "organizations"
+    ],
+    "stem": "Brightwater runs four AWS accounts, and each sends a modest amount of data to the internet each month. Noor Haddad asks whether the accounts get lower per-gigabyte rates on internet transfer if they are combined. How can this be achieved with the LEAST disruption?",
+    "options": [
+      {
+        "text": "Merge all workloads into one VPC in a single account",
+        "correct": false,
+        "rationale": "This is a large redesign, when billing aggregation needs no architecture change."
+      },
+      {
+        "text": "Join the accounts in one AWS Organizations organization so consolidated billing aggregates usage for tiered pricing",
+        "correct": true,
+        "rationale": "Usage is combined across member accounts, so the aggregate volume falls in the lower-rate tiers."
+      },
+      {
+        "text": "Buy a Reserved Instance in each account to unlock lower transfer rates",
+        "correct": false,
+        "rationale": "Reserved Instances discount compute and do not change data transfer rates."
+      },
+      {
+        "text": "Open a support case and ask for an enterprise rate card on each account",
+        "correct": false,
+        "rationale": "Tier pricing is applied automatically to combined organization usage and needs no case."
+      }
+    ],
+    "explanation": "Data transfer out is priced in tiers on aggregate usage, and consolidated billing in AWS Organizations combines member accounts' usage. No architecture change is needed. Reserved Instances apply to compute, and merging accounts is disruptive.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/pricing/on-demand/",
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.4-020",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.6",
+      "4.4.10"
+    ],
+    "services": [
+      "vpc-peering",
+      "transit-gateway"
+    ],
+    "stem": "Two Brightwater VPCs in the same Region, one for the data lake and one for analytics, exchange tens of terabytes a month. No other VPCs need to reach them. Rafael Ortiz wants the LOWEST cost for this traffic. Which connectivity should they use?",
+    "options": [
+      {
+        "text": "A Transit Gateway with an attachment for each VPC",
+        "correct": false,
+        "rationale": "It bills per attachment-hour and per gigabyte processed, which is more than needed for a single pair."
+      },
+      {
+        "text": "A Site-to-Site VPN between the two VPCs",
+        "correct": false,
+        "rationale": "VPN connections bill by the hour and carry encrypted traffic over the internet, with limited throughput."
+      },
+      {
+        "text": "A VPC peering connection between the two VPCs",
+        "correct": true,
+        "rationale": "Peering has no charge to create and no per-gigabyte processing fee, so heavy traffic costs the least."
+      },
+      {
+        "text": "An interface endpoint in each VPC exposing the other as a service",
+        "correct": false,
+        "rationale": "Interface endpoints bill by the hour and per gigabyte, and the design adds a service layer for no reason."
+      }
+    ],
+    "explanation": "For two VPCs with heavy traffic and no need for transitive routing, peering is the cheapest path because it has no hourly or processing charge. A Transit Gateway earns its fees when many networks need central routing.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    ]
+  },
+  {
+    "id": "4.4-021",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.6",
+      "4.4.5"
+    ],
+    "services": [
+      "transit-gateway",
+      "vpc-peering"
+    ],
+    "stem": "Brightwater is joining about forty VPCs across several accounts and an on-premises network. Jonas Feld wants central routing with the LEAST operational overhead as VPCs are added, accepting hourly and per-gigabyte charges. Which design fits?",
+    "options": [
+      {
+        "text": "An AWS Transit Gateway with one attachment per VPC and per connection to on premises",
+        "correct": true,
+        "rationale": "A central hub needs one attachment per network and supports transitive routing, so adding a VPC is one step."
+      },
+      {
+        "text": "A full mesh of VPC peering connections",
+        "correct": false,
+        "rationale": "The number of connections and route entries grows with the square of the VPC count, and peering is not transitive."
+      },
+      {
+        "text": "A hub VPC running routing instances that all other VPCs peer with",
+        "correct": false,
+        "rationale": "Peering is not transitive, and instances add patching and failover work."
+      },
+      {
+        "text": "Individual Site-to-Site VPN connections from each VPC to on premises",
+        "correct": false,
+        "rationale": "Each VPN adds hourly charges and tunnels to maintain, and does not provide routing between VPCs."
+      }
+    ],
+    "explanation": "Scale and operations matter more than per-gigabyte cost here. Transit Gateway acts as a hub with transitive routing and one attachment per network. Meshes and routing instances multiply the work, and per-VPC VPNs add cost and tunnels.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    ]
+  },
+  {
+    "id": "4.4-022",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.6"
+    ],
+    "services": [
+      "vpc-peering",
+      "transit-gateway"
+    ],
+    "stem": "An architect summarizes the cost model of VPC peering and AWS Transit Gateway for a review. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Peered VPCs may use overlapping CIDR ranges",
+        "correct": false,
+        "rationale": "Overlapping ranges are not allowed between peered VPCs."
+      },
+      {
+        "text": "Peering is not transitive, whereas a Transit Gateway routes between all attached networks through its route tables",
+        "correct": true,
+        "rationale": "A VPC cannot reach a third VPC through a peer, while the hub can."
+      },
+      {
+        "text": "A Transit Gateway has no per-gigabyte charge because traffic stays inside AWS",
+        "correct": false,
+        "rationale": "Data sent from attachments to the gateway is billed per gigabyte."
+      },
+      {
+        "text": "A peering connection can route traffic from one VPC through another peer to a third VPC",
+        "correct": false,
+        "rationale": "Peering is not transitive."
+      },
+      {
+        "text": "A peering connection has no charge to create, and a Transit Gateway bills per attachment-hour and per gigabyte sent to it",
+        "correct": true,
+        "rationale": "This is why heavy two-VPC traffic favours peering and large networks favour the hub."
+      }
+    ],
+    "explanation": "Peering is cheap and simple but one-to-one, while Transit Gateway charges attachment-hours and per-gigabyte processing in return for hub-and-spoke routing. Neither allows overlapping addresses between connected networks.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    ]
+  },
+  {
+    "id": "4.4-023",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.5",
+      "4.4.9"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "direct-connect"
+    ],
+    "stem": "A Brightwater regional office uploads about 2 GB of reports to a VPC each night and needs an encrypted private path. The office needs it working this week, and Noor Haddad wants the LOWEST cost. Which connection fits?",
+    "options": [
+      {
+        "text": "A Site-to-Site VPN connection over the existing internet link",
+        "correct": true,
+        "rationale": "It is billed by the connection-hour, sets up quickly and encrypts the traffic, which suits small, occasional transfers."
+      },
+      {
+        "text": "A dedicated Direct Connect connection at one gigabit per second",
+        "correct": false,
+        "rationale": "It needs a physical circuit that takes time to install and a port charge that this small volume does not justify."
+      },
+      {
+        "text": "A hosted Direct Connect connection from a partner",
+        "correct": false,
+        "rationale": "It is still a new circuit with port-hours and lead time, which is more than a small nightly upload needs."
+      },
+      {
+        "text": "A Direct Connect connection plus a VPN as backup",
+        "correct": false,
+        "rationale": "It doubles the cost and lead time for a small, non-critical flow."
+      }
+    ],
+    "explanation": "A small, occasional transfer with a short deadline favours VPN: quick to set up, cheapest private option, encrypted. Direct Connect's fixed port costs and lead time only pay off for steady, large flows.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html"
+    ]
+  },
+  {
+    "id": "4.4-024",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.5",
+      "4.4.14"
+    ],
+    "services": [
+      "direct-connect",
+      "site-to-site-vpn"
+    ],
+    "stem": "Brightwater's data center sends about 8 TB a day to AWS, around the clock, to feed analytics. Rafael Ortiz wants consistent latency and the LOWEST cost per gigabyte over the next three years. Which connectivity should they choose?",
+    "options": [
+      {
+        "text": "Several Site-to-Site VPN connections with ECMP",
+        "correct": false,
+        "rationale": "VPN throughput and consistency depend on the internet, and the transfer cost per gigabyte remains higher."
+      },
+      {
+        "text": "Transfers over the public internet with TLS",
+        "correct": false,
+        "rationale": "Data transfer out and variable performance make it a poor fit for a steady, large flow."
+      },
+      {
+        "text": "A dedicated AWS Direct Connect connection",
+        "correct": true,
+        "rationale": "A fixed port fee spread over steady, large volume gives a low per-gigabyte cost with a predictable path."
+      },
+      {
+        "text": "A VPN with an accelerated tunnel through Global Accelerator",
+        "correct": false,
+        "rationale": "It improves the internet path but adds accelerator charges and does not match a dedicated line."
+      }
+    ],
+    "explanation": "Steady large volume is where Direct Connect's fixed port cost pays back, with reduced per-gigabyte rates and predictable performance. VPN and internet paths depend on shared internet conditions.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/dedicated_connection.html"
+    ]
+  },
+  {
+    "id": "4.4-025",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.9",
+      "4.4.5"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "direct-connect"
+    ],
+    "stem": "Brightwater uses Direct Connect for its main data center link and must keep working if the circuit fails. The outage tolerance is a few minutes, and Bea Kowalski wants the LOWEST-cost backup. What should the team add?",
+    "options": [
+      {
+        "text": "A second dedicated Direct Connect circuit at another location",
+        "correct": false,
+        "rationale": "It gives higher resilience but costs a second port and circuit, which exceeds a few minutes of tolerance."
+      },
+      {
+        "text": "A Site-to-Site VPN connection as a backup path over the internet",
+        "correct": true,
+        "rationale": "It is the cheapest private backup, billed by the connection-hour, and can take over when the circuit fails."
+      },
+      {
+        "text": "A second Direct Connect connection from the same provider at the same location",
+        "correct": false,
+        "rationale": "It adds port cost, and a failure at the location would take out both connections."
+      },
+      {
+        "text": "Global Accelerator in front of the on-premises endpoints",
+        "correct": false,
+        "rationale": "It accelerates internet traffic to AWS endpoints and is not a backup path for a private link."
+      }
+    ],
+    "explanation": "A tolerance of a few minutes and a low-cost goal point to VPN as the Direct Connect backup. The Resiliency Toolkit describes higher-cost models for higher resilience needs, which the requirement does not ask for.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html"
+    ]
+  },
+  {
+    "id": "4.4-026",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.14",
+      "4.4.5"
+    ],
+    "services": [
+      "direct-connect"
+    ],
+    "stem": "A Brightwater warehouse site needs a private, steady link carrying about 200 Mbps of stock events, and the volume may double within a year. Bea Kowalski does not want to pay for much unused capacity. Which option fits BEST?",
+    "options": [
+      {
+        "text": "A dedicated Direct Connect connection at 10 Gbps",
+        "correct": false,
+        "rationale": "Port-hours for 10 Gbps pay for far more capacity than the site will use."
+      },
+      {
+        "text": "A dedicated Direct Connect connection at 1 Gbps",
+        "correct": false,
+        "rationale": "It is still oversized for this load, and the speed of a dedicated port cannot be changed later."
+      },
+      {
+        "text": "Four Site-to-Site VPN connections aggregated with ECMP",
+        "correct": false,
+        "rationale": "It is not needed for 200 Mbps and ECMP aggregation relies on a Transit Gateway and BGP."
+      },
+      {
+        "text": "A hosted Direct Connect connection from a partner at a speed that the partner can change later",
+        "correct": true,
+        "rationale": "The capacity matches the load, and the partner can change the speed as volume grows."
+      }
+    ],
+    "explanation": "Right-sizing is the constraint. Hosted connections come in small increments and the partner can change the speed, whereas dedicated ports are 1, 10, 100 or 400 Gbps and cannot be changed after the request. Large ports waste money for this load.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/dedicated_connection.html"
+    ]
+  },
+  {
+    "id": "4.4-027",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.14",
+      "4.4.5"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "transit-gateway"
+    ],
+    "stem": "A single Site-to-Site VPN connection between a Brightwater site and a VPC is saturated at its standard tunnel limit, and the site needs about 3 Gbps. The team wants to keep using the internet link and spend as little as possible. Which solution fits?",
+    "options": [
+      {
+        "text": "Order a dedicated Direct Connect connection at 10 Gbps",
+        "correct": false,
+        "rationale": "It would work but adds a physical circuit and a port fee, which is more than the stated cost target."
+      },
+      {
+        "text": "Add a second VPN connection to a virtual private gateway and use ECMP",
+        "correct": false,
+        "rationale": "ECMP needs a Transit Gateway, so it is not available when VPNs terminate on a virtual private gateway."
+      },
+      {
+        "text": "Terminate the VPN on a Transit Gateway with large bandwidth tunnels",
+        "correct": true,
+        "rationale": "Large bandwidth tunnels support much higher throughput than standard tunnels and are available for Transit Gateway attachments."
+      },
+      {
+        "text": "Add more VPN connections that use static routing and rely on ECMP",
+        "correct": false,
+        "rationale": "ECMP is not supported with static routing and needs dynamic routing."
+      }
+    ],
+    "explanation": "VPN bandwidth is raised by attaching to a Transit Gateway, using large bandwidth tunnels or ECMP across tunnels. ECMP requires dynamic routing, and it does not apply to a virtual private gateway. Direct Connect costs more than the target.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html",
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html"
+    ]
+  },
+  {
+    "id": "4.4-028",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.14"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "transit-gateway"
+    ],
+    "stem": "Jonas Feld wants to combine several Site-to-Site VPN connections to get more total bandwidth than one connection allows. Which TWO conditions must be met for ECMP? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "The VPN connections terminate on an AWS Transit Gateway",
+        "correct": true,
+        "rationale": "ECMP across VPN tunnels is supported on a Transit Gateway."
+      },
+      {
+        "text": "The connections use dynamic routing with BGP",
+        "correct": true,
+        "rationale": "ECMP is not supported with static routing."
+      },
+      {
+        "text": "The connections terminate on a virtual private gateway",
+        "correct": false,
+        "rationale": "A virtual private gateway does not support ECMP across connections."
+      },
+      {
+        "text": "The connections use static routes for predictability",
+        "correct": false,
+        "rationale": "Static routing does not support ECMP."
+      },
+      {
+        "text": "Each connection is configured as an accelerated VPN",
+        "correct": false,
+        "rationale": "Acceleration is a separate option and is not required for ECMP."
+      }
+    ],
+    "explanation": "ECMP spreads traffic across multiple tunnels, and it needs a Transit Gateway and BGP. Static routing and virtual private gateways do not support it, and acceleration is unrelated.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html"
+    ]
+  },
+  {
+    "id": "4.4-029",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.7",
+      "4.4.11"
+    ],
+    "services": [
+      "route-53",
+      "cloudfront",
+      "alb"
+    ],
+    "stem": "Brightwater's web domain points to CloudFront and an ALB, and developers regularly create test hosted zones in Route 53 and forget them. Which TWO practices keep Route 53 cost down? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Use CNAME records for the zone apex",
+        "correct": false,
+        "rationale": "A CNAME cannot be used at the apex, and CNAME queries are billed."
+      },
+      {
+        "text": "Use a public hosted zone for internal service names",
+        "correct": false,
+        "rationale": "Private hosted zones are the right place for names used only inside VPCs."
+      },
+      {
+        "text": "Keep every test hosted zone in case it is needed again",
+        "correct": false,
+        "rationale": "Each zone bills monthly while it exists."
+      },
+      {
+        "text": "Delete unused test hosted zones promptly",
+        "correct": true,
+        "rationale": "Hosted zones bill per zone per month, and one deleted within 12 hours of creation is not charged."
+      },
+      {
+        "text": "Use alias records to point the domain to CloudFront and load balancers",
+        "correct": true,
+        "rationale": "Alias queries to these AWS resources are not charged, and an alias also works at the zone apex."
+      }
+    ],
+    "explanation": "Alias records avoid query charges for supported AWS targets, and unused hosted zones add a monthly fee, so deleting them saves money. CNAMEs are billed and cannot sit at the apex.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
+      "https://aws.amazon.com/route53/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-030",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.7",
+      "4.4.11"
+    ],
+    "services": [
+      "route-53",
+      "global-accelerator"
+    ],
+    "stem": "Brightwater serves an HTTPS API from two Regions. Users should reach the nearest healthy Region, DNS-level failover within the record's TTL is acceptable, and no fixed IP addresses are required. Bea Kowalski wants the LOWEST cost. Which solution fits?",
+    "options": [
+      {
+        "text": "AWS Global Accelerator with an endpoint group in each Region",
+        "correct": false,
+        "rationale": "It bills a fixed hourly fee per accelerator plus a data transfer premium, for static IPs and instant failover that are not required."
+      },
+      {
+        "text": "CloudFront with both Regions as origins and no caching",
+        "correct": false,
+        "rationale": "It adds a delivery charge and caching is not used, so it does not match the routing need."
+      },
+      {
+        "text": "A Transit Gateway peering between the two Regions",
+        "correct": false,
+        "rationale": "It connects VPCs and does not direct internet users to the nearest Region."
+      },
+      {
+        "text": "Route 53 latency-based records with health checks",
+        "correct": true,
+        "rationale": "DNS routing to the nearest healthy Region meets the need without an accelerator's fixed hourly fee."
+      }
+    ],
+    "explanation": "The need is regional routing and failover at DNS level with no static IP requirement, which Route 53 provides cheaply. Global Accelerator earns its fee when static IPs or faster failover are required.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+      "https://aws.amazon.com/route53/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-031",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.11",
+      "4.4.10"
+    ],
+    "services": [
+      "cloudfront",
+      "s3"
+    ],
+    "stem": "Customers in Europe and Asia-Pacific repeatedly download the same product photos that Brightwater serves directly from an S3 bucket and a web tier in one Region. Data transfer out is high. Which change reduces cost the MOST while improving speed?",
+    "options": [
+      {
+        "text": "Put CloudFront in front of the bucket with long cache lifetimes and versioned file names",
+        "correct": true,
+        "rationale": "Repeat requests are served from edge locations, and transfer from S3 to CloudFront is free."
+      },
+      {
+        "text": "Add Global Accelerator in front of the web tier",
+        "correct": false,
+        "rationale": "It speeds up the network path but caches nothing, so the origin still serves every download."
+      },
+      {
+        "text": "Enable S3 Transfer Acceleration on the bucket",
+        "correct": false,
+        "rationale": "It speeds uploads and downloads over distance but does not cache, so transfer charges remain."
+      },
+      {
+        "text": "Replicate the bucket to a Region in each continent",
+        "correct": false,
+        "rationale": "Copies add storage and replication transfer cost, and routing users to the nearest copy needs extra design."
+      }
+    ],
+    "explanation": "Cacheable content requested repeatedly is the textbook CDN case. CloudFront serves repeats from the edge, and AWS-origin to CloudFront transfer is free. Accelerators and replicas speed the path or copy data without removing the repeated delivery cost.",
+    "sourceLinks": [
+      "https://aws.amazon.com/cloudfront/pricing/",
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html"
+    ]
+  },
+  {
+    "id": "4.4-032",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.11"
+    ],
+    "services": [
+      "cloudfront"
+    ],
+    "stem": "A Brightwater microsite serves cacheable files to visitors in North America and Europe only. Aiko Tanaka wants lower delivery cost and accepts that visitors elsewhere may get slightly slower responses. Which CloudFront setting fits?",
+    "options": [
+      {
+        "text": "Enable Origin Shield for the distribution",
+        "correct": false,
+        "rationale": "It reduces requests reaching the origin and does not lower the cost of delivery to viewers."
+      },
+      {
+        "text": "Pick a price class without the costliest edge locations",
+        "correct": true,
+        "rationale": "Limiting the edge locations used lowers the delivery rate for an audience that is regional."
+      },
+      {
+        "text": "Set the cache lifetime to zero so content is always fresh",
+        "correct": false,
+        "rationale": "This sends every request to the origin and loses the saving from caching."
+      },
+      {
+        "text": "Add Global Accelerator in front of the distribution",
+        "correct": false,
+        "rationale": "It adds a fixed hourly fee and is not needed for cacheable content."
+      }
+    ],
+    "explanation": "Price classes trade edge coverage for delivery cost, which fits a regional audience. Origin Shield reduces origin load, a zero cache lifetime defeats the CDN, and an accelerator adds a fee.",
+    "sourceLinks": [
+      "https://aws.amazon.com/cloudfront/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-033",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.11"
+    ],
+    "services": [
+      "cloudfront"
+    ],
+    "stem": "A Brightwater distribution still sends too many requests to its S3 origin. Which TWO changes reduce origin requests? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Shorten the cache lifetime to one minute for all content",
+        "correct": false,
+        "rationale": "Short lifetimes force frequent revalidation at the origin."
+      },
+      {
+        "text": "Increase the cache lifetime for images and static files, and use versioned file names to update them",
+        "correct": true,
+        "rationale": "A longer lifetime means more requests are served at the edge."
+      },
+      {
+        "text": "Forward all cookies and headers to the origin as part of the cache key",
+        "correct": false,
+        "rationale": "More cache key variants lower the hit ratio and send more requests to the origin."
+      },
+      {
+        "text": "Invalidate the entire distribution on every deployment",
+        "correct": false,
+        "rationale": "Full invalidations empty the cache and send the next requests to the origin."
+      },
+      {
+        "text": "Enable Origin Shield as an additional caching layer in front of the origin",
+        "correct": true,
+        "rationale": "It collapses requests from many edge locations into fewer origin requests."
+      }
+    ],
+    "explanation": "Longer lifetimes with versioned names and an extra caching layer both raise the hit ratio. Wider cache keys, short lifetimes and full invalidations all lower it.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html",
+      "https://aws.amazon.com/cloudfront/pricing/"
+    ]
+  },
+  {
+    "id": "4.4-034",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.11"
+    ],
+    "services": [
+      "cloudfront"
+    ],
+    "stem": "A Brightwater startup wants a predictable monthly bill for global website delivery, including DNS, WAF and DDoS protection and a certificate, with no overage charges and no annual commitment. Which option fits BEST?",
+    "options": [
+      {
+        "text": "CloudFront pay-as-you-go with a monthly AWS Budget alert",
+        "correct": false,
+        "rationale": "Usage-based billing varies with traffic, and a budget only alerts about it."
+      },
+      {
+        "text": "AWS Global Accelerator with two accelerators",
+        "correct": false,
+        "rationale": "Each accelerator bills a fixed hourly fee plus a transfer premium, and it does not bundle WAF or DNS."
+      },
+      {
+        "text": "A CloudFront flat-rate pricing plan",
+        "correct": true,
+        "rationale": "The plans bundle delivery with WAF, DDoS protection, DNS and a certificate for a fixed monthly price, with no overage charges."
+      },
+      {
+        "text": "S3 static website hosting served directly to visitors",
+        "correct": false,
+        "rationale": "It is served from one Region, bills per gigabyte out, and has no bundled protection."
+      }
+    ],
+    "explanation": "A fixed, predictable bill with bundled security and DNS and no overage is what CloudFront flat-rate plans offer. Pay-as-you-go varies with usage, and the others are not bundled or predictable.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html"
+    ]
+  },
+  {
+    "id": "4.4-035",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.11",
+      "4.4.13"
+    ],
+    "services": [
+      "global-accelerator",
+      "cloudfront"
+    ],
+    "stem": "Brightwater launches a game-lobby service over UDP and TCP in two Regions. Players need static IP addresses for their firewalls and failover to a healthy Region within seconds. The content is not cacheable. Which solution fits?",
+    "options": [
+      {
+        "text": "AWS Global Accelerator with endpoints in both Regions",
+        "correct": true,
+        "rationale": "It provides static anycast IP addresses, supports TCP and UDP, and shifts traffic to a healthy endpoint quickly."
+      },
+      {
+        "text": "Amazon CloudFront with both Regions as origins",
+        "correct": false,
+        "rationale": "CloudFront serves HTTP and HTTPS content and does not carry arbitrary UDP game traffic."
+      },
+      {
+        "text": "Route 53 failover records with a short TTL",
+        "correct": false,
+        "rationale": "DNS failover depends on resolver caching and gives no static IPs."
+      },
+      {
+        "text": "An Application Load Balancer in each Region with weighted DNS",
+        "correct": false,
+        "rationale": "ALBs handle HTTP and HTTPS, so UDP is not supported."
+      }
+    ],
+    "explanation": "TCP and UDP traffic with static IPs and quick failover is Global Accelerator's job. CloudFront and ALBs are HTTP services, and DNS failover is slower and offers no fixed addresses.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+    ]
+  },
+  {
+    "id": "4.4-036",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.13"
+    ],
+    "services": [
+      "api-gateway"
+    ],
+    "stem": "Brightwater offers a partner API through Amazon API Gateway. The company wants a small tier with a low rate and quota for trial partners, and a larger tier for paying partners, enforced per partner. Which feature fits?",
+    "options": [
+      {
+        "text": "A single stage-level throttle for the whole API",
+        "correct": false,
+        "rationale": "It limits total traffic and cannot give different partners different limits."
+      },
+      {
+        "text": "Lambda reserved concurrency on the backend function",
+        "correct": false,
+        "rationale": "It caps one function's concurrency and does not distinguish between partners."
+      },
+      {
+        "text": "An Application Load Balancer with weighted target groups",
+        "correct": false,
+        "rationale": "It balances traffic across targets and does not enforce per-partner limits."
+      },
+      {
+        "text": "API keys tied to usage plans with rate and quota limits",
+        "correct": true,
+        "rationale": "Usage plans apply throttle and quota limits per key, so each partner tier gets its own limits."
+      }
+    ],
+    "explanation": "Per-client limits are done with API keys and usage plans, which set rate, burst and a quota per tier. Stage throttles and function concurrency limits apply to everyone alike.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+    ]
+  },
+  {
+    "id": "4.4-037",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.13"
+    ],
+    "services": [
+      "api-gateway",
+      "sqs"
+    ],
+    "stem": "A partner's retry bug floods Brightwater's order API, and the backend database scales up and drives cost. Jonas Feld wants the backend sized for the average load, with excess requests rejected early and legitimate bursts absorbed. Which design fits?",
+    "options": [
+      {
+        "text": "Raise the API's rate limits and scale the database up for the flood",
+        "correct": false,
+        "rationale": "This pays to serve the abusive traffic."
+      },
+      {
+        "text": "Set throttling limits in API Gateway and buffer accepted orders in an SQS queue for the backend to process",
+        "correct": true,
+        "rationale": "Excess requests receive HTTP 429 at the edge, and the queue flattens bursts so the backend need not scale for the peak."
+      },
+      {
+        "text": "Increase the Auto Scaling group maximum so the backend always keeps up",
+        "correct": false,
+        "rationale": "Scaling to absorb a retry bug is the cost problem, not the answer."
+      },
+      {
+        "text": "Put CloudFront in front of the API with a short cache lifetime",
+        "correct": false,
+        "rationale": "Order writes are not cacheable, so the flood still reaches the backend."
+      }
+    ],
+    "explanation": "Throttling at the API limits cost from excess traffic, and a queue turns bursts into steady work for a backend sized for the average. Raising limits or scaling bigger pays for the flood, and writes cannot be cached.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+    ]
+  },
+  {
+    "id": "4.4-038",
+    "taskId": "4.4",
+    "kind": "multi",
+    "objectives": [
+      "4.4.13"
+    ],
+    "services": [
+      "lambda",
+      "sqs",
+      "ec2-auto-scaling"
+    ],
+    "stem": "A Brightwater burst of requests could drive a Lambda function to consume the account's concurrency and overload a database behind it. Which TWO measures cap the cost and impact? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Put an SQS queue between the front end and the function",
+        "correct": true,
+        "rationale": "It buffers bursts so the function and database process work at a steady rate."
+      },
+      {
+        "text": "Configure provisioned concurrency at the maximum for the function",
+        "correct": false,
+        "rationale": "It keeps instances warm and billed and does not limit load."
+      },
+      {
+        "text": "Set reserved concurrency on the function",
+        "correct": true,
+        "rationale": "It caps how many instances of the function can run, protecting the database and other functions."
+      },
+      {
+        "text": "Raise the account concurrency limit and remove function limits",
+        "correct": false,
+        "rationale": "This lets a burst reach the database unchecked."
+      },
+      {
+        "text": "Remove the Auto Scaling maximum size on the downstream fleet",
+        "correct": false,
+        "rationale": "This allows unlimited growth and unlimited spend."
+      }
+    ],
+    "explanation": "Capping concurrency and buffering with a queue both limit how hard the backend is driven. Higher limits, provisioned concurrency and no scaling cap raise cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+    ]
+  },
+  {
+    "id": "4.4-039",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": [
+      "4.4.13",
+      "4.4.11"
+    ],
+    "services": [
+      "api-gateway",
+      "cloudfront"
+    ],
+    "stem": "Thousands of customers fetch the same product-lookup GET request each second through a Brightwater API. The responses change a few times a day, the backend cost is high, and throttling would reject real customers. What should Noor Haddad choose?",
+    "options": [
+      {
+        "text": "Lower the stage throttle rate so the backend sees fewer requests",
+        "correct": false,
+        "rationale": "It rejects valid customers with errors rather than serving them."
+      },
+      {
+        "text": "Enable caching with a suitable TTL, at API Gateway or in a CloudFront distribution in front of it",
+        "correct": true,
+        "rationale": "Repeated identical requests are answered from the cache, so the backend handles far fewer requests and no valid customer is rejected."
+      },
+      {
+        "text": "Add usage plans with a daily quota for each customer",
+        "correct": false,
+        "rationale": "Quotas cap total usage per key and would block legitimate shoppers."
+      },
+      {
+        "text": "Raise the backend Auto Scaling maximum to handle the volume",
+        "correct": false,
+        "rationale": "This pays for more capacity to compute answers that rarely change."
+      }
+    ],
+    "explanation": "Legitimate, repeated requests with slowly changing answers are a caching problem. Caching lowers cost by avoiding backend work, whereas throttling limits excess requests and would reject real customers.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html",
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html"
+    ]
+  },
+  {
+    "id": "4.4-040",
+    "taskId": "4.4",
+    "kind": "match",
+    "objectives": [
+      "4.4.5",
+      "4.4.14"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "direct-connect"
+    ],
+    "stem": "Brightwater's network team plans links to AWS for several sites. Match each requirement to the connection that serves it at the lowest cost.",
+    "pairs": [
+      {
+        "prompt": "A temporary, quick private link for a new office while a dedicated circuit is installed",
+        "answer": "Site-to-Site VPN"
+      },
+      {
+        "prompt": "Steady traffic of 200 Mbps that may double, with a speed the provider can change",
+        "answer": "Hosted Direct Connect connection"
+      },
+      {
+        "prompt": "Steady traffic above 10 Gbps for years to come",
+        "answer": "Dedicated Direct Connect connection"
+      },
+      {
+        "prompt": "A few megabytes of occasional uploads where TLS over the internet is enough",
+        "answer": "Public internet endpoints"
+      }
+    ],
+    "distractors": [
+      "AWS Global Accelerator"
+    ],
+    "explanation": "A VPN is quick and cheap for temporary needs, hosted connections fit modest, changing loads, and dedicated ports fit large, steady flows. Occasional small uploads need no special link, and Global Accelerator is not a connection to a site.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/dedicated_connection.html"
+    ]
+  },
+  {
+    "id": "4.4-041",
+    "taskId": "4.4",
+    "kind": "match",
+    "objectives": [
+      "4.4.10",
+      "4.4.6"
+    ],
+    "services": [
+      "vpc-endpoints",
+      "vpc-peering",
+      "cloudfront",
+      "nat-gateway"
+    ],
+    "stem": "Bea Kowalski lists traffic flows that are expensive at Brightwater. Match each flow to the cheaper path that still meets the need.",
+    "pairs": [
+      {
+        "prompt": "Private subnets writing terabytes to S3",
+        "answer": "S3 gateway endpoint"
+      },
+      {
+        "prompt": "Product images downloaded repeatedly by customers worldwide",
+        "answer": "CloudFront distribution"
+      },
+      {
+        "prompt": "Heavy data exchange between two VPCs in one Region",
+        "answer": "VPC peering connection"
+      },
+      {
+        "prompt": "Application tiers in one VPC talking to each other",
+        "answer": "Private IP addresses in the same AZ"
+      }
+    ],
+    "distractors": [
+      "NAT gateway"
+    ],
+    "explanation": "Each flow has its own free or cheap path: a gateway endpoint for S3, an edge cache for repeated downloads, peering for a busy VPC pair and private IPs in one AZ for chatty tiers. A NAT gateway charges per gigabyte on all of them.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+      "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
+      "https://aws.amazon.com/ec2/pricing/on-demand/"
+    ]
+  },
+  {
+    "id": "4.4-042",
+    "taskId": "4.4",
+    "kind": "match",
+    "objectives": [
+      "4.4.13"
+    ],
+    "services": [
+      "api-gateway",
+      "lambda",
+      "sqs",
+      "ec2-auto-scaling"
+    ],
+    "stem": "Jonas Feld wants to protect Brightwater's backend from runaway cost during bursts. Match each need to the control that provides it.",
+    "pairs": [
+      {
+        "prompt": "Different request quotas for different partner tiers",
+        "answer": "API Gateway usage plans"
+      },
+      {
+        "prompt": "Cap how many copies of one function run at the same time",
+        "answer": "Lambda reserved concurrency"
+      },
+      {
+        "prompt": "Flatten a burst so the backend processes work at a steady pace",
+        "answer": "Amazon SQS queue"
+      },
+      {
+        "prompt": "Limit how many instances a fleet can grow to",
+        "answer": "Auto Scaling maximum size"
+      }
+    ],
+    "distractors": [
+      "CloudFront price class"
+    ],
+    "explanation": "Usage plans limit clients, reserved concurrency limits a function, a queue buffers bursts and the Auto Scaling maximum limits fleet growth. A price class lowers delivery cost and has no role in throttling.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+    ]
+  },
+  {
+    "id": "4.4-043",
+    "taskId": "4.4",
+    "kind": "case",
+    "services": [
+      "site-to-site-vpn",
+      "transit-gateway",
+      "nat-gateway",
+      "vpc-endpoints",
+      "api-gateway"
+    ],
+    "scenario": "Brightwater's six warehouses send stock events to AWS over one Site-to-Site VPN that regularly saturates its tunnel limit, and the link terminates on a virtual private gateway. Private pipelines in the data VPC send terabytes to Amazon S3 through a NAT gateway. A partner API sometimes receives a flood of retries from one partner. Bea Kowalski wants the lowest-cost fixes.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "4.4.14",
+          "4.4.5"
+        ],
+        "stem": "The warehouses need about 3 Gbps in total over the existing internet links. Which change is the MOST cost-effective?",
+        "options": [
+          {
+            "text": "Use large bandwidth VPN tunnels on a Transit Gateway",
+            "correct": true,
+            "rationale": "Large bandwidth tunnels raise throughput well beyond a standard tunnel, with no new circuit."
+          },
+          {
+            "text": "Order a dedicated Direct Connect connection for each warehouse",
+            "correct": false,
+            "rationale": "Six circuits and ports cost far more than the stated need justifies."
+          },
+          {
+            "text": "Add VPN connections on the virtual private gateway and use ECMP",
+            "correct": false,
+            "rationale": "ECMP across connections is not supported on a virtual private gateway."
+          },
+          {
+            "text": "Add a second NAT gateway to spread the VPN traffic",
+            "correct": false,
+            "rationale": "NAT gateways handle outbound internet traffic from private subnets and are not part of a VPN path."
+          }
+        ],
+        "explanation": "The VPN limit is a tunnel bandwidth issue, and a Transit Gateway termination unlocks large bandwidth tunnels and ECMP. Direct Connect adds circuits and cost, and a virtual private gateway does not support ECMP."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "4.4.10",
+          "4.4.4"
+        ],
+        "stem": "What should the team do to cut the NAT cost of the S3 traffic while keeping the pipelines private?",
+        "options": [
+          {
+            "text": "Add an S3 gateway endpoint to the route tables",
+            "correct": true,
+            "rationale": "S3 traffic bypasses the NAT gateway, and gateway endpoints have no additional charge."
+          },
+          {
+            "text": "Add an S3 interface endpoint in each Availability Zone",
+            "correct": false,
+            "rationale": "It keeps traffic private but bills hourly and per gigabyte, so it saves less."
+          },
+          {
+            "text": "Replace the NAT gateway with a NAT instance",
+            "correct": false,
+            "rationale": "The traffic still goes through a NAT device that the team must operate."
+          },
+          {
+            "text": "Move the pipelines to public subnets",
+            "correct": false,
+            "rationale": "It exposes the pipelines and breaks the private requirement."
+          }
+        ],
+        "explanation": "The destination is S3 and the instances must stay private, which a free gateway endpoint solves. Interface endpoints, NAT instances and public subnets each cost more or break a constraint."
+      },
+      {
+        "kind": "multi",
+        "select": 2,
+        "objectives": [
+          "4.4.13"
+        ],
+        "stem": "Which TWO measures best limit the cost of the partner retry flood? (Select TWO.)",
+        "options": [
+          {
+            "text": "Create a usage plan with rate and quota limits for that partner's API key",
+            "correct": true,
+            "rationale": "The partner is limited without affecting other clients."
+          },
+          {
+            "text": "Buffer accepted requests in an SQS queue ahead of the backend",
+            "correct": true,
+            "rationale": "The backend is sized for the average load and processes bursts at a steady pace."
+          },
+          {
+            "text": "Raise the stage rate limit so no partner is ever throttled",
+            "correct": false,
+            "rationale": "This allows the flood to reach the backend and drive scaling."
+          },
+          {
+            "text": "Provision the database for the maximum possible flood",
+            "correct": false,
+            "rationale": "It pays all year for capacity needed only during an abusive burst."
+          },
+          {
+            "text": "Cache all POST requests in CloudFront for ten minutes",
+            "correct": false,
+            "rationale": "Order writes are not safely cacheable, so retries would still reach the backend."
+          }
+        ],
+        "explanation": "Per-client limits stop the flood at the API, and a queue absorbs legitimate bursts. Higher limits and oversized databases pay for the flood, and writes cannot be cached."
+      }
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html",
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+    ]
+  },
+  {
+    "id": "4.4-044",
+    "taskId": "4.4",
+    "kind": "case",
+    "scenario": "Bea Kowalski is reviewing Brightwater’s network bill. Each of five regional storefront sites (shop-us, shop-eu and so on under brightwater.example) has its own Application Load Balancer in front of the same EC2 fleet. DNS uses CNAME records that point at the load balancers. The main warehouse now sends several terabytes a day to AWS over a Site-to-Site VPN, and its replication jobs slow down whenever the internet path is congested.",
+    "services": [
+      "alb",
+      "elb",
+      "route-53",
+      "direct-connect",
+      "site-to-site-vpn"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html",
+      "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+    ],
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "4.4.3"
+        ],
+        "stem": "Which change cuts the load balancing cost of the five storefront sites the MOST without changing the EC2 fleet?",
+        "options": [
+          {
+            "text": "Replace the five load balancers with five Network Load Balancers in front of the same fleet",
+            "correct": false,
+            "rationale": "Five load balancers still bill five times, and an NLB can’t route by host name, which the sites rely on."
+          },
+          {
+            "text": "Use one Application Load Balancer with a host-header rule for each site",
+            "correct": true,
+            "rationale": "One ALB can route each host name to the right target group, so four load balancers and their hourly charges go away."
+          },
+          {
+            "text": "Put CloudFront in front of each of the five existing load balancers and keep all of them in place",
+            "correct": false,
+            "rationale": "Caching may reduce traffic, but all five load balancers keep billing every hour."
+          },
+          {
+            "text": "Move each storefront site to its own VPC and its own copy of the fleet",
+            "correct": false,
+            "rationale": "This multiplies load balancers and instances, which raises cost instead of cutting it."
+          }
+        ],
+        "explanation": "The cost driver is running five load balancers for one fleet. An Application Load Balancer routes by host header, so a single ALB with one rule per site replaces the other four. NLBs work at layer 4 and can’t route by host name, and CloudFront doesn’t remove the load balancers."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "4.4.7"
+        ],
+        "stem": "Which DNS change avoids paying for the storefront lookups while keeping the same routing to the load balancer?",
+        "options": [
+          {
+            "text": "Lower the TTL on the existing CNAME records so that resolvers refresh them more often",
+            "correct": false,
+            "rationale": "A shorter TTL makes resolvers ask more often, which adds queries rather than saving them."
+          },
+          {
+            "text": "Move the domain to a self-managed DNS server on an EC2 instance in the VPC",
+            "correct": false,
+            "rationale": "This adds an instance to run, patch and keep available, and loses Route 53’s managed reliability."
+          },
+          {
+            "text": "Add a second hosted zone for each storefront site and keep using CNAME records in it",
+            "correct": false,
+            "rationale": "More hosted zones add cost, and CNAME queries are still charged."
+          },
+          {
+            "text": "Replace the CNAME records with Route 53 alias records that target the load balancer",
+            "correct": true,
+            "rationale": "Route 53 doesn’t charge for alias queries to AWS resources, and an alias also works at the zone apex."
+          }
+        ],
+        "explanation": "Route 53 charges for CNAME queries, but alias queries to AWS resources such as an Application Load Balancer are free. An alias record keeps the same routing and can also sit at the zone apex, where a CNAME can’t."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "4.4.9"
+        ],
+        "stem": "Which connection best fits the warehouse’s steady, multi-terabyte daily flow that needs consistent performance?",
+        "options": [
+          {
+            "text": "AWS Direct Connect between the warehouse and AWS, keeping the VPN as a backup path",
+            "correct": true,
+            "rationale": "A dedicated private link gives consistent performance for a steady, large flow, and the VPN stays as a lower-cost backup."
+          },
+          {
+            "text": "A second Site-to-Site VPN connection over the same internet link at the warehouse",
+            "correct": false,
+            "rationale": "More tunnels over the same congested internet path don’t make performance consistent."
+          },
+          {
+            "text": "AWS Client VPN installed on each server that runs the replication jobs",
+            "correct": false,
+            "rationale": "Client VPN is for individual users’ devices, not a site’s bulk traffic, and it still runs over the internet."
+          },
+          {
+            "text": "S3 Transfer Acceleration for the replication jobs over the existing link",
+            "correct": false,
+            "rationale": "It helps when distance to the Region is the problem, not when the site’s own internet path is congested."
+          }
+        ],
+        "explanation": "The deciding constraint is a steady, large daily flow that needs consistent performance. Direct Connect is a dedicated private link that doesn’t share the public internet, and keeping the VPN as a backup protects against a single connection failing. More VPN tunnels or Transfer Acceleration still depend on the congested internet path."
+      }
+    ]
   }
 ]

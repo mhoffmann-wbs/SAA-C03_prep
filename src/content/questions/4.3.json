@@ -1,0 +1,1889 @@
+[
+  {
+    "id": "4.3-001",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.12",
+      "4.3.5"
+    ],
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "stem": "Brightwater launches a back-in-stock alerts feature. A DynamoDB table stores one item per subscriber and is read and written by key. Traffic is unknown at launch, is idle for days, and then spikes when a sold-out item returns. Rafael Ortiz does not want to forecast or manage any capacity. Which configuration is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Use provisioned capacity sized for the expected spike, with auto scaling disabled",
+        "correct": false,
+        "rationale": "Provisioned capacity is billed whether used or not, so the idle days would still pay for spike-sized capacity."
+      },
+      {
+        "text": "Use provisioned capacity with a one-year reserved capacity purchase for the peak",
+        "correct": false,
+        "rationale": "A one-year commitment on peak capacity locks in a bill for a workload that is unpredictable and mostly idle."
+      },
+      {
+        "text": "Use on-demand capacity mode so the table is billed per request and scales without planning",
+        "correct": true,
+        "rationale": "On-demand billing follows the requests actually made, so idle days cost almost nothing and spikes need no forecasting, and AWS recommends it as the default mode."
+      },
+      {
+        "text": "Store the subscribers in an Aurora Serverless v2 cluster with a minimum capacity above zero",
+        "correct": false,
+        "rationale": "A relational cluster adds capacity hours that a simple key-value workload does not need, even with scaling."
+      }
+    ],
+    "explanation": "The deciding constraint is unpredictable, spiky traffic with no capacity planning. DynamoDB on-demand charges per request and handles spikes automatically, and it is the recommended default. Provisioned modes, including reserved capacity, pay for capacity that sits idle, and a relational cluster is the wrong data model for key lookups.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+    ]
+  },
+  {
+    "id": "4.3-002",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.5",
+      "4.3.12"
+    ],
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "stem": "A Brightwater session-profile table in DynamoDB Standard class has had steady, predictable read and write rates around the clock for two years, and Bea Kowalski expects the same for at least the next year in one Region. The team wants the LOWEST cost for this table. Which approach should they choose?",
+    "options": [
+      {
+        "text": "Provisioned capacity with auto scaling, plus a reserved capacity purchase for the baseline",
+        "correct": true,
+        "rationale": "Steady, forecastable load is where provisioned capacity with reserved capacity gives the deepest discount on the baseline."
+      },
+      {
+        "text": "On-demand capacity mode, because it is the recommended default for most workloads",
+        "correct": false,
+        "rationale": "On-demand suits unpredictable load; for a flat, forecastable rate, per-request billing costs more than committed capacity."
+      },
+      {
+        "text": "Provisioned capacity in the Standard-IA table class with reserved capacity",
+        "correct": false,
+        "rationale": "Reserved capacity is available only for the Standard table class, and Standard-IA targets storage-heavy tables, not throughput-heavy ones."
+      },
+      {
+        "text": "Provisioned capacity with both a Database Savings Plan and reserved capacity on the same table",
+        "correct": false,
+        "rationale": "For one workload a Database Savings Plan cannot be combined with DynamoDB reserved capacity."
+      }
+    ],
+    "explanation": "The constraint is steady, forecastable load on a Standard table, which favours a commitment. Reserved capacity discounts provisioned capacity for a term, while on-demand pays a premium for flexibility the table does not need. Standard-IA is ineligible for reserved capacity, and the two commitment types cannot cover the same workload.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/reserved-capacity.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+    ]
+  },
+  {
+    "id": "4.3-003",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.5",
+      "4.3.12"
+    ],
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "stem": "Brightwater keeps seven years of order history in a DynamoDB table. The table holds several terabytes, is read a few times a month for support cases, and its storage charge is much larger than its read and write charge. Noor Haddad asks for the cheapest change that keeps the data in the table with the same performance. What should the team do?",
+    "options": [
+      {
+        "text": "Switch the table to provisioned mode and buy reserved capacity",
+        "correct": false,
+        "rationale": "Throughput is a small part of this bill, so a throughput commitment does not touch the main cost, which is storage."
+      },
+      {
+        "text": "Put DynamoDB Accelerator in front of the table",
+        "correct": false,
+        "rationale": "A cache speeds up repeated reads, but the table is rarely read and the cache would add node costs."
+      },
+      {
+        "text": "Enable on-demand capacity mode with a maximum read throughput",
+        "correct": false,
+        "rationale": "On-demand billing and a throughput cap govern request charges, while the large storage charge stays the same."
+      },
+      {
+        "text": "Change the table class to DynamoDB Standard-IA",
+        "correct": true,
+        "rationale": "Standard-IA lowers the storage price with the same performance, which pays off when storage dominates the table cost."
+      }
+    ],
+    "explanation": "Storage is the dominant cost, so the lever is the table class. Standard-IA has lower storage cost and the same performance, at a higher throughput price that this table barely uses. Capacity modes, reserved capacity and caching all address request cost, which is already small.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithTables.tableclasses.html"
+    ]
+  },
+  {
+    "id": "4.3-004",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.12",
+      "4.3.5"
+    ],
+    "services": [
+      "aurora-serverless",
+      "aurora"
+    ],
+    "stem": "Brightwater's recommendations data mart runs on a provisioned Aurora PostgreSQL instance. It is queried heavily from 08:00 to 18:00 on weekdays and has no connections overnight or at weekends. Jonas Feld wants to stop paying for idle compute with the LEAST operational overhead and no schema change. Which solution meets this?",
+    "options": [
+      {
+        "text": "Move to Aurora Serverless v1, which can scale to zero",
+        "correct": false,
+        "rationale": "Serverless v1 has reached end of life, so it is not an option for a new design."
+      },
+      {
+        "text": "Move to Aurora Serverless v2 with a minimum capacity of zero ACUs so the cluster auto-pauses when idle",
+        "correct": true,
+        "rationale": "Serverless v2 scales between a minimum and maximum, and at zero ACUs it pauses after no connections and stops charging for instance capacity."
+      },
+      {
+        "text": "Keep the provisioned instance and buy a three-year Reserved Instance",
+        "correct": false,
+        "rationale": "A commitment discounts the hours, but the instance still bills for the idle nights and weekends."
+      },
+      {
+        "text": "Add an Aurora replica and stop the primary instance outside business hours by script while keeping the current configuration otherwise",
+        "correct": false,
+        "rationale": "This adds an instance to pay for and a script to maintain, and the replica stays billed all week."
+      }
+    ],
+    "explanation": "The constraint is idle compute with minimal operations. Aurora Serverless v2 with a zero-ACU minimum auto-pauses, and paused time bills storage but not instance capacity. v1 is no longer available, a Reserved Instance still pays for idle hours, and the scripted approach adds both cost and work.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
+    ]
+  },
+  {
+    "id": "4.3-005",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.12",
+      "4.3.5"
+    ],
+    "services": [
+      "aurora-serverless",
+      "aurora"
+    ],
+    "stem": "A cloud architect reviews candidates for Aurora Serverless v2 at a retailer. Which TWO workloads would run MOST cost-effectively on it? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A development database used only during working hours by a small team",
+        "correct": true,
+        "rationale": "Idle periods are long, so scaling down or pausing removes most of the compute bill."
+      },
+      {
+        "text": "A key-value session store that needs no SQL and little storage",
+        "correct": false,
+        "rationale": "A key-value workload is cheaper on DynamoDB, which has no instance or capacity unit hours to pay for."
+      },
+      {
+        "text": "A reporting store that must answer the first query after a long pause in a few milliseconds",
+        "correct": false,
+        "rationale": "Resuming from a pause takes seconds, so it does not suit a latency-sensitive first query."
+      },
+      {
+        "text": "A campaign-driven application whose load varies sharply from hour to hour",
+        "correct": true,
+        "rationale": "Capacity follows demand in small steps, so the database is not sized for the peak all day."
+      },
+      {
+        "text": "A production database running near a constant high load, 24 hours a day, for years",
+        "correct": false,
+        "rationale": "A flat, always-busy load usually costs less on provisioned instances with a commitment."
+      }
+    ],
+    "explanation": "Serverless v2 pays off when load varies a lot or the database sits idle for stretches. Dev databases and campaign-driven applications fit both. A constant 24/7 load is cheaper provisioned with a commitment, a first query after a pause waits seconds, and a key-value store belongs in DynamoDB.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
+    ]
+  },
+  {
+    "id": "4.3-006",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.12",
+      "4.3.5"
+    ],
+    "services": [
+      "dynamodb",
+      "rds",
+      "aurora",
+      "savings-plans"
+    ],
+    "stem": "Brightwater will move its orders database from RDS for PostgreSQL to Aurora and put a catalogue on DynamoDB during the next year, resizing instance classes as it goes. Bea Kowalski wants a commitment discount that keeps applying through these changes. Which purchase fits BEST?",
+    "options": [
+      {
+        "text": "RDS Reserved Instances for the current PostgreSQL instance class with no other changes to the environment",
+        "correct": false,
+        "rationale": "Reserved Instances are tied to a Region, engine and instance type and would stop matching after the move to Aurora."
+      },
+      {
+        "text": "A Database Savings Plan for a steady hourly commitment across the services",
+        "correct": true,
+        "rationale": "It applies to Aurora, RDS and DynamoDB usage whatever the engine, family, size or Region, so it survives the migration."
+      },
+      {
+        "text": "DynamoDB reserved capacity bought in advance for the new catalogue",
+        "correct": false,
+        "rationale": "It covers only provisioned DynamoDB Standard tables and does nothing for the relational databases."
+      },
+      {
+        "text": "A Compute Savings Plan for the whole account",
+        "correct": false,
+        "rationale": "Compute Savings Plans cover EC2, Fargate and Lambda usage, not database services."
+      }
+    ],
+    "explanation": "The constraint is a commitment that survives engine and size changes across several database services. A Database Savings Plan is a one-year hourly commitment that applies across RDS, Aurora, DynamoDB and more. Reserved Instances and reserved capacity are tied to a specific configuration, and Compute Savings Plans do not cover databases.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
+      "https://aws.amazon.com/savingsplans/database-pricing/"
+    ]
+  },
+  {
+    "id": "4.3-007",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.1",
+      "4.3.2"
+    ],
+    "services": [
+      "cost-allocation-tags",
+      "cost-explorer",
+      "cur",
+      "budgets",
+      "compute-optimizer"
+    ],
+    "stem": "Bea Kowalski finds that database spend is the second-largest line on the Brightwater bill, but cannot say which project or environment owns it, including old snapshots. Which TWO actions give the owner of each cost? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Tag RDS, DynamoDB and ElastiCache resources and snapshots with Project and Environment, then activate the tags as cost allocation tags",
+        "correct": true,
+        "rationale": "Activated tags appear in Cost Explorer and the cost reports so spend can be grouped by owner."
+      },
+      {
+        "text": "Query the Cost and Usage Report with Athena for line items per resource, including each snapshot",
+        "correct": true,
+        "rationale": "The report lists charges per resource, so it can show which snapshot or instance caused a cost."
+      },
+      {
+        "text": "Move all databases into one shared account",
+        "correct": false,
+        "rationale": "This removes the separation by environment and makes ownership harder to see."
+      },
+      {
+        "text": "Create an AWS Budget for each database instance to find its owner",
+        "correct": false,
+        "rationale": "A budget alerts on a threshold, but it does not attribute spend to a project or environment."
+      },
+      {
+        "text": "Run Compute Optimizer on the database fleet",
+        "correct": false,
+        "rationale": "It recommends right sizing, not ownership of existing spend."
+      }
+    ],
+    "explanation": "The need is attribution, not alerts or sizing. Activated cost allocation tags let Cost Explorer group database cost by project and environment, and the Cost and Usage Report gives per-resource detail down to a snapshot. Budgets and Compute Optimizer answer other questions, and one shared account hides ownership.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.3-008",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.1"
+    ],
+    "services": [
+      "service-catalog",
+      "rds",
+      "cost-allocation-tags"
+    ],
+    "stem": "Team leads at Brightwater launch RDS databases themselves, but many are oversized and missing the Project tag, so costs cannot be allocated. Aiko Tanaka wants teams to keep self-service, with approved instance settings and required tags applied automatically and the LEAST ongoing manual checking. What should the team do?",
+    "options": [
+      {
+        "text": "Share a standard CloudFormation template on the wiki and ask teams to use it and leave the rest of the setup unchanged",
+        "correct": false,
+        "rationale": "Nothing enforces its use, so oversized or untagged databases can still be launched by hand."
+      },
+      {
+        "text": "Run a nightly Lambda function that terminates untagged databases",
+        "correct": false,
+        "rationale": "This acts after the fact, destroys running databases and does not control instance size."
+      },
+      {
+        "text": "Create a budget per team and review alerts every month",
+        "correct": false,
+        "rationale": "Budgets alert about spend after it happens and do not apply tags or limit settings."
+      },
+      {
+        "text": "Publish approved RDS products in an AWS Service Catalog portfolio with TagOptions and launch constraints",
+        "correct": true,
+        "rationale": "Teams launch only vetted products, and tags and settings are applied by the product, so there is nothing to police afterwards."
+      }
+    ],
+    "explanation": "The constraint is self-service with enforced settings and tags at the least ongoing effort. Service Catalog products carry approved configurations, TagOptions and constraints, so every launch is compliant. A wiki template is advisory, a terminating script is reactive and disruptive, and budgets only report.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.3-009",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.1"
+    ],
+    "services": [
+      "organizations",
+      "consolidated-billing",
+      "reserved-instances",
+      "rds"
+    ],
+    "stem": "Brightwater bought RDS Reserved Instances in the production account, but the instance usage that matches them sometimes runs in a staging account, so the discount goes unused. Noor Haddad asks how to apply the commitment wherever the matching usage runs. What should the team do?",
+    "options": [
+      {
+        "text": "Keep the accounts in one AWS Organizations organization so consolidated billing shares the reservation discount",
+        "correct": true,
+        "rationale": "Under consolidated billing, a reservation can apply to matching usage in any account of the organization."
+      },
+      {
+        "text": "Buy a second set of Reserved Instances in the staging account",
+        "correct": false,
+        "rationale": "This pays twice for the same capacity, while the first set remains unused."
+      },
+      {
+        "text": "Move the staging databases into the production account",
+        "correct": false,
+        "rationale": "This mixes environments and removes the account separation, when the sharing already exists in the organization."
+      },
+      {
+        "text": "Ask AWS Support to transfer the Reserved Instances to the staging account",
+        "correct": false,
+        "rationale": "Reserved Instances are not transferred between accounts, and the sharing is done by the organization."
+      }
+    ],
+    "explanation": "The constraint is applying one commitment across accounts. Consolidated billing in AWS Organizations lets reservation discounts apply to matching usage in other member accounts. Buying twice wastes money, merging accounts removes separation that is useful, and reservations are not moved by support.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html",
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.3-010",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.2"
+    ],
+    "services": [
+      "budgets",
+      "savings-plans"
+    ],
+    "stem": "Rafael Ortiz wants an email whenever utilization of the team's RDS Reserved Instances falls below a target, so that unused commitments are found quickly. Which AWS cost tool does this directly?",
+    "options": [
+      {
+        "text": "AWS Cost Explorer's saved reports opened every week",
+        "correct": false,
+        "rationale": "Cost Explorer shows utilization when someone looks, but it does not send a threshold alert on its own."
+      },
+      {
+        "text": "The Cost and Usage Report delivered to S3 while keeping the current configuration otherwise",
+        "correct": false,
+        "rationale": "The report holds detailed line items and sends no alerts."
+      },
+      {
+        "text": "AWS Budgets with a Reserved Instance utilization budget and an alert",
+        "correct": true,
+        "rationale": "Budgets can track RI and Savings Plans utilization and coverage against a target and notify when it is missed."
+      },
+      {
+        "text": "AWS Compute Optimizer for RDS",
+        "correct": false,
+        "rationale": "Compute Optimizer recommends instance sizes and does not track commitment utilization."
+      }
+    ],
+    "explanation": "The need is an alert when RI utilization drops. AWS Budgets has utilization and coverage budgets with notifications. Cost Explorer and the Cost and Usage Report are for viewing and querying, and Compute Optimizer is about right sizing.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+    ]
+  },
+  {
+    "id": "4.3-011",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.3",
+      "4.3.8"
+    ],
+    "services": [
+      "elasticache",
+      "rds",
+      "read-replicas"
+    ],
+    "stem": "On the Brightwater product pages, the same few hundred popular products are fetched from an RDS for MySQL database thousands of times a minute. CPU on the primary is high, and the team is about to add two more read replicas. Noor Haddad wants the MOST cost-effective fix. What should the team do?",
+    "options": [
+      {
+        "text": "Add two read replicas and spread the reads across them",
+        "correct": false,
+        "rationale": "Each replica bills as a full instance and still runs the same repeated queries."
+      },
+      {
+        "text": "Move the primary to a larger instance class",
+        "correct": false,
+        "rationale": "A bigger instance raises the hourly bill and still executes every repeated read."
+      },
+      {
+        "text": "Enable Multi-AZ so the standby answers the reads",
+        "correct": false,
+        "rationale": "In an instance deployment the standby cannot serve reads, and it adds a second instance cost."
+      },
+      {
+        "text": "Put an Amazon ElastiCache cache in front of the database and serve the hot products from memory",
+        "correct": true,
+        "rationale": "Repeated reads of the same items are answered from the cache, so the database load drops without more instances."
+      }
+    ],
+    "explanation": "The constraint is cost, and the reads are repetitive, so a cache fits. One cache hit replaces a database read, and a small cache node can stand in for several replicas. Replicas and larger instances still execute every request, and a Multi-AZ standby does not serve reads.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  },
+  {
+    "id": "4.3-012",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.3"
+    ],
+    "services": [
+      "elasticache"
+    ],
+    "stem": "A catalogue service loads each product from the database on first request, and the cache then holds it for later requests. Rafael Ortiz wants to keep memory cost down and avoid showing stale prices. Which TWO choices fit? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Set a time to live on each cached entry",
+        "correct": true,
+        "rationale": "Expiry limits how stale an entry can get and keeps cache memory in check."
+      },
+      {
+        "text": "Use write-through for every table so each write also updates the cache",
+        "correct": false,
+        "rationale": "This caches data that may never be read, which spends memory on unused items."
+      },
+      {
+        "text": "Never expire entries and rely on a manual flush after price changes",
+        "correct": false,
+        "rationale": "Without expiry, stale entries persist until someone remembers to flush."
+      },
+      {
+        "text": "Preload the entire catalogue into the cache every night",
+        "correct": false,
+        "rationale": "This stores every product regardless of demand and still goes stale during the day."
+      },
+      {
+        "text": "Use lazy loading so only products that are actually requested enter the cache",
+        "correct": true,
+        "rationale": "The cache holds only requested data, so memory is not spent on products nobody views."
+      }
+    ],
+    "explanation": "Lazy loading fills the cache on demand, and a TTL bounds staleness and memory. Write-through and full preloads cache data that may never be read, and having no expiry leaves stale prices in place.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  },
+  {
+    "id": "4.3-013",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.3",
+      "4.3.12"
+    ],
+    "services": [
+      "dynamodb",
+      "dax"
+    ],
+    "stem": "A DynamoDB table at Brightwater is read millions of times a day, but most reads fetch the same few thousand hot items. The team pays for high read capacity to serve them and wants to cut that cost without changing the data model. What should they do?",
+    "options": [
+      {
+        "text": "Raise the provisioned read capacity and turn on auto scaling with no other changes to the environment",
+        "correct": false,
+        "rationale": "This pays for more capacity to serve the same repeated reads."
+      },
+      {
+        "text": "Add Amazon DynamoDB Accelerator (DAX) in front of the table to serve the hot items from memory",
+        "correct": true,
+        "rationale": "DAX is a cache built for DynamoDB, so repeated reads stop consuming table read capacity."
+      },
+      {
+        "text": "Add a global table replica in another Region",
+        "correct": false,
+        "rationale": "A replica adds write and storage cost and does not turn repeated reads into cache hits."
+      },
+      {
+        "text": "Migrate the table to an RDS for MySQL instance",
+        "correct": false,
+        "rationale": "This swaps a managed key-value store for an instance that bills hourly and needs a new data model."
+      }
+    ],
+    "explanation": "Repeated reads of hot items are a caching problem. DAX is a DynamoDB-compatible in-memory cache, so cache hits do not consume read capacity. More capacity, extra replicas or a relational rebuild pay more to solve the wrong problem.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+    ]
+  },
+  {
+    "id": "4.3-014",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.8",
+      "4.3.3"
+    ],
+    "services": [
+      "read-replicas",
+      "rds-multi-az",
+      "rds"
+    ],
+    "stem": "Brightwater analysts run heavy, different reporting queries every hour against the primary RDS for PostgreSQL database in one Region. The queries slow the order checkout, and analysts accept data that is a few seconds old. Which solution is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Create the read replica in another Region to keep it away from the primary",
+        "correct": false,
+        "rationale": "A cross-Region replica adds data transfer charges and brings no benefit for in-Region reporting."
+      },
+      {
+        "text": "Convert to a Multi-AZ instance deployment and query the standby and leave the rest of the setup unchanged",
+        "correct": false,
+        "rationale": "The standby in an instance deployment accepts no reads, so reporting would still hit the primary."
+      },
+      {
+        "text": "Create one read replica in the same Region and point the reporting tool at it",
+        "correct": true,
+        "rationale": "An in-Region replica takes the heavy queries off the primary, with no cross-Region transfer charge."
+      },
+      {
+        "text": "Cache each report result in ElastiCache with a long TTL",
+        "correct": false,
+        "rationale": "The queries differ each time, so cache hits would be rare and the primary would still run them."
+      }
+    ],
+    "explanation": "The constraint is varied, heavy queries that need near-fresh data. A read replica in the same Region is billed as one instance and has no replication transfer charge. A cross-Region replica adds transfer cost, an instance-deployment standby cannot be read, and a cache only helps repeated queries.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "4.3-015",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.6",
+      "4.3.12"
+    ],
+    "services": [
+      "rds-proxy",
+      "lambda",
+      "rds"
+    ],
+    "stem": "A Brightwater order API uses Lambda functions that open many short database connections to an RDS for MySQL instance. During flash sales the instance runs out of connections, and the team plans to move to an instance class twice as large just to hold them. Which change is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Place Amazon RDS Proxy between the functions and the database to pool and share connections",
+        "correct": true,
+        "rationale": "The proxy multiplexes many client connections onto few database connections, so the current instance size can hold the load."
+      },
+      {
+        "text": "Move to a larger instance class with more memory for connections while keeping the current configuration otherwise",
+        "correct": false,
+        "rationale": "This raises the hourly bill to hold connections that could be shared."
+      },
+      {
+        "text": "Add a read replica and send half the connections to it",
+        "correct": false,
+        "rationale": "A replica adds an instance cost, and order writes still go to the primary."
+      },
+      {
+        "text": "Put ElastiCache in front of the order writes",
+        "correct": false,
+        "rationale": "A cache does not accept or reduce the write connections to the database."
+      }
+    ],
+    "explanation": "The cost driver is connections, not compute. RDS Proxy pools and shares connections, so spiky Lambda clients no longer force a bigger instance. A larger instance or replica adds permanent cost, and a cache does not help writes.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "4.3-016",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.6"
+    ],
+    "services": [
+      "rds-proxy"
+    ],
+    "stem": "Jonas Feld is reviewing a design that adds Amazon RDS Proxy in front of an Aurora database. Which TWO statements about the proxy are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "It removes the cost of the database instances it fronts",
+        "correct": false,
+        "rationale": "The instances still bill, and the proxy is an additional charge."
+      },
+      {
+        "text": "It caches query results so repeated reads never reach the database",
+        "correct": false,
+        "rationale": "It manages connections and does not cache result sets."
+      },
+      {
+        "text": "It must be in the same VPC as the database and cannot be publicly accessible",
+        "correct": true,
+        "rationale": "The proxy is a private component placed next to its database."
+      },
+      {
+        "text": "It pools and shares database connections, which can let a smaller instance serve many clients",
+        "correct": true,
+        "rationale": "Connection pooling is the proxy's core job and can avoid sizing for connection counts."
+      },
+      {
+        "text": "It is free of charge for provisioned instances",
+        "correct": false,
+        "rationale": "The proxy is billed by the hour for the database capacity it fronts."
+      }
+    ],
+    "explanation": "RDS Proxy pools connections and lives privately in the database VPC. It is an added cost, pays off when it lets you run a smaller instance, and is not a result cache.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "4.3-017",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.4",
+      "4.3.12"
+    ],
+    "services": [
+      "dynamodb"
+    ],
+    "stem": "A DynamoDB table holds web session records that are useless after 24 hours. The table grows daily, and a nightly scan-and-delete job consumes write capacity and runs for hours. Which change removes expired items at the LOWEST cost?",
+    "options": [
+      {
+        "text": "Store an expiry timestamp attribute and enable DynamoDB Time to Live on the table",
+        "correct": true,
+        "rationale": "TTL deletes expired items in the background without consuming write capacity."
+      },
+      {
+        "text": "Keep the nightly scan but run it with more parallel workers with no other changes to the environment",
+        "correct": false,
+        "rationale": "Scans and deletes still consume read and write capacity, and more workers only burn it faster."
+      },
+      {
+        "text": "Delete the table each week and recreate it",
+        "correct": false,
+        "rationale": "This loses valid sessions and needs coordination in the application."
+      },
+      {
+        "text": "Move the table to Standard-IA so old sessions cost less to store",
+        "correct": false,
+        "rationale": "Standard-IA cuts storage price but the expired data stays and is still paid for."
+      }
+    ],
+    "explanation": "Expiry is a data retention problem. TTL removes items without using write capacity, so the cleanup is effectively free. Scans consume capacity, recreating a table disrupts live sessions, and Standard-IA keeps the unneeded data.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+    ]
+  },
+  {
+    "id": "4.3-018",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.4",
+      "4.3.12"
+    ],
+    "services": [
+      "aurora",
+      "s3",
+      "athena"
+    ],
+    "stem": "Brightwater keeps seven years of closed orders in an Aurora PostgreSQL cluster, but the application queries only the last 90 days. Storage and backup cost keep growing, and auditors occasionally ask for old orders. Which approach is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Keep everything in the cluster and add read replicas for old-order queries",
+        "correct": false,
+        "rationale": "Replicas multiply the cost of storing data that is almost never read."
+      },
+      {
+        "text": "Raise the backup retention period so old orders stay recoverable",
+        "correct": false,
+        "rationale": "Backups are for recovery and do not shrink the live data set, and longer retention adds cost."
+      },
+      {
+        "text": "Export orders older than 90 days to Amazon S3, delete them from the cluster, and query the archive with Athena when needed",
+        "correct": true,
+        "rationale": "Old rows move to inexpensive object storage and are still queryable on demand, while the cluster stays small."
+      },
+      {
+        "text": "Move to a larger instance class so the big tables stay fast",
+        "correct": false,
+        "rationale": "This pays more per hour to keep rarely used data in the primary database."
+      }
+    ],
+    "explanation": "Retention should follow access. Cold rows rarely queried belong in S3, which is far cheaper than database storage and I/O, with Athena for the occasional audit query. The other choices pay more to keep the data hot.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+    ]
+  },
+  {
+    "id": "4.3-019",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.10",
+      "4.3.4"
+    ],
+    "services": [
+      "rds",
+      "backup"
+    ],
+    "stem": "Bea Kowalski finds that Brightwater's backup storage bill keeps growing even though many test RDS instances were deleted last year. Which TWO actions reduce it MOST directly? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Enable Multi-AZ on the remaining test instances",
+        "correct": false,
+        "rationale": "Multi-AZ affects availability and adds an instance cost, and has no effect on snapshot storage."
+      },
+      {
+        "text": "Lower the automated backup retention period on non-production databases",
+        "correct": true,
+        "rationale": "Shorter retention keeps fewer days of backups, which cuts billed storage beyond the free allowance."
+      },
+      {
+        "text": "Set the retention period to the maximum on every database",
+        "correct": false,
+        "rationale": "Longer retention keeps more backups and raises the bill."
+      },
+      {
+        "text": "Copy every snapshot to a second Region for safety",
+        "correct": false,
+        "rationale": "Cross-Region copies add storage and transfer cost."
+      },
+      {
+        "text": "Delete manual snapshots that are no longer needed, since they stay until someone deletes them",
+        "correct": true,
+        "rationale": "Manual snapshots outlive the instance and are billed until removed."
+      }
+    ],
+    "explanation": "Backup cost comes from the volume and age of what you keep. Manual snapshots persist until deleted, and automated backups follow the retention period. Copies, maximum retention and Multi-AZ increase cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html"
+    ]
+  },
+  {
+    "id": "4.3-020",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.10"
+    ],
+    "services": [
+      "rds",
+      "backup"
+    ],
+    "stem": "Brightwater's orders database must restore to any point in the last 7 days. Compliance also requires one retained copy per month for a year. Noor Haddad wants the policy that meets both at the LOWEST backup cost. What should the team configure?",
+    "options": [
+      {
+        "text": "Daily manual snapshots kept indefinitely, with automated backups switched off",
+        "correct": false,
+        "rationale": "Hundreds of snapshots pile up and nothing expires them, and point-in-time recovery is lost."
+      },
+      {
+        "text": "Automated backups with 7-day retention, plus an AWS Backup plan taking a monthly snapshot that expires after one year",
+        "correct": true,
+        "rationale": "The short automated window covers point-in-time recovery, and one expiring snapshot per month covers compliance."
+      },
+      {
+        "text": "Automated backups with the maximum retention period and no other copies",
+        "correct": false,
+        "rationale": "The maximum window pays for about five weeks of backups daily and still gives no year-long copy."
+      },
+      {
+        "text": "Automated backups with 7-day retention and cross-Region copies of every backup",
+        "correct": false,
+        "rationale": "Copying every backup adds storage and transfer cost that the requirements never asked for."
+      }
+    ],
+    "explanation": "Recovery and compliance are separate needs. Automated backups with a 7-day window give point-in-time restore, and a scheduled monthly snapshot with an expiry gives the yearly copy at minimal storage. Keeping everything, the maximum window or copying all backups raises cost without meeting more requirements.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+    ]
+  },
+  {
+    "id": "4.3-021",
+    "taskId": "4.3",
+    "kind": "order",
+    "objectives": [
+      "4.3.10",
+      "4.3.4"
+    ],
+    "services": [
+      "rds",
+      "backup",
+      "cost-allocation-tags"
+    ],
+    "stem": "Bea Kowalski has been asked to cut the cost of RDS manual snapshots that accumulated over two years. Put the steps in the order she should follow.",
+    "steps": [
+      "List the manual snapshots and their cost with tags and the Cost and Usage Report",
+      "Decide which snapshots are older than the retention requirement or have no owner",
+      "Delete the snapshots that are no longer needed",
+      "Create an AWS Backup plan with a lifecycle that expires future snapshots on schedule"
+    ],
+    "explanation": "Find what exists and what it costs, decide what is still needed, remove the rest, and finally automate expiry so the pile does not rebuild. Automating before cleaning would leave the old snapshots behind.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+    ]
+  },
+  {
+    "id": "4.3-022",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.11",
+      "4.3.7",
+      "4.3.14"
+    ],
+    "services": [
+      "dms",
+      "aurora",
+      "rds"
+    ],
+    "stem": "Brightwater runs its orders database on RDS for Oracle with License Included. The application uses standard SQL with a modest amount of PL/SQL. Noor Haddad wants to remove the commercial licence cost and accepts a one-time conversion effort. Which approach fits BEST?",
+    "options": [
+      {
+        "text": "Switch the instance to Bring Your Own License",
+        "correct": false,
+        "rationale": "Brightwater owns no qualifying licences, so BYOL would not remove the cost."
+      },
+      {
+        "text": "Buy a Reserved Instance for the Oracle instance",
+        "correct": false,
+        "rationale": "A reservation lowers the hourly rate but keeps paying for the licence."
+      },
+      {
+        "text": "Upgrade to a larger Oracle instance class with more cores",
+        "correct": false,
+        "rationale": "More cores raise the instance and licence charges rather than removing them."
+      },
+      {
+        "text": "Convert the schema with AWS DMS Schema Conversion and migrate to Aurora PostgreSQL-Compatible with DMS",
+        "correct": true,
+        "rationale": "Aurora PostgreSQL has no engine licence fee, and DMS handles both schema conversion and data movement."
+      }
+    ],
+    "explanation": "Licensing is removed only by changing to an engine without a licence fee, which is a heterogeneous migration needing schema conversion plus data replication. DMS and Schema Conversion do both. BYOL needs existing licences, and reservations and larger instances still carry the fee.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Oracle.Concepts.Licensing.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "4.3-023",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.11"
+    ],
+    "services": [
+      "rds"
+    ],
+    "stem": "A company that already owns qualifying Oracle Database licences must move an application to AWS. The application depends on Oracle-specific features and cannot be changed this year. Which choice has the LOWEST database licensing cost?",
+    "options": [
+      {
+        "text": "RDS for Oracle with License Included",
+        "correct": false,
+        "rationale": "It adds a licence charge to the hourly rate even though the company already owns licences."
+      },
+      {
+        "text": "Aurora PostgreSQL-Compatible after rewriting the Oracle-specific code",
+        "correct": false,
+        "rationale": "It would remove the licence but needs a rewrite that the constraints rule out this year."
+      },
+      {
+        "text": "RDS for Oracle using the Bring Your Own License option",
+        "correct": true,
+        "rationale": "Existing licences are reused, so the instance bills no additional licence fee and the engine stays unchanged."
+      },
+      {
+        "text": "RDS for SQL Server with License Included",
+        "correct": false,
+        "rationale": "This is a different commercial engine with its own licence fee and would require the application to change."
+      }
+    ],
+    "explanation": "The constraint is owned licences and an unchangeable application. RDS for Oracle with BYOL keeps the engine and skips the licence-included fee. Licence-included instances pay for the licence again, and engine changes need application work that is not available.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Oracle.Concepts.Licensing.html"
+    ]
+  },
+  {
+    "id": "4.3-024",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.11"
+    ],
+    "services": [
+      "aurora",
+      "rds"
+    ],
+    "stem": "A Brightwater team builds a new service that relies on PostgreSQL-specific data types and extensions. Cost matters, and both MySQL and PostgreSQL are available without a licence fee. Which database engine should they choose?",
+    "options": [
+      {
+        "text": "Amazon Aurora MySQL-Compatible Edition",
+        "correct": false,
+        "rationale": "It has no licence fee but does not support the PostgreSQL types and extensions the service uses."
+      },
+      {
+        "text": "Amazon RDS for SQL Server",
+        "correct": false,
+        "rationale": "It adds a commercial licence charge and does not offer the PostgreSQL features."
+      },
+      {
+        "text": "Amazon RDS for Oracle with License Included",
+        "correct": false,
+        "rationale": "It adds a licence charge and is not compatible with the PostgreSQL-specific code."
+      },
+      {
+        "text": "Amazon Aurora PostgreSQL-Compatible Edition",
+        "correct": true,
+        "rationale": "It is compatible with the PostgreSQL features the application needs and has no engine licence fee."
+      }
+    ],
+    "explanation": "With two free engines, the choice follows application compatibility. The PostgreSQL-specific features make Aurora PostgreSQL the fit at no licence cost, while MySQL would break the code and commercial engines add fees.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Oracle.Concepts.Licensing.html"
+    ]
+  },
+  {
+    "id": "4.3-025",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.11",
+      "4.3.10"
+    ],
+    "services": [
+      "rds"
+    ],
+    "stem": "A cost review shows several RDS databases still running a major engine version past the end of its standard support, and charges for extended support appear on the bill. Which TWO actions address this? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Reduce the automated backup retention period to zero",
+        "correct": false,
+        "rationale": "Backups are unrelated to the support charge and would remove recovery points."
+      },
+      {
+        "text": "Enable Multi-AZ so the standby runs a newer version",
+        "correct": false,
+        "rationale": "The standby runs the same engine version as the primary, so it does not help."
+      },
+      {
+        "text": "List the databases enrolled in extended support and prioritize them for upgrade",
+        "correct": true,
+        "rationale": "The inventory shows which instances generate the charge and where the work pays back first."
+      },
+      {
+        "text": "Upgrade the databases to a major version that is in standard support",
+        "correct": true,
+        "rationale": "Once the version is supported, the extended support charge stops."
+      },
+      {
+        "text": "Add a read replica running the old version",
+        "correct": false,
+        "rationale": "A replica on the unsupported version is a second instance paying the same fee."
+      }
+    ],
+    "explanation": "Extended Support lets you keep running a version after standard support ends, for an added fee. The fix is to upgrade, and an inventory of enrolled databases directs the effort. Backups, replicas and Multi-AZ do not change the version in use.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support.html"
+    ]
+  },
+  {
+    "id": "4.3-026",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.7",
+      "4.3.14"
+    ],
+    "services": [
+      "dms",
+      "rds",
+      "aurora"
+    ],
+    "stem": "An engineer lists database migrations planned for a company. Which TWO are homogeneous migrations, where the source and target use the same engine? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "An on-premises Oracle database moved to Aurora PostgreSQL-Compatible",
+        "correct": false,
+        "rationale": "The engine changes, so the schema must be converted."
+      },
+      {
+        "text": "A relational database moved to a DynamoDB table",
+        "correct": false,
+        "rationale": "It changes both engine and data model, which is heterogeneous."
+      },
+      {
+        "text": "A self-managed MySQL database on EC2 moved to Amazon RDS for MySQL",
+        "correct": true,
+        "rationale": "The engine stays MySQL, so no schema conversion is needed."
+      },
+      {
+        "text": "A SQL Server database moved to Aurora MySQL-Compatible",
+        "correct": false,
+        "rationale": "The engine changes from SQL Server to MySQL, which is heterogeneous."
+      },
+      {
+        "text": "An on-premises PostgreSQL database moved to Aurora PostgreSQL-Compatible",
+        "correct": true,
+        "rationale": "PostgreSQL stays PostgreSQL, and native tooling or DMS homogeneous migration can move it."
+      }
+    ],
+    "explanation": "A homogeneous migration keeps the engine, so it needs no schema conversion and can use native tools or DMS homogeneous data migrations. Moving between different engines or models is heterogeneous and needs schema conversion.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/dm-migrating-data.html"
+    ]
+  },
+  {
+    "id": "4.3-027",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.14",
+      "4.3.7"
+    ],
+    "services": [
+      "dms",
+      "application-migration",
+      "application-discovery"
+    ],
+    "stem": "Rafael Ortiz must move a SQL Server database that runs inside a VM in an on-premises data center to AWS. Aiko Tanaka wants the whole server, including the operating system and database engine, replicated as it is and cut over with minimal downtime, with no engine change. Which solution fits?",
+    "options": [
+      {
+        "text": "AWS Application Migration Service (now AWS Transform MGN), rehosting the server as an EC2 instance",
+        "correct": true,
+        "rationale": "It continuously replicates the whole server at block level and launches it on EC2 unchanged, which is a lift-and-shift."
+      },
+      {
+        "text": "AWS DMS Schema Conversion to convert the database to Aurora",
+        "correct": false,
+        "rationale": "This changes the engine, and the requirement is to keep the server and engine as they are."
+      },
+      {
+        "text": "AWS Application Discovery Service to collect server data",
+        "correct": false,
+        "rationale": "It only inventories on-premises servers, is closed to new customers, and migrates nothing."
+      },
+      {
+        "text": "AWS DMS full load and change data capture to RDS for SQL Server and leave the rest of the setup unchanged",
+        "correct": false,
+        "rationale": "It moves only database content to a managed service, not the whole server with its operating system."
+      }
+    ],
+    "explanation": "The constraint is to move the whole server unchanged with minimal downtime, which is a rehost. Application Migration Service replicates servers and launches them as EC2 instances. DMS moves database content, Schema Conversion changes engines, and Application Discovery Service only gathers inventory.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "4.3-028",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.14",
+      "4.3.12"
+    ],
+    "services": [
+      "dms"
+    ],
+    "stem": "Brightwater runs a one-time MySQL migration project in which replication load swings from almost nothing to heavy bursts as source tables change. Jonas Feld does not want to size, monitor or pay for an idle replication instance. Which option fits BEST?",
+    "options": [
+      {
+        "text": "A large provisioned DMS replication instance sized for the burst while keeping the current configuration otherwise",
+        "correct": false,
+        "rationale": "It bills for the full size while idle between bursts."
+      },
+      {
+        "text": "AWS DMS Serverless, which provisions and scales replication capacity automatically",
+        "correct": true,
+        "rationale": "Capacity follows the replication load and is billed on use, so there is no instance to size or leave idle."
+      },
+      {
+        "text": "A small provisioned DMS replication instance that is resized by hand",
+        "correct": false,
+        "rationale": "This avoids over-sizing but adds monitoring and manual changes."
+      },
+      {
+        "text": "An EC2 instance running a custom replication script",
+        "correct": false,
+        "rationale": "This adds the instance cost plus the work of building and maintaining the tool."
+      }
+    ],
+    "explanation": "The constraint is variable replication load with no capacity management. DMS Serverless scales replication capacity for you and bills for use. Provisioned instances must be sized for the peak or resized by hand, and a custom script adds both cost and operations.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.html"
+    ]
+  },
+  {
+    "id": "4.3-029",
+    "taskId": "4.3",
+    "kind": "order",
+    "objectives": [
+      "4.3.14",
+      "4.3.7"
+    ],
+    "services": [
+      "dms",
+      "aurora"
+    ],
+    "stem": "A team migrates an Oracle database to Aurora PostgreSQL with AWS DMS. Put the steps in the order they should be done.",
+    "steps": [
+      "Convert the schema and code with DMS Schema Conversion and review the result",
+      "Create the target Aurora PostgreSQL cluster and apply the converted schema",
+      "Run a full load, then keep ongoing replication running while the data is validated",
+      "Cut the application over to Aurora and stop the DMS replication resources"
+    ],
+    "explanation": "The target schema must exist before data can load, and ongoing replication keeps source and target in step until cutover. Stopping DMS resources after cutover avoids paying for replication that is no longer needed.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "4.3-030",
+    "taskId": "4.3",
+    "kind": "match",
+    "objectives": [
+      "4.3.14",
+      "4.3.7"
+    ],
+    "services": [
+      "dms",
+      "application-migration",
+      "application-discovery"
+    ],
+    "stem": "Brightwater's data team is planning moves of several databases. Match each task to the migration capability that does it.",
+    "pairs": [
+      {
+        "prompt": "Translate stored procedures and the schema from Oracle to PostgreSQL syntax",
+        "answer": "DMS Schema Conversion"
+      },
+      {
+        "prompt": "Keep a target database current with source changes until the day of cutover",
+        "answer": "DMS ongoing replication"
+      },
+      {
+        "prompt": "Replicate an entire database server unchanged and launch it on EC2",
+        "answer": "AWS Application Migration Service"
+      }
+    ],
+    "distractors": [
+      "AWS Application Discovery Service"
+    ],
+    "explanation": "Schema Conversion translates objects between engines, DMS ongoing replication applies changes after the initial load, and Application Migration Service rehosts whole servers. Application Discovery Service only inventories on-premises servers, is closed to new customers, and moves nothing.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "4.3-031",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.9",
+      "4.3.13"
+    ],
+    "services": [
+      "redshift",
+      "rds",
+      "aurora"
+    ],
+    "stem": "Brightwater analysts run aggregation queries over several terabytes of sales history, reading only a few columns of wide tables. The queries run slowly and loudly consume capacity on the RDS database that also serves checkout. Which solution is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Scale the RDS instance to a much larger class",
+        "correct": false,
+        "rationale": "This raises the hourly bill and still stores data row by row, so every scan reads whole rows."
+      },
+      {
+        "text": "Add five RDS read replicas for the analysts",
+        "correct": false,
+        "rationale": "Replicas multiply the instance costs and run the same row-oriented scans."
+      },
+      {
+        "text": "Load the history into Amazon Redshift, a columnar data warehouse built for large analytic scans",
+        "correct": true,
+        "rationale": "Columnar storage reads only the columns a query touches, so analytics run faster and cheaper than on a transactional database."
+      },
+      {
+        "text": "Move the history to a DynamoDB table",
+        "correct": false,
+        "rationale": "DynamoDB is built for key lookups and not for aggregations over terabytes."
+      }
+    ],
+    "explanation": "Large aggregations touching few columns suit a columnar warehouse. Redshift reads only the needed columns, so it costs less than scaling or multiplying transactional instances, and DynamoDB cannot run these scans well.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/redshift/latest/dg/c_columnar_storage_disk_mem_mgmnt.html"
+    ]
+  },
+  {
+    "id": "4.3-032",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.13",
+      "4.3.12"
+    ],
+    "services": [
+      "redshift"
+    ],
+    "stem": "A Brightwater finance team queries a Redshift warehouse only during a three-day month-end close. The rest of the month the provisioned cluster sits idle. Rafael Ortiz wants to avoid paying for compute outside the close with minimal administration. Which option fits BEST?",
+    "options": [
+      {
+        "text": "Migrate to Redshift Serverless so compute is billed only while queries run",
+        "correct": true,
+        "rationale": "Serverless scales with query load and has no idle compute charge between the close periods."
+      },
+      {
+        "text": "Keep the provisioned cluster and buy reserved nodes for three years with no other changes to the environment",
+        "correct": false,
+        "rationale": "A commitment discounts hours the cluster will not use for most of the month."
+      },
+      {
+        "text": "Resize to the smallest node type and leave it running",
+        "correct": false,
+        "rationale": "A smaller cluster still bills every hour, and the close would be slower."
+      },
+      {
+        "text": "Move the data to an RDS for PostgreSQL instance sized for reporting",
+        "correct": false,
+        "rationale": "This replaces columnar analytics with a row store and adds an instance that bills all month."
+      }
+    ],
+    "explanation": "The workload is bursty and rarely used, so billing should follow usage. Redshift Serverless charges for compute only when queries run, whereas reserved or always-on nodes pay for idle time, and a row store is a poor fit for warehouse scans.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html"
+    ]
+  },
+  {
+    "id": "4.3-033",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.13",
+      "4.3.4"
+    ],
+    "services": [
+      "dynamodb",
+      "s3"
+    ],
+    "stem": "A Brightwater fleet of warehouse sensors writes timestamped readings at a high rate. Operators query the last 24 hours constantly, occasionally query the last month, and rarely need anything older, though it must be kept for a year. Which design is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Store every reading in an Aurora table and keep all rows on the primary",
+        "correct": false,
+        "rationale": "Row storage for a high write rate and a year of cold data pays for hot capacity the old rows never use."
+      },
+      {
+        "text": "Keep all readings in a Redshift cluster sized for the daily ingest",
+        "correct": false,
+        "rationale": "A warehouse is built for bulk analytics, and keeping it sized for constant ingest costs more than tiering."
+      },
+      {
+        "text": "Cache the readings in ElastiCache and keep them for a year",
+        "correct": false,
+        "rationale": "Memory is the most expensive place to hold a year of cold data."
+      },
+      {
+        "text": "Use a time series store that keeps recent data on a fast tier and moves older data to a lower-cost tier by a retention policy",
+        "correct": true,
+        "rationale": "Time series stores are built for high ingest and time-range queries, and tiering keeps only hot data on expensive storage."
+      }
+    ],
+    "explanation": "The data is time-stamped with a hot recent window and a cold tail, so the design should match storage cost to age. A time series store with tiered retention does this. A transactional database, an always-sized warehouse or a year of memory pays hot prices for cold data.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+    ]
+  },
+  {
+    "id": "4.3-034",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.9",
+      "4.3.12"
+    ],
+    "services": [
+      "aurora"
+    ],
+    "stem": "Brightwater's Aurora cluster is I/O-intensive, and Bea Kowalski finds that I/O requests make up well over a quarter of the total Aurora bill and vary unpredictably month to month. The team wants a lower and more predictable bill without changing the application. What should they do?",
+    "options": [
+      {
+        "text": "Add more Aurora replicas to spread the I/O requests",
+        "correct": false,
+        "rationale": "Replicas add instance cost, and the I/O requests are still billed."
+      },
+      {
+        "text": "Switch the cluster to the Aurora I/O-Optimized storage configuration",
+        "correct": true,
+        "rationale": "It removes per-request I/O charges, which pays off once I/O is a large share of spend and also makes the bill predictable."
+      },
+      {
+        "text": "Move the database volumes to Provisioned IOPS EBS volumes and leave the rest of the setup unchanged",
+        "correct": false,
+        "rationale": "Aurora uses its own cluster storage, so EBS volume types are not a setting you can change."
+      },
+      {
+        "text": "Move to a larger instance class so the cache absorbs the I/O",
+        "correct": false,
+        "rationale": "A bigger instance raises the hourly cost and does not remove the I/O charges."
+      }
+    ],
+    "explanation": "The deciding fact is a high, variable share of spend on I/O requests. Aurora I/O-Optimized has no per-I/O charge and costs less when I/O is a large share of the bill. Replicas and larger instances add cost without changing how I/O is billed, and Aurora does not use EBS volume types.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+    ]
+  },
+  {
+    "id": "4.3-035",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.9",
+      "4.3.12"
+    ],
+    "services": [
+      "aurora"
+    ],
+    "stem": "A FinOps analyst is comparing Aurora Standard with Aurora I/O-Optimized for a set of clusters. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Aurora Standard cannot be used with Aurora Serverless v2",
+        "correct": false,
+        "rationale": "Serverless v2 works with either storage configuration."
+      },
+      {
+        "text": "I/O-Optimized tends to cost less when I/O is a large share of the total Aurora spend",
+        "correct": true,
+        "rationale": "A commonly used guide is I/O of about a quarter of spend or more."
+      },
+      {
+        "text": "I/O-Optimized has a lower instance price than Standard",
+        "correct": false,
+        "rationale": "Instance and storage prices are higher on I/O-Optimized, in exchange for no I/O charge."
+      },
+      {
+        "text": "Moving from I/O-Optimized back to Standard is only possible once a year",
+        "correct": false,
+        "rationale": "Switching to I/O-Optimized is limited to once every 30 days, while switching back is possible at any time."
+      },
+      {
+        "text": "I/O-Optimized has no charge for I/O requests",
+        "correct": true,
+        "rationale": "That is its defining feature, with higher instance and storage prices instead."
+      }
+    ],
+    "explanation": "I/O-Optimized trades higher compute and storage prices for zero I/O charges, so it wins when I/O is a large share of spend. It does not lower instance prices, and the switching limits are the reverse of what the weaker options claim.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+    ]
+  },
+  {
+    "id": "4.3-036",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.5",
+      "4.3.12"
+    ],
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "stem": "An architect studies DynamoDB reserved capacity for a steady table. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "It applies to provisioned tables in the Standard table class",
+        "correct": true,
+        "rationale": "Reserved capacity is not available for on-demand tables or the Standard-IA class."
+      },
+      {
+        "text": "It is bought in blocks of 100 capacity units for a fixed term and cannot be cancelled or sold",
+        "correct": true,
+        "rationale": "The commitment is paid whether or not the capacity is used."
+      },
+      {
+        "text": "It lowers the cost of tables in on-demand capacity mode",
+        "correct": false,
+        "rationale": "On-demand tables are not eligible for reserved capacity."
+      },
+      {
+        "text": "It can be cancelled at any time without penalty",
+        "correct": false,
+        "rationale": "The term is fixed, and the capacity cannot be sold or transferred."
+      },
+      {
+        "text": "It can be combined with a Database Savings Plan for the same workload",
+        "correct": false,
+        "rationale": "A single workload cannot use both a Database Savings Plan and DynamoDB reserved capacity."
+      }
+    ],
+    "explanation": "Reserved capacity discounts provisioned throughput on Standard tables for a committed term, in units of 100. It does not help on-demand tables, cannot be cancelled, and cannot be stacked with a Database Savings Plan on the same workload.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/reserved-capacity.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+    ]
+  },
+  {
+    "id": "4.3-037",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.5"
+    ],
+    "services": [
+      "aurora-serverless",
+      "aurora"
+    ],
+    "stem": "A developer asks how capacity is measured and billed for Aurora Serverless v2. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Capacity is chosen as an instance class such as a large or xlarge size",
+        "correct": false,
+        "rationale": "Instance classes are for provisioned clusters, while Serverless v2 uses ACUs."
+      },
+      {
+        "text": "A paused cluster resumes instantly with no delay",
+        "correct": false,
+        "rationale": "Resuming takes a number of seconds, which matters for latency-sensitive uses."
+      },
+      {
+        "text": "Storage is free while a cluster is paused",
+        "correct": false,
+        "rationale": "Storage is still billed when no compute is running."
+      },
+      {
+        "text": "With a minimum of zero ACUs, the cluster can auto-pause when it has no connections",
+        "correct": true,
+        "rationale": "While paused, no instance capacity is charged, but storage still is."
+      },
+      {
+        "text": "Capacity is measured in Aurora capacity units (ACUs), and the cluster scales between a minimum and maximum that you set",
+        "correct": true,
+        "rationale": "An ACU is a unit of memory with matching CPU, and billing is by ACU-hour."
+      }
+    ],
+    "explanation": "Serverless v2 capacity is counted in ACUs between a minimum and a maximum, and a zero minimum enables auto-pause. Paused clusters stop instance charges but still pay for storage, and resuming is not instant.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
+    ]
+  },
+  {
+    "id": "4.3-038",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.5"
+    ],
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "stem": "Rafael Ortiz plans a DynamoDB table in provisioned mode. The application writes 100 items per second, each item is 3 KB, and writes are standard. How many write capacity units must be provisioned to sustain this?",
+    "options": [
+      {
+        "text": "100 write capacity units",
+        "correct": false,
+        "rationale": "This ignores item size, since a 3 KB item needs more than one unit per write."
+      },
+      {
+        "text": "300 write capacity units",
+        "correct": true,
+        "rationale": "One write capacity unit covers one write per second of an item up to 1 KB, so a 3 KB item uses three units, and 100 writes per second need 300."
+      },
+      {
+        "text": "150 write capacity units",
+        "correct": false,
+        "rationale": "This treats the units as if they covered 2 KB rather than 1 KB."
+      },
+      {
+        "text": "600 write capacity units",
+        "correct": false,
+        "rationale": "This doubles the real need, which would match transactional writes and not standard ones."
+      }
+    ],
+    "explanation": "A write capacity unit is one write per second of an item up to 1 KB, and larger items consume multiple units, rounded up. Three kilobytes needs three units, so 100 writes per second need 300 units.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
+    ]
+  },
+  {
+    "id": "4.3-039",
+    "taskId": "4.3",
+    "kind": "match",
+    "objectives": [
+      "4.3.2",
+      "4.3.1"
+    ],
+    "services": [
+      "cost-explorer",
+      "budgets",
+      "cur",
+      "compute-optimizer"
+    ],
+    "stem": "Bea Kowalski uses four AWS tools to control Brightwater's database spend. Match each need to the tool that provides it.",
+    "pairs": [
+      {
+        "prompt": "Chart last quarter's database cost grouped by usage type",
+        "answer": "AWS Cost Explorer"
+      },
+      {
+        "prompt": "Send an email when RDS Reserved Instance utilization falls below a target",
+        "answer": "AWS Budgets"
+      },
+      {
+        "prompt": "Query the cost of every individual snapshot with SQL in Athena",
+        "answer": "AWS Cost and Usage Report"
+      },
+      {
+        "prompt": "Recommend a smaller instance class for an under-used RDS database",
+        "answer": "AWS Compute Optimizer"
+      }
+    ],
+    "explanation": "Cost Explorer charts and groups past cost, Budgets sends threshold and utilization alerts, the Cost and Usage Report is the line-item data for Athena queries, and Compute Optimizer recommends right-sized resources.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+    ]
+  },
+  {
+    "id": "4.3-040",
+    "taskId": "4.3",
+    "kind": "single",
+    "objectives": [
+      "4.3.8",
+      "4.3.12"
+    ],
+    "services": [
+      "aurora",
+      "read-replicas"
+    ],
+    "stem": "A Brightwater Aurora cluster has three Aurora Replicas to handle weekday report loads, but monitoring shows they are nearly idle most nights and weekends. Jonas Feld wants to pay for replica capacity only when read load needs it, with the LEAST manual work. What should the team do?",
+    "options": [
+      {
+        "text": "Keep all three replicas and buy Reserved Instances for them",
+        "correct": false,
+        "rationale": "A reservation lowers the hourly rate but pays for replicas that are idle most of the week."
+      },
+      {
+        "text": "Promote a replica to a standalone cluster and stop the others by hand each weekend",
+        "correct": false,
+        "rationale": "This takes weekly manual work and breaks the replica relationship."
+      },
+      {
+        "text": "Replace the replicas with a cross-Region replica",
+        "correct": false,
+        "rationale": "A cross-Region replica adds data transfer cost and does not match read load to demand."
+      },
+      {
+        "text": "Configure Aurora Replica auto scaling with a minimum of one replica",
+        "correct": true,
+        "rationale": "Replicas are added and removed by a scaling policy as read load changes, so idle periods run on one replica."
+      }
+    ],
+    "explanation": "The constraint is paying for replicas only when needed, with little manual work. Replica auto scaling adds and removes replicas by load. Reservations still pay for idle capacity, manual stopping is laborious, and a cross-Region replica adds cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "4.3-041",
+    "taskId": "4.3",
+    "kind": "case",
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes",
+      "rds-proxy",
+      "rds",
+      "backup",
+      "lambda"
+    ],
+    "scenario": "Brightwater is reviewing the databases behind its loyalty program. Points balances live in a DynamoDB table that is idle most days and spikes during promotions. Lambda functions write purchase records to an RDS for MySQL database and exhaust its connections during promotions, which led the team to propose a much larger instance. The RDS test databases keep 35 days of automated backups, and many old manual snapshots remain. Bea Kowalski must cut cost without changing the data model.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "4.3.12",
+          "4.3.5"
+        ],
+        "stem": "Which capacity setting is the MOST cost-effective for the points table?",
+        "options": [
+          {
+            "text": "On-demand capacity mode",
+            "correct": true,
+            "rationale": "Per-request billing suits a table that is idle most days and spikes unpredictably."
+          },
+          {
+            "text": "Provisioned capacity sized for the promotion peak",
+            "correct": false,
+            "rationale": "It bills for peak capacity all year even though the table is mostly idle."
+          },
+          {
+            "text": "Provisioned capacity with reserved capacity for one year",
+            "correct": false,
+            "rationale": "A commitment suits steady load, and this load is spiky and mostly idle."
+          },
+          {
+            "text": "Move the points to an Aurora Serverless v2 cluster",
+            "correct": false,
+            "rationale": "A relational cluster adds capacity hours that simple balance lookups do not need."
+          }
+        ],
+        "explanation": "The load is spiky with long idle periods, so billing should follow requests. On-demand does that, while provisioned and reserved capacity pay for capacity that sits idle, and a relational cluster changes the data model."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "4.3.6",
+          "4.3.12"
+        ],
+        "stem": "What is the MOST cost-effective way to stop the connection exhaustion during promotions?",
+        "options": [
+          {
+            "text": "Add RDS Proxy between the Lambda functions and the database",
+            "correct": true,
+            "rationale": "The proxy pools and shares connections, so the current instance can hold the load."
+          },
+          {
+            "text": "Move the database to an instance class with much more memory",
+            "correct": false,
+            "rationale": "It raises the hourly cost to hold connections that could be shared."
+          },
+          {
+            "text": "Add a read replica for the Lambda functions to connect to",
+            "correct": false,
+            "rationale": "The functions write purchase records, which a read replica cannot accept."
+          },
+          {
+            "text": "Cap the Lambda concurrency at a very low number permanently",
+            "correct": false,
+            "rationale": "It would reject purchase writes during promotions, which breaks the feature."
+          }
+        ],
+        "explanation": "The cost driver is connection count, not compute. RDS Proxy shares connections across many short-lived clients. A bigger instance only buys memory, a replica cannot take writes, and a low concurrency cap loses orders."
+      },
+      {
+        "kind": "multi",
+        "select": 2,
+        "objectives": [
+          "4.3.10",
+          "4.3.4"
+        ],
+        "stem": "Which TWO actions reduce the backup cost of the test databases? (Select TWO.)",
+        "options": [
+          {
+            "text": "Shorten the automated backup retention period on the test databases",
+            "correct": true,
+            "rationale": "Fewer retained days means less billed backup storage beyond the free allowance."
+          },
+          {
+            "text": "Delete the old manual snapshots that are no longer needed",
+            "correct": true,
+            "rationale": "Manual snapshots stay and bill until they are deleted."
+          },
+          {
+            "text": "Copy the remaining snapshots to a second Region",
+            "correct": false,
+            "rationale": "Cross-Region copies add storage and transfer cost."
+          },
+          {
+            "text": "Set the retention period to zero on the production database",
+            "correct": false,
+            "rationale": "It turns off point-in-time recovery for production and is not about the test databases."
+          },
+          {
+            "text": "Enable Multi-AZ on the test databases",
+            "correct": false,
+            "rationale": "It adds an instance cost and does not shrink backup storage."
+          }
+        ],
+        "explanation": "Backup cost follows how much is kept and for how long. Shorter retention on rebuildable test databases and deleting forgotten manual snapshots both cut it. Copies and Multi-AZ add cost, and removing production backups is unsafe."
+      }
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html"
+    ]
+  },
+  {
+    "id": "4.3-042",
+    "taskId": "4.3",
+    "kind": "match",
+    "objectives": [
+      "4.3.9",
+      "4.3.12"
+    ],
+    "services": [
+      "dynamodb-capacity-modes",
+      "aurora-serverless",
+      "elasticache",
+      "redshift",
+      "rds-proxy"
+    ],
+    "stem": "Rafael Ortiz maps Brightwater's workloads to the data service that gives each the lowest cost. Match each workload to its best fit.",
+    "pairs": [
+      {
+        "prompt": "Key-value profile lookups with unpredictable, spiky traffic",
+        "answer": "DynamoDB on-demand"
+      },
+      {
+        "prompt": "Relational reporting database that is idle outside business hours",
+        "answer": "Aurora Serverless v2"
+      },
+      {
+        "prompt": "The same popular product rows read thousands of times a minute",
+        "answer": "Amazon ElastiCache"
+      },
+      {
+        "prompt": "Aggregations over terabytes of sales history using a few columns",
+        "answer": "Amazon Redshift"
+      }
+    ],
+    "distractors": [
+      "Amazon RDS Proxy"
+    ],
+    "explanation": "Each workload has one cost-shaped answer: on-demand billing for spiky key-value access, scaling or pausing for an idle relational database, a cache for repeated reads, and a columnar warehouse for large scans. RDS Proxy manages connections and fits none of these.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
+    ]
+  },
+  {
+    "id": "4.3-043",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.8",
+      "4.3.12"
+    ],
+    "services": [
+      "read-replicas",
+      "rds"
+    ],
+    "stem": "A team lead asks how read replicas affect the Brightwater database bill. Which TWO statements about RDS read replicas are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A read replica's storage is free because it copies the primary",
+        "correct": false,
+        "rationale": "The replica has its own storage, which is billed."
+      },
+      {
+        "text": "A read replica is billed as a standard DB instance of its own class",
+        "correct": true,
+        "rationale": "It is a second instance, so it adds to the bill rather than replacing the primary."
+      },
+      {
+        "text": "A read replica lowers the hourly cost of the primary instance",
+        "correct": false,
+        "rationale": "The primary bills the same, and replicas only let it avoid growing."
+      },
+      {
+        "text": "A read replica is the standby that Multi-AZ uses for automatic failover in an instance deployment",
+        "correct": false,
+        "rationale": "The instance-deployment standby is a separate, unreadable copy and is not a read replica."
+      },
+      {
+        "text": "Replication to a replica in the same Region has no data transfer charge, while a cross-Region replica adds transfer cost",
+        "correct": true,
+        "rationale": "Where the replica sits decides whether transfer is billed."
+      }
+    ],
+    "explanation": "Replicas are extra instances that bill at their class rate, and Region placement decides whether transfer is charged. They do not reduce the primary's own cost, and they are different from a Multi-AZ standby.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "4.3-044",
+    "taskId": "4.3",
+    "kind": "multi",
+    "objectives": [
+      "4.3.13",
+      "4.3.9"
+    ],
+    "services": [
+      "redshift"
+    ],
+    "stem": "A data engineer reviews cost features of Amazon Redshift for a warehouse that is queried only at certain times. Which TWO statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Pausing a provisioned cluster suspends on-demand compute billing and leaves only storage charged",
+        "correct": true,
+        "rationale": "It suits warehouses needed only at certain times, and the data stays."
+      },
+      {
+        "text": "Columnar storage makes single-row transactional updates cheaper than a row store",
+        "correct": false,
+        "rationale": "Columnar storage speeds up analytic scans and is a poor fit for high-rate single-row writes."
+      },
+      {
+        "text": "With RA3 nodes and managed storage, compute and storage scale and are billed separately",
+        "correct": true,
+        "rationale": "Storage can grow without adding compute nodes."
+      },
+      {
+        "text": "Pausing a cluster deletes its data, so it must be reloaded on resume",
+        "correct": false,
+        "rationale": "Data is kept while the cluster is paused and storage keeps being billed."
+      },
+      {
+        "text": "Redshift Serverless needs the team to choose and manage node types",
+        "correct": false,
+        "rationale": "Serverless removes node management and scales with the query load."
+      }
+    ],
+    "explanation": "Managed storage separates compute from storage billing, and a paused provisioned cluster stops compute charges while keeping data. Columnar storage targets analytics, not transactions, and Serverless removes node choices.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html",
+      "https://docs.aws.amazon.com/redshift/latest/dg/c_columnar_storage_disk_mem_mgmnt.html"
+    ]
+  }
+]

@@ -294,7 +294,7 @@ Compare **how much data**, **how much bandwidth**, **how soon**, and **how often
 | **AWS DataSync** | Moving file or object data online at scale or on a schedule, with integrity checks and bandwidth limits | Flat per-GB fee for the data it copies |
 | **S3 Transfer Acceleration** | Clients far from the bucket's Region upload large files. It routes through CloudFront edge locations | Extra charge on top of normal transfer. Needs a DNS-compliant bucket name with no periods |
 | **AWS Direct Connect** | Large, **ongoing** transfers or hybrid traffic with predictable performance | Port-hour charges, per-GB charge for data out, and a physical circuit to set up. Not for a one-off copy |
-| **AWS Snow Family** | Huge data sets over slow links | **Status:** Snowball Edge is closed to new customers, and AWS ends support for Snowball devices in commercial Regions on **31 December 2026**. For new designs AWS points to DataSync for online transfers and AWS Data Transfer Terminal for secure physical transfers |
+| **AWS Snow Family** | Huge data sets when the link can't carry them before the deadline | The exam's answer for that case (see [task 3.5](/learn/3.5)). **Status:** Snowball Edge is closed to new customers, and AWS ends support for Snowball devices in commercial Regions on **31 December 2026**; in practice AWS points to DataSync and AWS Data Transfer Terminal |
 | **AWS Transfer Family** | Partners already push files by SFTP, FTPS or AS2 | Hourly cost per enabled protocol, plus per-GB |
 
 Fixed rules the exam likes: **data going into AWS has no transfer charge** (data going out to the internet does, see [task 4.4](/learn/4.4)). **Direct Connect suits steady, repeating flows**, but is a poor answer for a one-time migration that must start this week. **Transfer Acceleration helps when distance is the problem**, not when the bottleneck is the customer's own slow link. If a stem assumes Snowball Edge, check its status first and prefer DataSync, Direct Connect or a staged transfer.
@@ -363,7 +363,7 @@ The restore-time constraint decides the tier. A stem that says "retrieved within
 | Keep local applications on NFS, SMB or iSCSI while the data lives in AWS | **AWS Storage Gateway** |
 | Databases | **AWS DMS** ([task 4.3](/learn/4.3)) |
 | Virtual servers | **AWS Application Migration Service**, now named AWS Transform MGN |
-| Offline bulk transfer | Snow Family devices were the old answer; check the status note above |
+| Offline bulk transfer | Snow Family devices, when the network can't move the data in time (status note above) |
 
 ### Selecting the appropriate storage tier
 This is the S3 class decision as a short flow. Ask in order: **Is the pattern unknown or changing?** Intelligent-Tiering. **Is the data re-creatable and may it be lost with one zone?** One Zone-IA is allowed. **How often is it read?** Daily, Standard. About monthly, Standard-IA (kept at least 30 days, objects of 128 KB or more). About quarterly but still instant, Glacier Instant Retrieval. Once or twice a year with minutes to hours acceptable, Glacier Flexible Retrieval. Less than yearly with 9 to 48 hours acceptable, Deep Archive. Last, **will the data stay long enough for the class?** An object deleted at 20 days costs more in Standard-IA than in Standard. For files the same logic applies to EFS Standard, IA and Archive. Block volumes and databases have no automatic tiering, so you pick the type.
@@ -470,5 +470,5 @@ What changed:
 </Callout>
 
 <Callout title="Cheapest way to transfer: check size, time and status">
-  Data into AWS is free of transfer charges. Ongoing large flows → Direct Connect. Online file copy → DataSync. Far-away clients uploading large files → Transfer Acceleration. Partner SFTP → Transfer Family. Snowball Edge is closed to new customers and ends support on 2026-12-31, so it is no longer a default answer.
+  Data into AWS is free of transfer charges. Ongoing large flows → Direct Connect. Online file copy → DataSync. Far-away clients uploading large files → Transfer Acceleration. Partner SFTP → Transfer Family. Huge data and a link that can't carry it in time → a Snow device, which the exam guide still lists, even though Snowball Edge is closed to new customers and support ends on 2026-12-31.
 </Callout>

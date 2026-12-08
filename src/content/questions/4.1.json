@@ -3,16 +3,2684 @@
     "id": "4.1-001",
     "taskId": "4.1",
     "kind": "match",
-    "objectives": ["4.1.6", "4.1.21"],
-    "services": ["ebs", "ebs-volume-types"],
+    "objectives": [
+      "4.1.6",
+      "4.1.21"
+    ],
+    "services": [
+      "ebs",
+      "ebs-volume-types"
+    ],
     "stem": "Bea Kowalski is reviewing Brightwater's Amazon EBS volumes. Match each workload to the volume type that meets its needs at the lowest cost.",
     "pairs": [
-      { "prompt": "Boot volumes for the web servers", "answer": "General Purpose SSD (gp3)" },
-      { "prompt": "A busy database that needs sustained high IOPS with low latency", "answer": "Provisioned IOPS SSD (io2)" },
-      { "prompt": "Large clickstream log files read sequentially by a nightly job", "answer": "Throughput Optimized HDD (st1)" }
+      {
+        "prompt": "Boot volumes for the web servers",
+        "answer": "General Purpose SSD (gp3)"
+      },
+      {
+        "prompt": "A busy database that needs sustained high IOPS with low latency",
+        "answer": "Provisioned IOPS SSD (io2)"
+      },
+      {
+        "prompt": "Large clickstream log files read sequentially by a nightly job",
+        "answer": "Throughput Optimized HDD (st1)"
+      }
     ],
-    "distractors": ["Cold HDD (sc1)"],
+    "distractors": [
+      "Cold HDD (sc1)"
+    ],
     "explanation": "General Purpose SSD suits boot volumes and most everyday workloads. Provisioned IOPS SSD is for I/O-intensive databases that need sustained IOPS. Throughput Optimized HDD is low-cost storage for large, sequential reads such as log processing. Cold HDD is the cheapest type, for data read rarely, which none of these workloads is.",
-    "sourceLinks": ["https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"]
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+    ]
+  },
+  {
+    "id": "4.1-002",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.1"
+    ],
+    "services": [
+      "s3-requester-pays",
+      "s3-storage-classes"
+    ],
+    "stem": "A genomics partner network downloads about 40 TB a month from a research institute's S3 bucket. Each partner has its own AWS account and IAM roles. The institute wants to keep paying for storage but stop paying for the partners' requests and downloads, without building new infrastructure. Which solution meets these requirements?",
+    "options": [
+      {
+        "text": "Replicate the data into a bucket in each partner's account with S3 Replication and keep the copies in sync",
+        "correct": false,
+        "rationale": "Replication works, but the institute then pays for replication transfer and for every extra copy it manages."
+      },
+      {
+        "text": "Make the bucket public and put S3 Transfer Acceleration in front of it for faster downloads",
+        "correct": false,
+        "rationale": "A public bucket leaves the owner paying for all downloads, and Transfer Acceleration adds its own charge."
+      },
+      {
+        "text": "Issue presigned URLs to each partner from the institute's account on a schedule",
+        "correct": false,
+        "rationale": "Downloads through presigned URLs are still billed to the bucket owner, and the URLs need constant regeneration."
+      },
+      {
+        "text": "Enable Requester Pays on the bucket and have partners send authenticated requests that accept the charge",
+        "correct": true,
+        "rationale": "Requester Pays moves the request and download charges to the authenticated requester, while the owner keeps paying for storage only."
+      }
+    ],
+    "explanation": "The deciding constraint is that the owner stops paying for partner downloads. Requester Pays is a bucket setting that bills the request and transfer to the authenticated requester. Replication, a public bucket and presigned URLs all leave the owner paying for transfer.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+    ]
+  },
+  {
+    "id": "4.1-003",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.1"
+    ],
+    "services": [
+      "s3-requester-pays"
+    ],
+    "stem": "Jonas Feld enabled Requester Pays on a Brightwater bucket that holds a product reference data set. A partner's script that downloads objects without credentials now fails with an access error, and other partners using IAM roles also fail with errors until they change their calls. What is the cause?",
+    "options": [
+      {
+        "text": "Requester Pays rejects anonymous requests, and authenticated callers must include the request-payer header to accept the charge",
+        "correct": true,
+        "rationale": "S3 must know whom to bill, so unauthenticated requests are refused and requesters must opt in to the charge with the x-amz-request-payer header."
+      },
+      {
+        "text": "Requester Pays works only for requests that come from inside the bucket owner's AWS Organization",
+        "correct": false,
+        "rationale": "The setting is meant for outside requesters; a request from inside the owner's own organization is still billed to the owner."
+      },
+      {
+        "text": "Requester Pays buckets must be configured with S3 Transfer Acceleration before partners can download objects larger than 5 GB or from other Regions",
+        "correct": false,
+        "rationale": "The two features are independent, and enabling Requester Pays does not require acceleration."
+      },
+      {
+        "text": "Requester Pays applies only to objects stored in S3 Standard, so other classes return errors",
+        "correct": false,
+        "rationale": "The setting is on the bucket and applies whatever the storage class of the object."
+      }
+    ],
+    "explanation": "Requester Pays needs an identity to bill and an explicit acceptance of the charge. Anonymous requests are refused, and everyone else must send the request-payer header (the CLI flag is --request-payer). The other causes invent restrictions that do not exist.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+    ]
+  },
+  {
+    "id": "4.1-004",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.1"
+    ],
+    "services": [
+      "s3-requester-pays"
+    ],
+    "stem": "Which statements about an S3 bucket with Requester Pays enabled are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "The owner stops paying for all costs, including storage and lifecycle transitions",
+        "correct": false,
+        "rationale": "Storage and the owner's own lifecycle request charges remain the owner's cost."
+      },
+      {
+        "text": "The bucket owner continues to pay for the storage of the objects",
+        "correct": true,
+        "rationale": "Requester Pays covers requests and transfer, not storage, which stays with the owner."
+      },
+      {
+        "text": "The setting applies to a single prefix, so other prefixes in the bucket stay owner-paid",
+        "correct": false,
+        "rationale": "Requester Pays is a bucket-level setting, not a prefix-level one."
+      },
+      {
+        "text": "The requester pays for the request and for the data downloaded",
+        "correct": true,
+        "rationale": "This is the point of the setting: those costs move from the owner to the authenticated requester."
+      },
+      {
+        "text": "Anonymous users can download objects as long as the bucket policy allows public reads",
+        "correct": false,
+        "rationale": "Anonymous access is not allowed on a Requester Pays bucket because nobody could be billed."
+      }
+    ],
+    "explanation": "Requester Pays shifts request and download charges to the requester and keeps storage with the owner. It is a bucket-wide setting that requires authenticated requests.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+    ]
+  },
+  {
+    "id": "4.1-005",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.2"
+    ],
+    "services": [
+      "cost-allocation-tags",
+      "cost-explorer",
+      "organizations"
+    ],
+    "stem": "Bea Kowalski tagged all Brightwater storage resources with Project=recommendations three weeks ago, but Cost Explorer shows no Project tag to group or filter by. Bea works in the organization's management account. What should Bea do?",
+    "options": [
+      {
+        "text": "Activate the Project tag as a cost allocation tag in the Billing and Cost Management console",
+        "correct": true,
+        "rationale": "A tag does nothing for cost reporting until it is activated, and it can then take up to 24 hours to appear."
+      },
+      {
+        "text": "Wait for AWS to apply the tag retroactively to the past three weeks of usage",
+        "correct": false,
+        "rationale": "Cost allocation tags are not retroactive; they apply only from activation onward."
+      },
+      {
+        "text": "Create an AWS Config rule that requires the Project tag on every resource",
+        "correct": false,
+        "rationale": "Config can check that tags exist, but the tags still must be activated before they show in cost reports."
+      },
+      {
+        "text": "Enable consolidated billing so tags are copied from member accounts to the management account",
+        "correct": false,
+        "rationale": "Consolidated billing combines the bills but does not make a tag appear as a cost allocation tag."
+      }
+    ],
+    "explanation": "The tags exist, so the gap is activation. Cost allocation tags must be activated in the management account of the organization, and they affect only usage from that moment. Enforcing tags or consolidating bills does not fix a missing activation.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.1-006",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.2"
+    ],
+    "services": [
+      "consolidated-billing",
+      "organizations",
+      "savings-plans"
+    ],
+    "stem": "A media company runs production, data lake and development workloads in separate AWS accounts. Finance wants one invoice, and wants a discount commitment bought in one account to apply to steady usage in the others, at no extra fee. Which approach meets these requirements?",
+    "options": [
+      {
+        "text": "Buy the same commitment separately in each account and reconcile the invoices by hand every month",
+        "correct": false,
+        "rationale": "This works but gives up pooled discounts and adds manual reconciliation work for finance."
+      },
+      {
+        "text": "Put the accounts in AWS Organizations and use consolidated billing under one management account",
+        "correct": true,
+        "rationale": "Consolidated billing is free, produces one bill, and combines usage so volume and commitment discounts are shared across member accounts."
+      },
+      {
+        "text": "Create cross-account IAM roles so one account can pay for resources launched in the others",
+        "correct": false,
+        "rationale": "IAM roles grant access to resources; they do not combine billing or share discounts."
+      },
+      {
+        "text": "Deliver a Cost and Usage Report from each account to a central S3 bucket",
+        "correct": false,
+        "rationale": "Reports give visibility into spend; they do not merge invoices or share commitment discounts."
+      }
+    ],
+    "explanation": "One invoice plus shared discounts is exactly what consolidated billing in AWS Organizations provides, with no added charge. IAM roles and reports give access and visibility, not billing consolidation.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+    ]
+  },
+  {
+    "id": "4.1-007",
+    "taskId": "4.1",
+    "kind": "order",
+    "objectives": [
+      "4.1.2",
+      "4.1.3"
+    ],
+    "services": [
+      "cost-allocation-tags",
+      "cost-explorer"
+    ],
+    "stem": "Bea wants to see what the recommendations project costs, by tag, in Cost Explorer. Put the steps in the correct order.",
+    "steps": [
+      "Apply the Project tag to the storage and compute resources",
+      "Activate the Project tag as a cost allocation tag in the management account",
+      "Wait for the tag to appear in billing data (up to 24 hours)",
+      "Group or filter the Cost Explorer view by the Project tag"
+    ],
+    "explanation": "A tag must exist on resources before it can be activated, and activation happens in the management account. The tag appears in billing data after a delay, and only then can Cost Explorer group by it.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.1-008",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.3"
+    ],
+    "services": [
+      "budgets"
+    ],
+    "stem": "Noor Haddad wants the finance channel to receive a notification when Brightwater's forecast storage spend for the month is expected to pass 80 percent of the monthly limit, so the team can act before the invoice. Which tool meets this requirement with the least effort?",
+    "options": [
+      {
+        "text": "AWS Cost Explorer reports that Bea reviews every week and shares in the finance channel",
+        "correct": false,
+        "rationale": "Cost Explorer shows and forecasts spend but does not send threshold alerts."
+      },
+      {
+        "text": "An AWS Cost and Usage Report queried daily with Amazon Athena",
+        "correct": false,
+        "rationale": "This gives line-item detail but needs custom queries and scheduling, and it sends no alerts by itself."
+      },
+      {
+        "text": "AWS Budgets with an alert on forecasted cost that notifies an Amazon SNS topic",
+        "correct": true,
+        "rationale": "Budgets compares actual or forecast cost with a threshold and sends notifications by email or SNS."
+      },
+      {
+        "text": "A cost allocation tag named Budget on each storage resource",
+        "correct": false,
+        "rationale": "Tags label resources for reporting; they cannot trigger a notification."
+      }
+    ],
+    "explanation": "A threshold that must notify someone is the job of AWS Budgets. Cost Explorer is for looking at history and forecasts, and the Cost and Usage Report is the raw line-item record.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+    ]
+  },
+  {
+    "id": "4.1-009",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.3"
+    ],
+    "services": [
+      "cur",
+      "data-exports",
+      "athena"
+    ],
+    "stem": "Rafael Ortiz's team must produce a chargeback report that lists every billing line item by resource and by tag, hour by hour, and join it with their own cost-center table. Which approach provides the most detailed billing data for this analysis?",
+    "options": [
+      {
+        "text": "Group the Cost Explorer console view by tag and download the chart as a file",
+        "correct": false,
+        "rationale": "Cost Explorer is an aggregated, interactive view and does not give every line item for joins."
+      },
+      {
+        "text": "Set up an AWS Budgets report for each cost center",
+        "correct": false,
+        "rationale": "Budgets tracks spend against thresholds; it is not a line-item data set."
+      },
+      {
+        "text": "Use the Billing console Bills page and copy the monthly totals by service into a shared spreadsheet each month",
+        "correct": false,
+        "rationale": "The Bills page shows totals, not hourly line items by resource."
+      },
+      {
+        "text": "Create a Cost and Usage Report 2.0 export through AWS Data Exports to S3 and query it with Amazon Athena",
+        "correct": true,
+        "rationale": "The Cost and Usage Report holds every line item by hour, resource and tag, and Athena can join it with other data."
+      }
+    ],
+    "explanation": "The need is every line item for custom analysis, which is the Cost and Usage Report. AWS now recommends CUR 2.0 created through Data Exports, delivered to S3 and queried with Athena.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html"
+    ]
+  },
+  {
+    "id": "4.1-010",
+    "taskId": "4.1",
+    "kind": "match",
+    "objectives": [
+      "4.1.3"
+    ],
+    "services": [
+      "cost-explorer",
+      "budgets",
+      "cur"
+    ],
+    "stem": "Bea Kowalski has three questions about Brightwater's spend this week. Match each question with the AWS cost management tool that answers it best.",
+    "pairs": [
+      {
+        "prompt": "Which service grew most over the last quarter, and what is next month forecast to be?",
+        "answer": "AWS Cost Explorer"
+      },
+      {
+        "prompt": "Send an email when actual spend crosses its monthly limit",
+        "answer": "AWS Budgets"
+      },
+      {
+        "prompt": "Deliver every hourly line item to S3 for custom Athena queries",
+        "answer": "AWS Cost and Usage Report"
+      }
+    ],
+    "distractors": [
+      "AWS Compute Optimizer"
+    ],
+    "explanation": "Cost Explorer explores past cost and forecasts, Budgets warns or acts on thresholds, and the Cost and Usage Report is the full raw record. Compute Optimizer recommends resource sizes and does not report on billing.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html",
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+      "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html"
+    ]
+  },
+  {
+    "id": "4.1-011",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.4"
+    ],
+    "services": [
+      "fsx",
+      "efs"
+    ],
+    "stem": "A finance department needs a shared drive for Windows desktops that uses SMB and Active Directory permissions. Performance needs are light, and a short outage during maintenance is acceptable. Which storage solution is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Amazon EFS with Standard storage and lifecycle management mounted on the Windows desktops",
+        "correct": false,
+        "rationale": "EFS is an NFS file system and does not support Windows clients or SMB."
+      },
+      {
+        "text": "Amazon FSx for Windows File Server on SSD storage in a Multi-AZ deployment",
+        "correct": false,
+        "rationale": "It meets the protocol need, but SSD and a standby file server pay for performance and availability the stem does not ask for."
+      },
+      {
+        "text": "An EC2 Windows server with gp3 volumes that shares folders over SMB",
+        "correct": false,
+        "rationale": "This can work, but it adds servers, patching and backups to manage, which costs more in effort than a managed file system."
+      },
+      {
+        "text": "Amazon FSx for Windows File Server on HDD storage in a Single-AZ deployment",
+        "correct": true,
+        "rationale": "FSx for Windows supports SMB and Active Directory, HDD is the cheaper media for light loads, and Single-AZ avoids paying for a standby server."
+      }
+    ],
+    "explanation": "Windows SMB narrows the choice to FSx for Windows or a self-built server. The stem allows light performance and a short outage, so HDD and Single-AZ give the lowest managed cost.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+    ]
+  },
+  {
+    "id": "4.1-012",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.4",
+      "4.1.15"
+    ],
+    "services": [
+      "efs"
+    ],
+    "stem": "A set of Linux build servers shares a file system whose size swings from 200 GB to 6 TB over a quarter. Most files are untouched a month after creation. The team does not want to resize anything. Which storage design is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Amazon EFS with lifecycle management moving older files to Infrequent Access and Archive",
+        "correct": true,
+        "rationale": "EFS grows and shrinks on its own, charges for what is stored, and lifecycle management moves untouched files to cheaper classes."
+      },
+      {
+        "text": "A large gp3 EBS volume shared to every build server through a self-managed NFS server on EC2",
+        "correct": false,
+        "rationale": "It needs a server to run and a volume sized for the peak, so it pays for idle capacity and operations."
+      },
+      {
+        "text": "Amazon FSx for Lustre with persistent SSD storage provisioned for the peak",
+        "correct": false,
+        "rationale": "Provisioned capacity is billed whether used or not, and the Lustre file system suits high-performance workloads rather than idle shares."
+      },
+      {
+        "text": "An S3 Standard bucket mounted as a file system on each build server",
+        "correct": false,
+        "rationale": "S3 is object storage and does not give the full POSIX file semantics that build tools expect."
+      }
+    ],
+    "explanation": "Shared Linux files with swinging size and cold data point to EFS, which charges for stored data and tiers it by age. The alternatives either provision for the peak or lack a POSIX file system.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+      "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+    ]
+  },
+  {
+    "id": "4.1-013",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.4",
+      "4.1.21"
+    ],
+    "services": [
+      "s3-storage-classes",
+      "datasync"
+    ],
+    "stem": "A startup stores 80 million product photos that an API reads through HTTPS. Some photos go viral and nobody can predict which. The team wants the lowest storage cost with no manual tiering. Which service and class meet these requirements?",
+    "options": [
+      {
+        "text": "Amazon EBS gp3 volumes attached to the API servers",
+        "correct": false,
+        "rationale": "EBS charges for provisioned capacity and would need sizing and snapshots for 80 million objects."
+      },
+      {
+        "text": "Amazon EFS Standard with lifecycle management to Infrequent Access",
+        "correct": false,
+        "rationale": "EFS can tier files, but file storage costs more than object storage for data read over HTTPS."
+      },
+      {
+        "text": "Amazon S3 with the Intelligent-Tiering storage class",
+        "correct": true,
+        "rationale": "S3 charges only for stored data, and Intelligent-Tiering moves each object between access tiers automatically with no retrieval fees."
+      },
+      {
+        "text": "Amazon S3 Standard-IA with a lifecycle rule to Glacier Flexible Retrieval after 30 days",
+        "correct": false,
+        "rationale": "Unpredictable access would hit retrieval fees in IA, and Flexible Retrieval needs a restore before a photo can be served."
+      }
+    ],
+    "explanation": "Objects read over HTTPS with unpredictable popularity are best in S3 Intelligent-Tiering, which tiers automatically with no retrieval charge. Colder classes with fixed rules risk retrieval fees and restore delays.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+    ]
+  },
+  {
+    "id": "4.1-014",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.5"
+    ],
+    "services": [
+      "ebs",
+      "backup"
+    ],
+    "stem": "Jonas Feld's team takes hourly EBS snapshots and keeps every one forever. The snapshot bill keeps growing. The business needs 7 daily and 12 monthly restore points. Which change reduces cost while meeting the requirement?",
+    "options": [
+      {
+        "text": "Take snapshots less often, because each snapshot is a full copy of the volume",
+        "correct": false,
+        "rationale": "Snapshots are incremental after the first, so frequency adds little storage; keeping old ones is what costs money."
+      },
+      {
+        "text": "Create an Amazon Data Lifecycle Manager policy that keeps 7 daily and 12 monthly snapshots and deletes the rest",
+        "correct": true,
+        "rationale": "Snapshots are incremental, so retention is the main cost lever; automating expiry removes snapshots nobody needs."
+      },
+      {
+        "text": "Copy each snapshot to a second Region and delete the originals",
+        "correct": false,
+        "rationale": "Copying adds cross-Region transfer and storage in another place without addressing retention."
+      },
+      {
+        "text": "Convert every volume to io2 so that snapshots become cheaper",
+        "correct": false,
+        "rationale": "The volume type does not change snapshot storage cost."
+      }
+    ],
+    "explanation": "Snapshots store only changed blocks after the first, so retention matters more than frequency. Data Lifecycle Manager creates snapshots on a schedule and expires them automatically, which fits the stated restore points.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
+    ]
+  },
+  {
+    "id": "4.1-015",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.5",
+      "4.1.17"
+    ],
+    "services": [
+      "backup"
+    ],
+    "stem": "Brightwater uses AWS Backup to protect EFS file systems and EBS volumes. Which statements about moving backups to cold storage are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Backups moved to cold storage can still be restored instantly with no delay",
+        "correct": false,
+        "rationale": "Cold storage trades lower cost for slower restores, so it suits rarely restored backups."
+      },
+      {
+        "text": "Cold storage applies only to backups taken manually, not to scheduled plans",
+        "correct": false,
+        "rationale": "Backup plans configure the lifecycle for scheduled backups."
+      },
+      {
+        "text": "Cold storage is available for backups kept 30 days or longer",
+        "correct": false,
+        "rationale": "The threshold is 90 days of total retention, not 30."
+      },
+      {
+        "text": "A backup plan lifecycle can move backups to cold storage after a set number of days and then delete them",
+        "correct": true,
+        "rationale": "The plan's lifecycle sets when to transition to cold storage and when to expire the backup."
+      },
+      {
+        "text": "The backup's total retention period must be at least 90 days to use cold storage",
+        "correct": true,
+        "rationale": "AWS Backup requires the retention period to be at least 90 days before cold storage can be used."
+      }
+    ],
+    "explanation": "Cold storage lowers the cost of long-kept backups. It needs a total retention of at least 90 days and is configured in the backup plan lifecycle, together with the expiry.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html"
+    ]
+  },
+  {
+    "id": "4.1-016",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.5"
+    ],
+    "services": [
+      "backup"
+    ],
+    "stem": "A company must protect EBS volumes, RDS databases, EFS file systems and DynamoDB tables across 14 accounts, with the same retention rules everywhere and little scripting. Which solution meets these requirements?",
+    "options": [
+      {
+        "text": "A separate Amazon Data Lifecycle Manager policy in each account",
+        "correct": false,
+        "rationale": "Data Lifecycle Manager handles EBS snapshots and EBS-backed images only, not the other services."
+      },
+      {
+        "text": "AWS Backup plans applied across services and accounts",
+        "correct": true,
+        "rationale": "AWS Backup defines a plan once and applies it to many resource types and accounts, so retention is enforced consistently."
+      },
+      {
+        "text": "Scheduled Lambda functions that call each service's snapshot API",
+        "correct": false,
+        "rationale": "This custom code needs to be built and maintained for every service and account."
+      },
+      {
+        "text": "Manual snapshots taken by each account owner every week",
+        "correct": false,
+        "rationale": "Manual work does not enforce consistent retention and does not scale to 14 accounts."
+      }
+    ],
+    "explanation": "One policy across several services and accounts is the purpose of AWS Backup. Data Lifecycle Manager covers EBS only, and custom code or manual steps add overhead.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
+    ]
+  },
+  {
+    "id": "4.1-017",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.6"
+    ],
+    "services": [
+      "ebs-volume-types",
+      "ebs"
+    ],
+    "stem": "Brightwater runs 60 gp2 volumes sized well above the data they hold, only to reach the IOPS the applications need. The volumes are attached to running instances, and downtime is not allowed. Which action reduces cost with the LEAST disruption?",
+    "options": [
+      {
+        "text": "Detach each volume, snapshot it, and recreate it as a smaller gp2 volume during a maintenance window",
+        "correct": false,
+        "rationale": "This needs downtime, and smaller gp2 volumes would lose the IOPS that come with size."
+      },
+      {
+        "text": "Change the volumes to io2 so that IOPS no longer depend on size",
+        "correct": false,
+        "rationale": "io2 is the expensive option and is meant for needs gp3 cannot meet."
+      },
+      {
+        "text": "Change the volumes to st1 to benefit from cheaper HDD storage",
+        "correct": false,
+        "rationale": "st1 suits large sequential workloads and cannot meet the IOPS needs of these applications."
+      },
+      {
+        "text": "Use Elastic Volumes to change the volumes to gp3 and set the IOPS needed independently of size",
+        "correct": true,
+        "rationale": "gp3 costs less per GiB than gp2 and sets IOPS separately, and Elastic Volumes changes the type while the volume stays attached."
+      }
+    ],
+    "explanation": "gp3 provisions IOPS and throughput independently of size and costs less per GiB than gp2. Elastic Volumes switches the type in place, so there is no downtime.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ]
+  },
+  {
+    "id": "4.1-018",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.6"
+    ],
+    "services": [
+      "ebs-volume-types"
+    ],
+    "stem": "A video analytics company keeps 40 TiB of log files on EC2 that a nightly job reads sequentially in large blocks. The files are read every day. Which EBS volume type is the cheapest that fits?",
+    "options": [
+      {
+        "text": "Throughput Optimized HDD (st1)",
+        "correct": true,
+        "rationale": "st1 is low-cost HDD designed for frequently accessed, large sequential workloads."
+      },
+      {
+        "text": "Cold HDD (sc1)",
+        "correct": false,
+        "rationale": "sc1 is the cheapest type but is meant for data read infrequently, not every night."
+      },
+      {
+        "text": "General Purpose SSD (gp3) with provisioned throughput",
+        "correct": false,
+        "rationale": "gp3 handles the access pattern but costs more per GiB than HDD for 40 TiB of sequential data."
+      },
+      {
+        "text": "Provisioned IOPS SSD (io2)",
+        "correct": false,
+        "rationale": "io2 pays for sustained high IOPS and low latency that a sequential batch job does not need."
+      }
+    ],
+    "explanation": "Large, frequently read sequential data is the st1 use case, and HDD is cheaper per GiB than SSD. sc1 would suit data read rarely, and the SSD types add cost for IOPS the job does not need.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
+    ]
+  },
+  {
+    "id": "4.1-019",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.6"
+    ],
+    "services": [
+      "ebs-volume-types"
+    ],
+    "stem": "Which statements about gp3 volumes are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Changing a volume from gp2 to gp3 requires detaching it from the instance",
+        "correct": false,
+        "rationale": "Elastic Volumes can change the type while the volume is attached and in use."
+      },
+      {
+        "text": "gp3 volumes can be used only as data volumes, not as boot volumes",
+        "correct": false,
+        "rationale": "gp3 can serve as a boot volume; the HDD types cannot."
+      },
+      {
+        "text": "IOPS and throughput can be provisioned independently of the volume size",
+        "correct": true,
+        "rationale": "This lets a small volume have high performance, which gp2 could do only by growing the volume."
+      },
+      {
+        "text": "Performance rises automatically as the stored data grows",
+        "correct": false,
+        "rationale": "That describes gp2 baseline performance tied to size; gp3 performance is provisioned."
+      },
+      {
+        "text": "The price per GiB is lower than for gp2",
+        "correct": true,
+        "rationale": "gp3 is priced lower per GiB than gp2, which makes gp2-to-gp3 migration a standard saving."
+      }
+    ],
+    "explanation": "gp3 decouples performance from capacity and costs less per GiB than gp2. The type can be changed in place with Elastic Volumes.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ]
+  },
+  {
+    "id": "4.1-020",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.7"
+    ],
+    "services": [
+      "ebs",
+      "backup"
+    ],
+    "stem": "A platform team wants EBS snapshots of tagged volumes created every night and automatically deleted after 30 days, using a managed policy rather than scripts. Which service meets this requirement with the least effort?",
+    "options": [
+      {
+        "text": "S3 Lifecycle rules on a bucket that receives the snapshots, with expiration set to 30 days",
+        "correct": false,
+        "rationale": "EBS snapshots are not stored in a bucket you control, so S3 Lifecycle rules cannot manage them."
+      },
+      {
+        "text": "EFS lifecycle management with a 30-day setting",
+        "correct": false,
+        "rationale": "EFS lifecycle management moves files between EFS storage classes and has nothing to do with EBS snapshots."
+      },
+      {
+        "text": "Amazon Data Lifecycle Manager with a snapshot lifecycle policy that targets the tag",
+        "correct": true,
+        "rationale": "Data Lifecycle Manager creates and retains EBS snapshots by policy, selecting volumes by tag."
+      },
+      {
+        "text": "AWS Cost Explorer with a saved report for old snapshots",
+        "correct": false,
+        "rationale": "Cost Explorer shows spend; it cannot create or delete snapshots."
+      }
+    ],
+    "explanation": "Policy-driven creation and expiry of EBS snapshots is what Data Lifecycle Manager does. S3 and EFS lifecycle features act on their own data, and Cost Explorer only reports.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
+    ]
+  },
+  {
+    "id": "4.1-021",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.7"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "efs"
+    ],
+    "stem": "Which TWO features let storage follow the aging of data automatically, without manual moves? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "S3 Lifecycle rules that transition objects between classes and expire them",
+        "correct": true,
+        "rationale": "Lifecycle rules move and delete objects after a set number of days, with no manual work."
+      },
+      {
+        "text": "AWS Budgets actions on a storage budget",
+        "correct": false,
+        "rationale": "A budget action can apply an IAM policy; it does not tier data."
+      },
+      {
+        "text": "EFS lifecycle management that moves files not accessed for a set period to Infrequent Access",
+        "correct": true,
+        "rationale": "EFS lifecycle management tiers files by last access automatically."
+      },
+      {
+        "text": "S3 Storage Class Analysis",
+        "correct": false,
+        "rationale": "It observes access patterns and suggests when to transition, but it does not move any data itself."
+      },
+      {
+        "text": "AWS Cost Explorer rightsizing view",
+        "correct": false,
+        "rationale": "It reports recommendations and does not move or delete data."
+      }
+    ],
+    "explanation": "S3 Lifecycle and EFS lifecycle management act on data as it ages. Storage Class Analysis only advises, and the cost tools report or alert.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+      "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+    ]
+  },
+  {
+    "id": "4.1-022",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.7",
+      "4.1.20"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "dynamodb"
+    ],
+    "stem": "Brightwater stores shopping-session records that have no value after 24 hours. The records are written constantly and must disappear without anyone running a cleanup job. Which design is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Store the sessions in DynamoDB with a TTL attribute so expired items are deleted automatically",
+        "correct": true,
+        "rationale": "DynamoDB TTL deletes expired items in the background, with no cleanup job and no archive step."
+      },
+      {
+        "text": "Store the sessions in S3 Standard and move them to Glacier Deep Archive after one day, keeping them there",
+        "correct": false,
+        "rationale": "Archiving data that has no value after a day pays for a 180-day minimum and keeps data that should be gone."
+      },
+      {
+        "text": "Store the sessions on EBS gp3 and run a nightly delete script on an EC2 instance",
+        "correct": false,
+        "rationale": "This keeps an instance and a script running just to remove data."
+      },
+      {
+        "text": "Store the sessions in EFS Standard and move files to Archive after 90 days",
+        "correct": false,
+        "rationale": "Archiving short-lived data costs more than deleting it, and 90 days is far longer than the data is useful."
+      }
+    ],
+    "explanation": "Data with no value after a day needs expiry, not an archive. DynamoDB TTL, or an S3 expiration rule, removes it automatically and is cheapest.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "4.1-023",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.8"
+    ],
+    "services": [
+      "storage-gateway",
+      "s3-lifecycle"
+    ],
+    "stem": "Brightwater's head office catalogue team saves photos to an SMB share on a local file server that is running out of disk. The team wants to stop buying storage hardware, keep fast local access to recent files, and have older files age into cheaper S3 classes. Which solution meets these requirements?",
+    "options": [
+      {
+        "text": "Schedule AWS DataSync to copy the share to S3 once a week and delete the local files after each run",
+        "correct": false,
+        "rationale": "DataSync moves data but gives no ongoing SMB access, so the team would lose its share."
+      },
+      {
+        "text": "Set up AWS Transfer Family with an SFTP endpoint and ask staff to upload photos",
+        "correct": false,
+        "rationale": "Transfer Family offers SFTP, FTPS, FTP and AS2 to partners; it would change how staff work instead of keeping the SMB share."
+      },
+      {
+        "text": "Deploy an Amazon S3 File Gateway with a local cache and apply S3 Lifecycle rules to the bucket",
+        "correct": true,
+        "rationale": "The gateway presents an SMB share with a local cache while the data lives in S3, where lifecycle rules tier it."
+      },
+      {
+        "text": "Mount an Amazon EFS file system on the file server over a VPN",
+        "correct": false,
+        "rationale": "EFS is an NFS file system billed per GB stored and does not provide an SMB share with a local cache."
+      }
+    ],
+    "explanation": "Ongoing local SMB access with a cache and cheap tiering behind it is the job of a Storage Gateway file gateway. DataSync moves data and Transfer Family serves partner protocols.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+    ]
+  },
+  {
+    "id": "4.1-024",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.8",
+      "4.1.18"
+    ],
+    "services": [
+      "datasync",
+      "storage-gateway"
+    ],
+    "stem": "A company wants to retire an on-premises NAS that holds 60 TB of rarely used archives. The data must land in S3 Glacier storage classes, copied online on a schedule, with integrity checks and no servers to build. Which service should the company use?",
+    "options": [
+      {
+        "text": "AWS Storage Gateway Volume Gateway attached to the NAS",
+        "correct": false,
+        "rationale": "A gateway keeps ongoing access to data on premises; the stem wants to retire the NAS and archive the data."
+      },
+      {
+        "text": "AWS DataSync with an S3 Glacier storage class as the destination",
+        "correct": true,
+        "rationale": "DataSync copies data online on a schedule, verifies it, and can write straight to Glacier classes with no servers to run."
+      },
+      {
+        "text": "AWS Transfer Family with an SFTP server and a custom upload script",
+        "correct": false,
+        "rationale": "It adds a server endpoint to pay for and a script to maintain for a one-way bulk copy."
+      },
+      {
+        "text": "Amazon S3 Transfer Acceleration with the S3 CLI and a cron job",
+        "correct": false,
+        "rationale": "Acceleration is for distance to the bucket, and the cron script gives no managed verification or scheduling."
+      }
+    ],
+    "explanation": "Moving data online, on a schedule, into Glacier classes is DataSync. Gateways and Transfer Family solve ongoing access and partner protocols, not retiring a NAS.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "4.1-025",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.8"
+    ],
+    "services": [
+      "transfer-family",
+      "datasync",
+      "storage-gateway"
+    ],
+    "stem": "Retail partners must keep using SFTP, and Brightwater also wants to copy a shared reference data set from an on-premises NFS server to S3 each night. Which TWO services should be used? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "AWS Storage Gateway Tape Gateway",
+        "correct": false,
+        "rationale": "Tape Gateway replaces physical tape libraries and does not provide SFTP or scheduled NFS copies."
+      },
+      {
+        "text": "AWS Transfer Family to give partners managed SFTP access to S3",
+        "correct": true,
+        "rationale": "Transfer Family provides managed SFTP, FTPS, FTP and AS2 endpoints in front of S3 or EFS."
+      },
+      {
+        "text": "Amazon S3 Transfer Acceleration",
+        "correct": false,
+        "rationale": "It speeds up long-distance uploads and provides neither SFTP nor scheduled copying."
+      },
+      {
+        "text": "AWS DataSync to copy the NFS data to S3 on a nightly schedule",
+        "correct": true,
+        "rationale": "DataSync copies from NFS to S3 on a schedule with no servers to run."
+      },
+      {
+        "text": "AWS Snow Family devices",
+        "correct": false,
+        "rationale": "Snow devices move data offline in bulk shipments; they give partners no SFTP access and are no way to run a nightly copy."
+      }
+    ],
+    "explanation": "Pick by the verb: partners on SFTP means Transfer Family, and moving NFS data on a schedule means DataSync. The other services solve different problems.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "4.1-026",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.9",
+      "4.1.10"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "Rafael Ortiz's team stores 300 TB of analytics exports in S3 Standard and does not know how often each part is read. Before writing lifecycle rules, they want evidence from actual access behaviour to decide when Standard objects should move to Standard-IA. Which S3 feature provides this?",
+    "options": [
+      {
+        "text": "S3 Transfer Acceleration metrics",
+        "correct": false,
+        "rationale": "These relate to upload speed, not to how often objects are read."
+      },
+      {
+        "text": "AWS Budgets usage budget for the bucket",
+        "correct": false,
+        "rationale": "A budget alerts on a threshold and does not analyse per-object access."
+      },
+      {
+        "text": "S3 Requester Pays on the bucket",
+        "correct": false,
+        "rationale": "It changes who pays for requests and says nothing about access patterns."
+      },
+      {
+        "text": "S3 Storage Class Analysis on the bucket",
+        "correct": true,
+        "rationale": "It observes how objects are accessed and suggests when to move Standard objects to Standard-IA."
+      }
+    ],
+    "explanation": "Measuring access beats guessing, and Storage Class Analysis exists for exactly that. It recommends when to transition Standard objects to Standard-IA.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+    ]
+  },
+  {
+    "id": "4.1-027",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.9"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "A bank stores last quarter's PDF statements, each about 4 MB. Customers open about one statement a month, and every request must return within milliseconds. Statements are kept for a year. Which S3 storage class is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "S3 Glacier Deep Archive",
+        "correct": false,
+        "rationale": "Deep Archive needs a restore that takes hours, which breaks the millisecond requirement."
+      },
+      {
+        "text": "S3 Standard",
+        "correct": false,
+        "rationale": "It meets the requirement but costs more per GB than needed for monthly reads."
+      },
+      {
+        "text": "S3 Glacier Flexible Retrieval",
+        "correct": false,
+        "rationale": "Objects must be restored before reading, so access cannot return within milliseconds."
+      },
+      {
+        "text": "S3 Standard-IA",
+        "correct": true,
+        "rationale": "Standard-IA has a lower storage price, millisecond access and a 30-day minimum, which suits monthly reads of objects over 128 KB kept for a year."
+      }
+    ],
+    "explanation": "Monthly reads with millisecond latency point to Standard-IA, and the 4 MB objects are well above the 128 KB billable minimum. The archive classes cannot answer in milliseconds without a restore, and Standard costs more.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+    ]
+  },
+  {
+    "id": "4.1-028",
+    "taskId": "4.1",
+    "kind": "match",
+    "objectives": [
+      "4.1.9",
+      "4.1.10"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "Aiko Tanaka is reviewing the access patterns of data held in Brightwater's S3 buckets. Match each pattern with the storage class that serves it at the lowest cost.",
+    "pairs": [
+      {
+        "prompt": "Read daily, millisecond latency required",
+        "answer": "S3 Standard"
+      },
+      {
+        "prompt": "Unknown or changing access with no retrieval fees wanted",
+        "answer": "S3 Intelligent-Tiering"
+      },
+      {
+        "prompt": "Read a few times a year, still needs millisecond access",
+        "answer": "S3 Glacier Instant Retrieval"
+      },
+      {
+        "prompt": "Read less than once a year, up to a day is acceptable",
+        "answer": "S3 Glacier Deep Archive"
+      }
+    ],
+    "distractors": [
+      "S3 One Zone-IA"
+    ],
+    "explanation": "Each class matches one pattern: Standard for hot data, Intelligent-Tiering when the pattern is unknown, Glacier Instant Retrieval for rare reads that need milliseconds, and Deep Archive for the coldest data. One Zone-IA is for re-creatable data in a single zone and fits none of these.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-029",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.10"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "Which statements about S3 Intelligent-Tiering are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "There are no retrieval fees and no minimum storage duration",
+        "correct": true,
+        "rationale": "This is why it suits unknown or changing patterns."
+      },
+      {
+        "text": "Objects move to the Deep Archive Access tier automatically from day one",
+        "correct": false,
+        "rationale": "The Archive Access and Deep Archive Access tiers are optional, and objects reach them only after 90 and 180 days without access."
+      },
+      {
+        "text": "An object read from the Infrequent Access tier stays there until the next scan",
+        "correct": false,
+        "rationale": "An object that is read again returns to the Frequent Access tier."
+      },
+      {
+        "text": "Objects smaller than 128 KB are not monitored and stay in the Frequent Access tier",
+        "correct": true,
+        "rationale": "The per-object monitoring is not applied to tiny objects, so they get no tiering benefit."
+      },
+      {
+        "text": "A 30-day minimum storage duration applies to every object",
+        "correct": false,
+        "rationale": "Intelligent-Tiering has no minimum storage duration; Standard-IA has 30 days."
+      }
+    ],
+    "explanation": "Intelligent-Tiering has no retrieval fees or minimum duration, and it ignores objects under 128 KB. The archive tiers are opt-in, and reads bring an object back to Frequent Access.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+    ]
+  },
+  {
+    "id": "4.1-030",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.10"
+    ],
+    "services": [
+      "efs"
+    ],
+    "stem": "A company keeps 30 TB of project files on EFS. After a project closes, files are read a few times a year at most, and the company wants the lowest storage cost for them while keeping the same file system. Which configuration should it use?",
+    "options": [
+      {
+        "text": "Move the files to Infrequent Access only and keep provisioned throughput",
+        "correct": false,
+        "rationale": "IA suits files read a few times a quarter; for files read a few times a year, Archive is cheaper."
+      },
+      {
+        "text": "Keep the files in EFS Standard and delete them after one year",
+        "correct": false,
+        "rationale": "Deleting breaks the requirement to read the files occasionally."
+      },
+      {
+        "text": "Enable lifecycle management to move cold files to EFS Archive, using Elastic throughput",
+        "correct": true,
+        "rationale": "EFS Archive is for files read a few times a year or less, and it requires Elastic throughput."
+      },
+      {
+        "text": "Copy the files to an EBS st1 volume and mount it on one instance",
+        "correct": false,
+        "rationale": "It removes the shared file system and loses the pay-for-what-is-stored model of EFS."
+      }
+    ],
+    "explanation": "Files read a few times a year belong in the EFS Archive class, which needs Elastic throughput. Infrequent Access is the warmer tier for quarterly reads.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+      "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+    ]
+  },
+  {
+    "id": "4.1-031",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.11"
+    ],
+    "services": [
+      "efs",
+      "s3",
+      "ebs"
+    ],
+    "stem": "Twelve Linux application servers in three Availability Zones must read and write the same directory tree using standard file system calls and permissions. The team wants the cheapest option that supports this. Which storage type and service should the team choose?",
+    "options": [
+      {
+        "text": "Object storage with Amazon S3",
+        "correct": false,
+        "rationale": "S3 is cheaper per GB but is accessed through an API and does not provide POSIX file semantics."
+      },
+      {
+        "text": "File storage with Amazon EFS",
+        "correct": true,
+        "rationale": "EFS is a shared POSIX file system that many instances across zones can mount, and it charges for stored data."
+      },
+      {
+        "text": "Block storage with a gp3 EBS volume per server",
+        "correct": false,
+        "rationale": "Each volume is separate, so the servers would not share one directory tree."
+      },
+      {
+        "text": "Instance store volumes on each server",
+        "correct": false,
+        "rationale": "Instance store is local to one instance and is lost when it stops."
+      }
+    ],
+    "explanation": "A hard requirement, shared POSIX files across instances, rules out cheaper object and block options. File storage with EFS is the cheapest that meets it.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/features.html"
+    ]
+  },
+  {
+    "id": "4.1-032",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.11",
+      "4.1.13"
+    ],
+    "services": [
+      "ebs",
+      "ebs-volume-types"
+    ],
+    "stem": "A team attaches a 1 TiB gp3 volume to an EC2 instance, and the application writes only 100 GB to it. What does EBS bill for the volume?",
+    "options": [
+      {
+        "text": "The provisioned 1 TiB, plus any IOPS or throughput provisioned above the included baseline",
+        "correct": true,
+        "rationale": "EBS charges for what is provisioned, whether or not it is filled."
+      },
+      {
+        "text": "Only the 100 GB that the application has actually written, in the same way that S3 bills for stored data",
+        "correct": false,
+        "rationale": "That is how S3 and EFS bill; EBS bills the provisioned size."
+      },
+      {
+        "text": "The average of used and provisioned space over the month",
+        "correct": false,
+        "rationale": "EBS has no blended billing of this kind."
+      },
+      {
+        "text": "Only the I/O requests made to the volume",
+        "correct": false,
+        "rationale": "EBS does not charge per request on these volume types."
+      }
+    ],
+    "explanation": "The key contrast is used versus provisioned: S3 and EFS bill what is stored, while EBS and FSx bill what is provisioned. That makes right-sizing an EBS cost lever.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+    ]
+  },
+  {
+    "id": "4.1-033",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.11"
+    ],
+    "services": [
+      "s3",
+      "efs",
+      "ebs",
+      "fsx"
+    ],
+    "stem": "Which TWO services charge for the data you actually store rather than for the capacity you provision? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Amazon FSx for Lustre scratch file systems",
+        "correct": false,
+        "rationale": "FSx file systems, scratch included, are billed on the capacity that is provisioned."
+      },
+      {
+        "text": "Amazon FSx for Windows File Server",
+        "correct": false,
+        "rationale": "FSx bills for provisioned capacity, throughput and IOPS."
+      },
+      {
+        "text": "Amazon EBS",
+        "correct": false,
+        "rationale": "EBS bills for provisioned GB, IOPS and throughput even if the volume is half empty."
+      },
+      {
+        "text": "Amazon EFS",
+        "correct": true,
+        "rationale": "EFS grows and shrinks and bills for the data stored in each storage class."
+      },
+      {
+        "text": "Amazon S3",
+        "correct": true,
+        "rationale": "S3 bills for stored GB per storage class, plus requests and transfer."
+      }
+    ],
+    "explanation": "S3 and EFS bill for stored data, so they need no sizing. EBS and FSx bill for what is provisioned, which is why right-sizing matters for them.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/features.html"
+    ]
+  },
+  {
+    "id": "4.1-034",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.12"
+    ],
+    "services": [
+      "s3",
+      "firehose"
+    ],
+    "stem": "Warehouses at Brightwater send millions of 2 KB stock-event files a day to an S3 data lake. Request charges are high, and Rafael Ortiz wants to archive the data later in cheaper classes. Analytics can wait up to an hour. Which change reduces cost the MOST?",
+    "options": [
+      {
+        "text": "Keep the small files as they are and move them to S3 Glacier Deep Archive after one day to cut storage cost",
+        "correct": false,
+        "rationale": "Tiny objects pay the 40 KB metadata overhead per object and a transition request each, which raises cost."
+      },
+      {
+        "text": "Buffer events and write them as larger hourly objects, for example with Amazon Data Firehose",
+        "correct": true,
+        "rationale": "Fewer, larger objects mean fewer PUT requests, fewer objects to transition and no billing for the minimum object size in cold classes."
+      },
+      {
+        "text": "Turn on S3 Transfer Acceleration for the bucket",
+        "correct": false,
+        "rationale": "Acceleration helps distance, and it adds a charge without reducing request counts."
+      },
+      {
+        "text": "Enable S3 Requester Pays so that the warehouses pay for the requests",
+        "correct": false,
+        "rationale": "The warehouses are part of the same company, so the cost remains Brightwater's."
+      }
+    ],
+    "explanation": "S3 charges per request and per object, so aggregating small files cuts both. The one-hour tolerance makes batching acceptable, and larger objects archive cleanly.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+    ]
+  },
+  {
+    "id": "4.1-035",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.12",
+      "4.1.16"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "s3"
+    ],
+    "stem": "A data lake bucket's storage cost has grown, and a review finds many parts of multipart uploads that were never completed. Which action stops this cost from recurring with the LEAST operational effort?",
+    "options": [
+      {
+        "text": "Add a lifecycle rule that aborts incomplete multipart uploads after a few days",
+        "correct": true,
+        "rationale": "The AbortIncompleteMultipartUpload action deletes the orphaned parts automatically."
+      },
+      {
+        "text": "Disable multipart upload in all the ingestion clients and upload each object in a single PUT request",
+        "correct": false,
+        "rationale": "Multipart upload is needed for large objects and gives retry resilience, so removing it harms uploads."
+      },
+      {
+        "text": "Move the bucket to S3 Glacier Deep Archive",
+        "correct": false,
+        "rationale": "The orphaned parts still sit in the bucket and still cost money."
+      },
+      {
+        "text": "Write a Lambda function that lists and deletes parts every night",
+        "correct": false,
+        "rationale": "It works but replaces a built-in lifecycle action with code to maintain."
+      }
+    ],
+    "explanation": "Incomplete multipart uploads keep their parts, and you pay to store them. A lifecycle rule with AbortIncompleteMultipartUpload cleans them up with no code.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+    ]
+  },
+  {
+    "id": "4.1-036",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.12"
+    ],
+    "services": [
+      "s3-storage-classes",
+      "s3-lifecycle"
+    ],
+    "stem": "Why does aggregating many small objects into larger ones before archiving them reduce S3 cost? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Glacier Deep Archive restores faster for large objects",
+        "correct": false,
+        "rationale": "Restore time depends on the class and tier, not on object size."
+      },
+      {
+        "text": "Fewer requests are made, and each lifecycle transition is a billable per-object request",
+        "correct": true,
+        "rationale": "Fewer objects means fewer PUT and transition requests."
+      },
+      {
+        "text": "Large objects have no minimum storage duration in S3 Standard-IA",
+        "correct": false,
+        "rationale": "The minimum duration applies to the class regardless of object size."
+      },
+      {
+        "text": "S3 stops charging for storage once an object passes 1 GB",
+        "correct": false,
+        "rationale": "Storage is billed per GB at any size."
+      },
+      {
+        "text": "Cold classes bill small objects at a 128 KB minimum or add 40 KB of metadata per object, which large objects avoid",
+        "correct": true,
+        "rationale": "Tiny objects pay for space they do not use in Standard-IA, Glacier Instant Retrieval and the other cold classes."
+      }
+    ],
+    "explanation": "S3 charges per request and many features charge per object, while cold classes bill minimum or extra per-object sizes. Aggregating small files avoids both costs.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-037",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.13"
+    ],
+    "services": [
+      "ebs",
+      "ebs-volume-types"
+    ],
+    "stem": "Jonas Feld finds a 4 TiB EBS volume that holds only 600 GB and will not grow. The team wants to pay for a smaller volume. Which approach works?",
+    "options": [
+      {
+        "text": "Use Elastic Volumes to reduce the size to 1 TiB while the volume stays attached",
+        "correct": false,
+        "rationale": "Elastic Volumes can increase size but not decrease it."
+      },
+      {
+        "text": "Change the volume to sc1 to lower the price without changing size",
+        "correct": false,
+        "rationale": "HDD types cannot be used for boot volumes and do not fit every workload; this does not address the over-sized capacity."
+      },
+      {
+        "text": "Create a smaller volume, copy the data across, and then delete the old volume",
+        "correct": true,
+        "rationale": "An EBS volume cannot be reduced in place, so a smaller one must be created and the data copied."
+      },
+      {
+        "text": "Enable EBS auto scaling to reclaim the unused capacity",
+        "correct": false,
+        "rationale": "EBS has no automatic scaling that shrinks volumes."
+      }
+    ],
+    "explanation": "EBS volumes can only grow. Reducing size requires a new, smaller volume and a copy, so starting a little small and growing is safer than starting large.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ]
+  },
+  {
+    "id": "4.1-038",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.13"
+    ],
+    "services": [
+      "ebs",
+      "compute-optimizer"
+    ],
+    "stem": "Which TWO actions help right-size EBS storage for a workload? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Use AWS Compute Optimizer recommendations for EBS volumes, including idle volumes",
+        "correct": true,
+        "rationale": "It analyses utilization and recommends volume changes, and flags volumes that are unused."
+      },
+      {
+        "text": "Switch every volume to io2 so performance is never a concern",
+        "correct": false,
+        "rationale": "io2 is the expensive option and is needed only for demands beyond gp3."
+      },
+      {
+        "text": "Provision every volume at double the expected size to avoid resizing",
+        "correct": false,
+        "rationale": "EBS bills for provisioned capacity, so extra headroom is paid for in full."
+      },
+      {
+        "text": "Turn on S3 Intelligent-Tiering for the volumes",
+        "correct": false,
+        "rationale": "That is an S3 storage class and does not apply to EBS volumes."
+      },
+      {
+        "text": "Review used space, IOPS and throughput in Amazon CloudWatch instead of relying on the launch-time estimate",
+        "correct": true,
+        "rationale": "Measured use shows how much capacity and performance is really needed."
+      }
+    ],
+    "explanation": "Because EBS bills for what is provisioned, base the size on measured use and act on Compute Optimizer findings. Over-provisioning and io2 add cost without need.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ]
+  },
+  {
+    "id": "4.1-039",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.14"
+    ],
+    "services": [
+      "datasync",
+      "direct-connect",
+      "snow-family"
+    ],
+    "stem": "A company must move 120 TB of file data from its data center to Amazon S3 within six weeks. It has a 1 Gbps internet link that sits mostly idle, and a team wants to avoid buying or renting new hardware or circuits. Which approach is the LOWEST cost way to meet the deadline?",
+    "options": [
+      {
+        "text": "Order AWS Snowball Edge devices and ship them to the data center",
+        "correct": false,
+        "rationale": "Shipping devices adds ordering, transit and handling, while the idle 1 Gbps link can already meet the six-week deadline at no extra cost."
+      },
+      {
+        "text": "Provision an AWS Direct Connect circuit for the transfer",
+        "correct": false,
+        "rationale": "Direct Connect has port charges and takes time to set up, and it is a poor fit for a one-time copy."
+      },
+      {
+        "text": "Enable S3 Transfer Acceleration and upload with the AWS CLI",
+        "correct": false,
+        "rationale": "Acceleration helps when distance is the problem, not when the company's own link is the limit."
+      },
+      {
+        "text": "Run AWS DataSync over the existing link, scheduled in off-peak hours with a bandwidth limit",
+        "correct": true,
+        "rationale": "DataSync copies online with integrity checks, and the idle link is enough: 120 TB at a realistic share of 1 Gbps fits within six weeks."
+      }
+    ],
+    "explanation": "The link is adequate and the deadline is six weeks, so the cheapest approach uses what exists. DataSync adds scheduling and verification at a flat per-GB fee, while data entering AWS carries no transfer charge.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+    ]
+  },
+  {
+    "id": "4.1-040",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.14"
+    ],
+    "services": [
+      "direct-connect"
+    ],
+    "stem": "A broadcaster sends 15 TB a day of recorded video from a studio to S3 every day, all year, and needs predictable network performance. Which option is the LOWEST cost way to carry this ongoing transfer?",
+    "options": [
+      {
+        "text": "A new set of offline devices shipped each week",
+        "correct": false,
+        "rationale": "Weekly shipping of devices adds handling and delay for a steady flow."
+      },
+      {
+        "text": "AWS Direct Connect with a dedicated connection",
+        "correct": true,
+        "rationale": "Large, ongoing transfers benefit from a dedicated circuit with predictable performance and lower data-out charges."
+      },
+      {
+        "text": "Uploading over the public internet with S3 Transfer Acceleration",
+        "correct": false,
+        "rationale": "Acceleration adds a charge on top of normal transfer and does not give predictable performance."
+      },
+      {
+        "text": "AWS Transfer Family with an SFTP endpoint",
+        "correct": false,
+        "rationale": "It is billed per hour per protocol plus per GB, and exists for partners using SFTP, not for studio-to-S3 volume."
+      }
+    ],
+    "explanation": "Steady, large and repeating flows are the Direct Connect case. The lesson's rule is that Direct Connect suits ongoing transfer but not a one-off copy.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+    ]
+  },
+  {
+    "id": "4.1-041",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.14"
+    ],
+    "services": [
+      "s3",
+      "cloudfront"
+    ],
+    "stem": "A video app lets users in Asia upload 2 GB files to an S3 bucket in us-east-1. Users have fast local connections, but uploads are slow because of the distance. Which solution improves upload speed?",
+    "options": [
+      {
+        "text": "Increase the size of the S3 bucket",
+        "correct": false,
+        "rationale": "S3 buckets have no size to increase, and size has no bearing on upload speed."
+      },
+      {
+        "text": "Move the bucket to S3 Glacier Flexible Retrieval",
+        "correct": false,
+        "rationale": "A storage class changes cost and retrieval, not upload path or speed."
+      },
+      {
+        "text": "Enable S3 Transfer Acceleration and upload to the accelerated endpoint",
+        "correct": true,
+        "rationale": "Uploads enter at a nearby CloudFront edge location and travel to the bucket over the AWS network."
+      },
+      {
+        "text": "Enable Requester Pays so that users are billed for faster uploads",
+        "correct": false,
+        "rationale": "Requester Pays shifts charges and has no effect on speed."
+      }
+    ],
+    "explanation": "The bottleneck is distance, not the users' links, which is the case Transfer Acceleration is built for. It routes the upload through an edge location.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+    ]
+  },
+  {
+    "id": "4.1-042",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.14"
+    ],
+    "services": [
+      "snow-family",
+      "direct-connect",
+      "datasync"
+    ],
+    "stem": "Which TWO statements about transferring data to AWS are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "AWS DataSync requires Snow Family devices to move data from on premises",
+        "correct": false,
+        "rationale": "DataSync copies online over the network and does not need Snow devices."
+      },
+      {
+        "text": "S3 Transfer Acceleration helps most when the customer's own link is the bottleneck",
+        "correct": false,
+        "rationale": "Acceleration helps with distance to the Region, not with a slow local link."
+      },
+      {
+        "text": "Direct Connect is the cheapest choice for a one-time migration that must start this week",
+        "correct": false,
+        "rationale": "A circuit takes time to set up and has port charges, so it suits ongoing flows."
+      },
+      {
+        "text": "Shipping data on an offline device can beat the network when a link would need months to carry it",
+        "correct": true,
+        "rationale": "For very large data over a slow link, moving it physically is faster than any online tool, which is why the Snow Family exists."
+      },
+      {
+        "text": "Transferring data into AWS from the internet carries no data transfer charge",
+        "correct": true,
+        "rationale": "Inbound transfer is free; costs come from bandwidth, time and the service used."
+      }
+    ],
+    "explanation": "Data into AWS is free of transfer charges, and an offline device is the answer when the network is simply too slow. Direct Connect, Transfer Acceleration and DataSync each have a specific fit that the other statements get wrong.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+    ]
+  },
+  {
+    "id": "4.1-043",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.15"
+    ],
+    "services": [
+      "rds"
+    ],
+    "stem": "An RDS for MySQL instance's storage fills at unpredictable times, and the team has twice had an outage because free space ran out. The team wants this handled automatically, with a ceiling on spend. Which configuration meets these requirements?",
+    "options": [
+      {
+        "text": "Create a CloudWatch alarm that emails the team so they can resize the instance",
+        "correct": false,
+        "rationale": "This still needs a person to act, so outages remain possible."
+      },
+      {
+        "text": "Provision the largest storage size that the engine supports at creation",
+        "correct": false,
+        "rationale": "It avoids outages but pays for capacity that may never be used, and allocated storage cannot be reduced afterwards."
+      },
+      {
+        "text": "Move the database files to an S3 bucket mounted on the instance",
+        "correct": false,
+        "rationale": "RDS does not allow mounting S3 for database storage."
+      },
+      {
+        "text": "Enable RDS storage autoscaling and set a maximum storage threshold",
+        "correct": true,
+        "rationale": "RDS adds storage when free space is low, and the maximum threshold caps how far it can grow."
+      }
+    ],
+    "explanation": "Unpredictable growth calls for automatic scaling, and the maximum storage threshold is the spend guardrail. Over-provisioning cannot be undone because RDS allocated storage cannot be reduced.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+    ]
+  },
+  {
+    "id": "4.1-044",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.15"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "stem": "Which statements about growing Amazon EBS storage are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "EBS never grows a volume by itself; someone or some automation must start the change",
+        "correct": true,
+        "rationale": "EBS has no storage auto scaling, unlike S3 or EFS."
+      },
+      {
+        "text": "After Elastic Volumes increases the size, the file system must be extended to use the new space",
+        "correct": true,
+        "rationale": "The volume grows first, and the operating system file system then needs extending."
+      },
+      {
+        "text": "A volume can be made smaller with Elastic Volumes while attached",
+        "correct": false,
+        "rationale": "Elastic Volumes can increase size but not decrease it."
+      },
+      {
+        "text": "Several size modifications can run at the same time on one volume",
+        "correct": false,
+        "rationale": "A modification must finish before the next one starts."
+      },
+      {
+        "text": "EBS adds capacity automatically when free space falls below 10 percent",
+        "correct": false,
+        "rationale": "That behaviour describes RDS storage autoscaling, not EBS."
+      }
+    ],
+    "explanation": "EBS needs a manual or automated action to grow, and the file system must then be extended. It can only grow, and one modification must finish before the next.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ]
+  },
+  {
+    "id": "4.1-045",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.16"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "stem": "Aiko Tanaka asks whether a lifecycle rule can move objects that are now in S3 Glacier Deep Archive back to S3 Standard after a legal request. What is the correct answer?",
+    "options": [
+      {
+        "text": "No. Lifecycle transitions only move downward, so the objects must be restored and then copied to Standard",
+        "correct": true,
+        "rationale": "Transitions follow a one-way waterfall toward colder classes, and moving up needs a restore and a copy."
+      },
+      {
+        "text": "Yes. A lifecycle rule with a transition to Standard after 1 day moves them",
+        "correct": false,
+        "rationale": "A rule cannot transition objects to a warmer class."
+      },
+      {
+        "text": "Yes, but only if versioning is enabled on the bucket",
+        "correct": false,
+        "rationale": "Versioning does not change the one-way direction of transitions."
+      },
+      {
+        "text": "No. Deep Archive objects can only be read by deleting them first",
+        "correct": false,
+        "rationale": "Objects can be restored without deleting them; the restore creates a temporary copy."
+      }
+    ],
+    "explanation": "S3 Lifecycle transitions are a waterfall that goes down only. To bring Deep Archive data back, restore it and copy the restored object to the class you need.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+    ]
+  },
+  {
+    "id": "4.1-046",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.16"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "stem": "Rafael Ortiz created a lifecycle rule to move objects to S3 Standard-IA after 30 days. Objects around 80 KB in size are not transitioning, while larger ones do. The bucket policy has no restriction on lifecycle. What explains this?",
+    "options": [
+      {
+        "text": "A bucket policy that allows reads silently blocks lifecycle transitions",
+        "correct": false,
+        "rationale": "A bucket policy cannot stop a lifecycle rule from running."
+      },
+      {
+        "text": "By default, S3 Lifecycle does not transition objects smaller than 128 KB",
+        "correct": true,
+        "rationale": "The request charge for a transition could outweigh the saving, so small objects are skipped unless a size filter overrides it."
+      },
+      {
+        "text": "Standard-IA accepts only objects that are larger than 1 GB",
+        "correct": false,
+        "rationale": "Standard-IA has a 128 KB billable minimum, not a 1 GB minimum."
+      },
+      {
+        "text": "Lifecycle rules apply only to objects created after the rule was added",
+        "correct": false,
+        "rationale": "Rules apply to existing and new objects."
+      }
+    ],
+    "explanation": "The stated default behaviour is that objects under 128 KB do not transition. If small objects must move, aggregate them or add an object-size filter, but check the per-object request cost first.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+    ]
+  },
+  {
+    "id": "4.1-047",
+    "taskId": "4.1",
+    "kind": "order",
+    "objectives": [
+      "4.1.16",
+      "4.1.20"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "stem": "Brightwater keeps order documents for seven years. Put this lifecycle in the order the objects pass through it.",
+    "steps": [
+      "S3 Standard for the first 30 days",
+      "Transition to S3 Standard-IA",
+      "Transition to S3 Glacier Flexible Retrieval at 180 days",
+      "Transition to S3 Glacier Deep Archive at two years",
+      "Expire the objects at seven years"
+    ],
+    "explanation": "Transitions only go from warmer to colder classes, so the timeline runs down the tiers and ends with deletion once the retention period is over.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+    ]
+  },
+  {
+    "id": "4.1-048",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.16"
+    ],
+    "services": [
+      "s3-lifecycle"
+    ],
+    "stem": "Which statements about S3 Lifecycle rules are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A rule can transition an object from Glacier Flexible Retrieval back to S3 Standard",
+        "correct": false,
+        "rationale": "Transitions go only downward."
+      },
+      {
+        "text": "A new rule applies to existing objects as well as new ones",
+        "correct": true,
+        "rationale": "Adding a rule to an old bucket starts moving or deleting old data."
+      },
+      {
+        "text": "A bucket policy with an explicit deny stops a lifecycle rule from running",
+        "correct": false,
+        "rationale": "A bucket policy cannot stop a lifecycle rule from running."
+      },
+      {
+        "text": "Transitions carry no retrieval charge, but each transition is a billable per-object request",
+        "correct": true,
+        "rationale": "This is why moving millions of tiny objects can cost more than the saving."
+      },
+      {
+        "text": "A rule can move an object out of a class before its minimum storage duration with no charge",
+        "correct": false,
+        "rationale": "Minimum storage durations still apply, and the remainder is charged."
+      }
+    ],
+    "explanation": "Lifecycle rules act on existing and new objects, and each transition is a per-request charge even though there is no retrieval fee. They cannot be blocked by a bucket policy or move objects up.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+    ]
+  },
+  {
+    "id": "4.1-049",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.17"
+    ],
+    "services": [
+      "storage-gateway"
+    ],
+    "stem": "A company's backup software writes to physical tape libraries that are expensive to maintain and ship offsite. The company wants to keep the same software and workflow while retiring the tapes, with archives stored cheaply in AWS. Which solution meets these requirements?",
+    "options": [
+      {
+        "text": "AWS Storage Gateway Tape Gateway, with virtual tapes archived to S3 Glacier storage classes",
+        "correct": true,
+        "rationale": "Tape Gateway presents virtual tapes to the existing software and archives them to Glacier classes."
+      },
+      {
+        "text": "AWS Storage Gateway File Gateway with NFS shares for the backup software",
+        "correct": false,
+        "rationale": "The software expects tape, and a file gateway would need the workflow changed."
+      },
+      {
+        "text": "Amazon EFS with Infrequent Access lifecycle management",
+        "correct": false,
+        "rationale": "EFS is a file system, and the backup software would have to be reconfigured to write to it."
+      },
+      {
+        "text": "AWS Transfer Family with an SFTP endpoint to S3",
+        "correct": false,
+        "rationale": "Transfer Family serves SFTP clients, not tape-based backup software."
+      }
+    ],
+    "explanation": "Replacing physical tape while keeping the backup software is the Tape Gateway purpose. Virtual tapes archive to Glacier classes, so the long-term storage is cheap.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+    ]
+  },
+  {
+    "id": "4.1-050",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.17"
+    ],
+    "services": [
+      "ebs",
+      "backup"
+    ],
+    "stem": "Jonas Feld keeps monthly EBS snapshots for two years for audit purposes. They are almost never restored, and the snapshot storage cost is significant. Which change lowers the cost?",
+    "options": [
+      {
+        "text": "Delete the monthly snapshots and rely on the daily ones",
+        "correct": false,
+        "rationale": "The audit requirement needs the monthly copies, so deleting them breaks it."
+      },
+      {
+        "text": "Convert the snapshots to gp3 volumes and stop them",
+        "correct": false,
+        "rationale": "Snapshots are not volumes, and a volume would bill for provisioned capacity."
+      },
+      {
+        "text": "Copy the snapshots to S3 Standard-IA manually",
+        "correct": false,
+        "rationale": "EBS snapshots cannot be stored directly as S3 objects in a bucket you control."
+      },
+      {
+        "text": "Move the long-lived snapshots to the EBS Snapshots Archive tier, or use AWS Backup cold storage",
+        "correct": true,
+        "rationale": "Archiving snapshots kept 90 days or more and rarely restored is cheaper than the standard tier."
+      }
+    ],
+    "explanation": "Snapshots kept 90 days or more and rarely restored suit the Snapshots Archive tier, which AWS describes as much cheaper than standard storage. AWS Backup cold storage does the same for backup plans.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
+    ]
+  },
+  {
+    "id": "4.1-051",
+    "taskId": "4.1",
+    "kind": "order",
+    "objectives": [
+      "4.1.17",
+      "4.1.10"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "An auditor needs a record that is stored in S3 Glacier Flexible Retrieval. Put the steps to read it in the correct order.",
+    "steps": [
+      "Submit a restore request and choose a retrieval tier",
+      "Wait for the restore to create a temporary copy of the object",
+      "Read the temporary copy with a normal GET request",
+      "Let the temporary copy expire after the number of days requested"
+    ],
+    "explanation": "Objects in Flexible Retrieval are not directly readable, so a restore request creates a temporary copy first. The copy is read normally and then expires.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-052",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.18"
+    ],
+    "services": [
+      "datasync"
+    ],
+    "stem": "A research company keeps 50 TB of results in Azure Blob Storage and wants them in Amazon S3. It wants a managed, scheduled, verified copy with the least custom code. Which service should it use?",
+    "options": [
+      {
+        "text": "AWS Database Migration Service",
+        "correct": false,
+        "rationale": "DMS migrates databases, not files from object storage."
+      },
+      {
+        "text": "AWS Storage Gateway Tape Gateway",
+        "correct": false,
+        "rationale": "Tape Gateway is for backup software that uses tapes."
+      },
+      {
+        "text": "AWS DataSync",
+        "correct": true,
+        "rationale": "DataSync copies from other clouds' object storage into S3 online, with scheduling and verification."
+      },
+      {
+        "text": "AWS Transfer Family",
+        "correct": false,
+        "rationale": "It serves clients that connect by SFTP, FTPS, FTP or AS2 rather than copying from another cloud's storage."
+      }
+    ],
+    "explanation": "Moving data from another cloud's object storage to S3 is a DataSync job. The other services handle databases, tape or partner protocols.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "4.1-053",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.18"
+    ],
+    "services": [
+      "application-migration",
+      "dms"
+    ],
+    "stem": "A team must move 40 virtual servers from a data center to EC2 with minimal downtime and wants a managed service that replicates the servers to AWS. Which service fits?",
+    "options": [
+      {
+        "text": "AWS Application Migration Service, now named AWS Transform MGN",
+        "correct": true,
+        "rationale": "It replicates servers to AWS and lets you cut over with little downtime."
+      },
+      {
+        "text": "AWS DataSync",
+        "correct": false,
+        "rationale": "DataSync copies file and object data, not whole servers."
+      },
+      {
+        "text": "AWS Transfer Family",
+        "correct": false,
+        "rationale": "It provides managed file transfer endpoints, not server migration."
+      },
+      {
+        "text": "AWS Database Migration Service",
+        "correct": false,
+        "rationale": "DMS moves databases, not complete virtual servers."
+      }
+    ],
+    "explanation": "Moving virtual servers is the job of AWS Application Migration Service, now named AWS Transform MGN. Storage services such as DataSync move data, and DMS moves databases.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "4.1-054",
+    "taskId": "4.1",
+    "kind": "match",
+    "objectives": [
+      "4.1.18"
+    ],
+    "services": [
+      "datasync",
+      "transfer-family",
+      "storage-gateway",
+      "snow-family"
+    ],
+    "stem": "Brightwater has four storage migration cases. Match each case with the AWS service that fits a new design.",
+    "pairs": [
+      {
+        "prompt": "Copy an on-premises NFS server to Amazon S3 online, on a schedule",
+        "answer": "AWS DataSync"
+      },
+      {
+        "prompt": "Retail partners must keep sending files by SFTP into S3",
+        "answer": "AWS Transfer Family"
+      },
+      {
+        "prompt": "Store shop-floor backups in S3 while applications keep using iSCSI volumes",
+        "answer": "AWS Storage Gateway"
+      },
+      {
+        "prompt": "Replicate an on-premises relational database to Amazon Aurora",
+        "answer": "AWS Database Migration Service"
+      }
+    ],
+    "distractors": [
+      "AWS Snow Family"
+    ],
+    "explanation": "DataSync moves file data online, Transfer Family serves SFTP partners, Storage Gateway keeps local access in front of AWS, and DMS moves databases. Snow Family devices move data offline in shipments, which none of these ongoing or online cases needs.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+      "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+    ]
+  },
+  {
+    "id": "4.1-055",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.19"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "A law firm stores closed-case records that are read once or twice a year. Retrieval within a few hours is acceptable. The firm wants the lowest storage cost that still allows this. Which class should it use?",
+    "options": [
+      {
+        "text": "S3 Glacier Deep Archive",
+        "correct": false,
+        "rationale": "It is cheaper to store, but restores take 9 to 48 hours, which can miss a few-hours window."
+      },
+      {
+        "text": "S3 Standard-IA",
+        "correct": false,
+        "rationale": "Monthly-access pricing is higher than needed for data read twice a year."
+      },
+      {
+        "text": "S3 Glacier Flexible Retrieval",
+        "correct": true,
+        "rationale": "It suits archives read once or twice a year, with restores in minutes to hours, and bulk retrievals are free."
+      },
+      {
+        "text": "S3 Glacier Instant Retrieval",
+        "correct": false,
+        "rationale": "It is priced for quarterly reads with millisecond access, which the firm does not need."
+      }
+    ],
+    "explanation": "Reads once or twice a year with hours acceptable match Flexible Retrieval. Deep Archive is too slow for a few-hour window, and the instant classes pay for speed the firm does not need.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-056",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.19",
+      "4.1.10"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "A video platform stores generated thumbnails that can be re-created from the source videos at any time. Thumbnails are read about once a month and must return in milliseconds. Losing them for a short time is acceptable. Which class is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "S3 Standard-IA",
+        "correct": false,
+        "rationale": "It meets the pattern but stores across three zones, which the stem does not require for re-creatable data."
+      },
+      {
+        "text": "S3 One Zone-IA",
+        "correct": true,
+        "rationale": "It stores data in one Availability Zone for less, with millisecond access, which suits re-creatable, infrequently accessed data."
+      },
+      {
+        "text": "S3 Glacier Flexible Retrieval",
+        "correct": false,
+        "rationale": "Objects must be restored before reading, so they cannot return in milliseconds."
+      },
+      {
+        "text": "S3 Standard",
+        "correct": false,
+        "rationale": "It meets the pattern at a higher storage price than needed for monthly reads."
+      }
+    ],
+    "explanation": "Re-creatable data allows a single-zone class, and monthly reads in milliseconds point to an infrequent-access class. One Zone-IA is the cheapest that fits.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+    ]
+  },
+  {
+    "id": "4.1-057",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.19"
+    ],
+    "services": [
+      "s3-storage-classes"
+    ],
+    "stem": "A compliance team stores audit data that is read less than once a year, and any retrieval may take up to two days. Which TWO statements about choosing a class for it are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "S3 Intelligent-Tiering is required because no other class can store data this long",
+        "correct": false,
+        "rationale": "Any class can store data for years; Intelligent-Tiering is for unknown patterns."
+      },
+      {
+        "text": "The data should stay at least 180 days, because earlier deletion is billed for the remaining minimum period",
+        "correct": true,
+        "rationale": "Deep Archive has a 180-day minimum storage duration."
+      },
+      {
+        "text": "S3 Standard-IA is cheaper than Deep Archive for data read less than once a year",
+        "correct": false,
+        "rationale": "Deep Archive is the lower-cost class for this pattern."
+      },
+      {
+        "text": "S3 Glacier Deep Archive fits, because restores that take up to 48 hours are acceptable",
+        "correct": true,
+        "rationale": "Deep Archive is for data read less than once a year when long restores are acceptable."
+      },
+      {
+        "text": "S3 Glacier Instant Retrieval is required because all archived data must open in milliseconds",
+        "correct": false,
+        "rationale": "The stem allows two days, so paying for instant access is unnecessary."
+      }
+    ],
+    "explanation": "Reads under once a year with two days acceptable fit Deep Archive. Its 180-day minimum means the data should stay that long to avoid charges for the remainder.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-058",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.20"
+    ],
+    "services": [
+      "s3-lifecycle"
+    ],
+    "stem": "Application logs in S3 are useful for 30 days and have no value after 90 days. Nothing requires keeping them longer. Which lifecycle is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "Move the logs to Glacier Flexible Retrieval after 30 days and expire them at 365 days",
+        "correct": false,
+        "rationale": "The data is worthless after 90 days, and archiving adds a 90-day minimum and cost for nothing."
+      },
+      {
+        "text": "Move the logs to Glacier Deep Archive after 1 day and keep them",
+        "correct": false,
+        "rationale": "This pays a 180-day minimum on data that should be deleted at 90 days."
+      },
+      {
+        "text": "Keep the logs in S3 Standard-IA indefinitely",
+        "correct": false,
+        "rationale": "Indefinite retention keeps paying for data with no value."
+      },
+      {
+        "text": "Keep the logs in S3 Standard and add a rule that expires them at 90 days",
+        "correct": true,
+        "rationale": "No archive step is needed when the data has no value later, and cold classes would add minimum durations and fees."
+      }
+    ],
+    "explanation": "The lifecycle is built from how long data is hot, how fast it must be restorable, and when it can be deleted. Here nothing is needed after 90 days, so expiry is the whole answer.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "4.1-059",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.20"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "stem": "Aiko Tanaka sets a rule that financial records must be kept seven years. The records are read often for a month, then rarely, and the audit team may ask for a record and expects it within a day. Which lifecycle meets these requirements at the LOWEST cost?",
+    "options": [
+      {
+        "text": "Standard for 30 days, then Glacier Deep Archive, then expire at seven years",
+        "correct": false,
+        "rationale": "Deep Archive restores can take up to 48 hours, which can miss a one-day requirement."
+      },
+      {
+        "text": "Standard for seven years with no transitions",
+        "correct": false,
+        "rationale": "It meets the requirement but pays the hot-data price for years of rarely read records."
+      },
+      {
+        "text": "Standard for 30 days, then Glacier Flexible Retrieval, then expire at seven years",
+        "correct": true,
+        "rationale": "Flexible Retrieval restores within hours, which meets the one-day expectation, and expiry ends the retention."
+      },
+      {
+        "text": "Standard for 30 days, then Standard-IA, then expire at 60 days",
+        "correct": false,
+        "rationale": "Expiring at 60 days breaks the seven-year retention rule."
+      }
+    ],
+    "explanation": "Retention sets the earliest deletion and the restore deadline sets the coldest usable class. Seven years with a one-day restore points to Flexible Retrieval before expiry.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-060",
+    "taskId": "4.1",
+    "kind": "single",
+    "objectives": [
+      "4.1.21",
+      "4.1.6"
+    ],
+    "services": [
+      "ebs-volume-types"
+    ],
+    "stem": "A self-managed database on EC2 needs a steady 20,000 IOPS on a 500 GiB volume, with ordinary latency needs. Which volume choice is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "io2 with 20,000 provisioned IOPS",
+        "correct": false,
+        "rationale": "io2 is for sub-millisecond consistency or IOPS beyond gp3, which the stem does not ask for."
+      },
+      {
+        "text": "gp2 sized large enough to reach 20,000 IOPS",
+        "correct": false,
+        "rationale": "gp2 ties IOPS to size, so it pays for much more capacity than the data needs."
+      },
+      {
+        "text": "st1 with the maximum throughput",
+        "correct": false,
+        "rationale": "st1 is HDD for sequential workloads and does not deliver database-style IOPS."
+      },
+      {
+        "text": "gp3 with the IOPS provisioned to 20,000",
+        "correct": true,
+        "rationale": "gp3 can provision IOPS independently, so it meets the need without io2 pricing."
+      }
+    ],
+    "explanation": "Use the cheapest type that satisfies every stated constraint. gp3 with provisioned IOPS meets 20,000 IOPS without paying for io2 or for gp2 capacity.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+    ]
+  },
+  {
+    "id": "4.1-061",
+    "taskId": "4.1",
+    "kind": "case",
+    "services": [
+      "s3-storage-classes",
+      "s3-lifecycle",
+      "datasync",
+      "snow-family",
+      "cost-explorer"
+    ],
+    "scenario": "Brightwater Outfitters is closing a small data center. It holds 90 TB of old product videos that are rarely watched, and a 1 Gbps internet link is idle at night. The company must keep customer order exports for seven years, and the audit team wants any export within a day. Bea Kowalski needs to track which project drives the storage bill.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "4.1.14",
+          "4.1.18"
+        ],
+        "stem": "Which approach moves the 90 TB of video to S3 at the LOWEST cost for a new design?",
+        "options": [
+          {
+            "text": "AWS Snowball Edge devices shipped to the data center",
+            "correct": false,
+            "rationale": "The idle 1 Gbps link can move 90 TB over a few weeks of nights at no extra cost, so shipping devices adds cost and handling."
+          },
+          {
+            "text": "A new AWS Direct Connect circuit",
+            "correct": false,
+            "rationale": "It has port charges and setup time, which makes it a poor choice for a one-time copy."
+          },
+          {
+            "text": "AWS DataSync over the existing link, scheduled at night",
+            "correct": true,
+            "rationale": "DataSync copies online with verification at a flat per-GB fee, and inbound transfer is free."
+          },
+          {
+            "text": "AWS Transfer Family with an SFTP endpoint",
+            "correct": false,
+            "rationale": "It is billed per hour per protocol and exists for partners that already use SFTP."
+          }
+        ],
+        "explanation": "The link is idle and no deadline forces another path, so an online copy is cheapest. Shipping devices adds cost and handling, and Direct Connect suits ongoing flows."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "4.1.19",
+          "4.1.9"
+        ],
+        "stem": "Once in S3, which storage class is the MOST cost-effective for the old videos, which are rarely watched but must still start playing without a restore?",
+        "options": [
+          {
+            "text": "S3 Glacier Deep Archive",
+            "correct": false,
+            "rationale": "Restores take hours, so playback could not start immediately."
+          },
+          {
+            "text": "S3 Glacier Instant Retrieval",
+            "correct": true,
+            "rationale": "It is priced for archives read a few times a year and still returns objects in milliseconds."
+          },
+          {
+            "text": "S3 Standard",
+            "correct": false,
+            "rationale": "It works, but charges the hot-data price for videos that are rarely watched."
+          },
+          {
+            "text": "S3 Glacier Flexible Retrieval",
+            "correct": false,
+            "rationale": "A restore step comes first, which breaks immediate playback."
+          }
+        ],
+        "explanation": "Rare reads that must still be immediate fit Glacier Instant Retrieval, the archive class with millisecond access. The restore-based classes cannot start playback at once."
+      },
+      {
+        "kind": "multi",
+        "objectives": [
+          "4.1.20",
+          "4.1.2"
+        ],
+        "stem": "Which TWO actions meet the order-export retention and cost-tracking needs? (Select TWO.)",
+        "select": 2,
+        "options": [
+          {
+            "text": "Tag the buckets with Project and wait for the tag to appear in Cost Explorer on its own",
+            "correct": false,
+            "rationale": "A tag must be activated before it appears in cost reports."
+          },
+          {
+            "text": "Lifecycle rule: Standard, then Glacier Flexible Retrieval, then expire at seven years",
+            "correct": true,
+            "rationale": "It meets the one-day restore expectation, and expiry ends retention after seven years."
+          },
+          {
+            "text": "Delete the exports after 90 days to cut cost",
+            "correct": false,
+            "rationale": "The seven-year retention rule forbids deleting them."
+          },
+          {
+            "text": "Move the exports to Glacier Deep Archive on day one and expire at seven years",
+            "correct": false,
+            "rationale": "Deep Archive restores can take up to 48 hours, which can miss the one-day audit need."
+          },
+          {
+            "text": "Tag the buckets with Project and activate the tag as a cost allocation tag in the management account",
+            "correct": true,
+            "rationale": "Activation is what makes the tag usable for cost grouping in Cost Explorer."
+          }
+        ],
+        "explanation": "Retention sets the expiry at seven years and the one-day restore picks Flexible Retrieval. For tracking, tags must be activated in the management account before Cost Explorer can use them."
+      }
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html",
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.1-062",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.2"
+    ],
+    "services": [
+      "consolidated-billing",
+      "organizations",
+      "savings-plans"
+    ],
+    "stem": "Noor Haddad is moving Brightwater from one account to an AWS Organizations structure with separate production, data lake and development accounts. Which statements about consolidated billing for this structure are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Consolidated billing carries an extra monthly fee per member account",
+        "correct": false,
+        "rationale": "It costs nothing extra."
+      },
+      {
+        "text": "The management account pays the charges of all member accounts and receives one bill",
+        "correct": true,
+        "rationale": "Consolidated billing gives a single bill, and the member accounts' charges roll up to the management account."
+      },
+      {
+        "text": "Usage across the accounts is combined, so volume discounts and Savings Plans or Reserved Instance discounts can be shared",
+        "correct": true,
+        "rationale": "Combined usage is the main cost benefit of consolidated billing."
+      },
+      {
+        "text": "Member accounts can always keep their Cost Explorer history after they leave the organization",
+        "correct": false,
+        "rationale": "A member that leaves can no longer see the Cost Explorer data generated while it was a member."
+      },
+      {
+        "text": "Each member account must buy its own Savings Plan because discounts cannot be shared",
+        "correct": false,
+        "rationale": "Discounts bought in one account can apply to matching usage in others."
+      }
+    ],
+    "explanation": "Consolidated billing adds no cost, produces one bill under the management account, and pools usage so discounts are shared. A member that leaves loses the Cost Explorer data from its time in the organization.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+    ]
+  },
+  {
+    "id": "4.1-063",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.4",
+      "4.1.21"
+    ],
+    "services": [
+      "fsx",
+      "efs",
+      "s3"
+    ],
+    "stem": "Rafael Ortiz is mapping Brightwater workloads to the most cost-effective storage service. Which TWO pairings meet their requirements at the lowest cost? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A Windows file share that needs SMB and Active Directory: Amazon FSx for Windows File Server",
+        "correct": true,
+        "rationale": "EFS does not support Windows, so FSx for Windows is the managed choice for SMB shares."
+      },
+      {
+        "text": "Millions of images read over HTTPS: Amazon EFS Standard on every web server",
+        "correct": false,
+        "rationale": "File storage costs more than object storage for data read as objects over HTTPS."
+      },
+      {
+        "text": "Millions of images read over HTTPS with no file system need: Amazon S3 with the right storage class",
+        "correct": true,
+        "rationale": "S3 charges only for stored data and needs no capacity planning."
+      },
+      {
+        "text": "A shared Linux directory used by many servers at once: an EBS volume attached to each server",
+        "correct": false,
+        "rationale": "EBS volumes are not shared across servers, so the directory would be split into separate copies."
+      },
+      {
+        "text": "A Windows SMB share: Amazon EFS with lifecycle management",
+        "correct": false,
+        "rationale": "EFS does not support Windows clients."
+      }
+    ],
+    "explanation": "Match the hard requirement first: SMB on Windows needs FSx for Windows, and objects read over HTTPS belong in S3. The other pairings either cannot do the job or cost more.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
+      "https://docs.aws.amazon.com/efs/latest/ug/features.html"
+    ]
+  },
+  {
+    "id": "4.1-064",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.20",
+      "4.1.19"
+    ],
+    "services": [
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "stem": "A lifecycle for project files must respect minimum storage durations. Which TWO plans avoid paying for unused minimum periods? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Move files to Glacier Flexible Retrieval at day 30 and delete them at day 60",
+        "correct": false,
+        "rationale": "Thirty days in a class with a 90-day minimum leaves 60 days to be paid."
+      },
+      {
+        "text": "Standard for 30 days, then Standard-IA, and keep the files at least 30 more days before the next transition or deletion",
+        "correct": true,
+        "rationale": "Staying the 30-day minimum in Standard-IA before moving or deleting avoids early-removal charges."
+      },
+      {
+        "text": "Move files to Standard-IA at day 1 and delete them at day 20",
+        "correct": false,
+        "rationale": "Deletion before the 30-day minimum pays for the rest of the period."
+      },
+      {
+        "text": "Standard for 90 days, then Glacier Flexible Retrieval, and keep the files at least 90 more days",
+        "correct": true,
+        "rationale": "Flexible Retrieval has a 90-day minimum, so staying that long avoids early-removal charges."
+      },
+      {
+        "text": "Move files to Glacier Deep Archive at day 10 and expire them at day 60",
+        "correct": false,
+        "rationale": "Deletion at 50 days in the class leaves most of the 180-day minimum to be paid."
+      }
+    ],
+    "explanation": "A cold class bills its minimum duration even if the object leaves sooner. The plans that stay at least as long as each class's minimum avoid the extra charge.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    ]
+  },
+  {
+    "id": "4.1-065",
+    "taskId": "4.1",
+    "kind": "multi",
+    "objectives": [
+      "4.1.21"
+    ],
+    "services": [
+      "ebs-volume-types",
+      "ebs",
+      "compute-optimizer"
+    ],
+    "stem": "Jonas Feld wants to cut Brightwater's EBS spend without hurting production. Which TWO actions reduce cost? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Convert all gp3 volumes to io2 so that performance is guaranteed",
+        "correct": false,
+        "rationale": "io2 is the expensive option and is not needed where gp3 meets the load."
+      },
+      {
+        "text": "Delete unattached volumes and expired snapshots",
+        "correct": true,
+        "rationale": "Unattached volumes and old snapshots still bill, so removing them saves money directly."
+      },
+      {
+        "text": "Move all boot volumes to sc1 to use the cheapest EBS type",
+        "correct": false,
+        "rationale": "HDD volume types cannot be used as boot volumes."
+      },
+      {
+        "text": "Migrate gp2 volumes to gp3 with Elastic Volumes",
+        "correct": true,
+        "rationale": "gp3 is cheaper per GiB than gp2 and the change happens in place."
+      },
+      {
+        "text": "Enlarge volumes ahead of time so they never fill up",
+        "correct": false,
+        "rationale": "EBS bills for provisioned size, so extra capacity is paid for in full."
+      }
+    ],
+    "explanation": "Unattached volumes and old snapshots are pure waste, and gp3 is cheaper than gp2 with no downtime. HDD cannot boot, io2 costs more, and over-provisioning is billed.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ]
   }
 ]

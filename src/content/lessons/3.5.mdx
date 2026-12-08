@@ -209,14 +209,16 @@ These move or expose **files**, not streams.
 | "Backup software that writes to tape" | Storage Gateway (Tape Gateway) |
 | "Continuous event or record stream" | Not these: Kinesis, Firehose or MSK |
 
-### The Snow Family: status and alternatives
+### The Snow Family: the offline option
 
-The **AWS Snow Family** moves large amounts of data **offline**: AWS ships a rugged device, you fill it, and you ship it back. Check its current status before choosing it in a design:
+The **AWS Snow Family** moves large amounts of data **offline**: AWS ships a rugged device, you fill it, and you ship it back. **For the exam, recognize its classic case**: very large data (hundreds of terabytes to petabytes) and a network that can't carry it in time, because the link is slow, shared or missing and can't be upgraded before the deadline. When a stem describes that, an offline device is the expected answer, even though online tools look more modern.
+
+Know the current status as well, for real-world designs:
 
 - **AWS Snowball Edge is no longer available to new customers.** AWS points new customers to **DataSync** for online transfers, **AWS Data Transfer Terminal** for secure physical transfers, and **AWS Outposts** for edge computing.
 - AWS has announced that on **31 December 2026** it will discontinue support for AWS Snowball devices in all commercial Regions.
 
-The exam guide still lists the Snow Family, so you should recognize the use case: **very large data (hundreds of terabytes to petabytes), poor or no bandwidth, or a transfer that would take weeks or months online**. For a design written today, the right online alternative is DataSync, perhaps over Direct Connect. Do not pick a Snow device when the stem asks for a new design that must be available for years.
+The exam guide (v1.1) still lists the Snow Family in scope, so the exam can still expect it. Choose it on the facts in the stem, not on its status. If the link **can** carry the data before the deadline, an online transfer with DataSync (perhaps over Direct Connect) is the better answer, because shipping devices adds ordering, transit and handling. Outside the exam, check the availability notice before planning a Snow job.
 
 ### AWS Glue: crawlers, the Data Catalog and ETL jobs
 
@@ -415,7 +417,7 @@ The key design rules: **decouple** producers from consumers with a stream, size 
 | Office keeps an SMB share, data lands in S3 | Storage Gateway (S3 File Gateway) |
 | Database to lake | DMS (full load, then change data capture) |
 | SaaS applications (Salesforce and others) to S3 | Amazon AppFlow |
-| Huge data, little bandwidth | Offline device, now limited: see the Snow status above. Otherwise Direct Connect with DataSync |
+| Huge data, and a link that can't carry it before the deadline | Offline device (Snow Family). If the link can carry it in time: DataSync, perhaps over Direct Connect |
 | Streaming events | Kinesis, Firehose or MSK |
 
 Always check the **network path**: for sensitive data, use Direct Connect or a VPN plus VPC endpoints, not the public internet, and check bandwidth against volume with the arithmetic shown earlier.
@@ -513,7 +515,7 @@ Rafael Ortiz, the data engineering lead, rebuilt the flow:
 </Callout>
 
 <Callout title="Names and statuses have changed">
-  Kinesis Data Firehose is now Amazon Data Firehose, and Kinesis Data Analytics is now Amazon Managed Service for Apache Flink. Amazon QuickSight is now Quick Sight inside AWS Quick. Snowball Edge is closed to new customers and Snowball support ends on 31 December 2026, so for a new design prefer DataSync (online) over a Snow device.
+  Kinesis Data Firehose is now Amazon Data Firehose, and Kinesis Data Analytics is now Amazon Managed Service for Apache Flink. Amazon QuickSight is now Quick Sight inside AWS Quick. Snowball Edge is closed to new customers and Snowball support ends on 31 December 2026. The exam guide still lists the Snow Family, so on the exam, pick it when the network can't carry the data in time.
 </Callout>
 
 <Callout title="Shard arithmetic: take the larger answer">

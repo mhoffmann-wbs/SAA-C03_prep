@@ -227,7 +227,7 @@
         "rationale": "DataSync is built for fast online transfers with encryption and verification, and a faster link can shorten the time."
       }
     ],
-    "explanation": "The need is a verified online bulk transfer in a few weeks, so DataSync is the managed answer, with Direct Connect if more bandwidth is needed. Snowball Edge is no longer available to new customers, and scripts or gateways lack the transfer features.",
+    "explanation": "The need is a verified online bulk transfer within a few weeks over a link that can carry it, so DataSync is the managed answer, with Direct Connect if more bandwidth is needed. A shipped device adds handling time the deadline doesn’t require, and scripts or gateways lack the transfer features.",
     "services": [
       "datasync"
     ],
@@ -337,7 +337,7 @@
       {
         "text": "A Snowball Edge device placed next to the application servers in the data center for ongoing use",
         "correct": false,
-        "rationale": "This is not a continuing storage access solution, and Snowball Edge is closed to new customers."
+        "rationale": "A Snow device moves data offline in shipments; it isn’t a continuing, cached file share for an application."
       },
       {
         "text": "Amazon S3 File Gateway deployed on premises, with the application using its SMB share",
@@ -1736,46 +1736,43 @@
   {
     "id": "3.5-044",
     "taskId": "3.5",
-    "kind": "multi",
+    "kind": "single",
     "objectives": [
       "3.5.6",
       "3.5.10"
     ],
-    "select": 2,
-    "stem": "A company must move 100 TB from an on-premises site to S3 in a new design. Its internet link is 100 Mbps and an ideal transfer would take months. Which actions address this? (Select TWO.)",
+    "services": [
+      "snow-family",
+      "datasync",
+      "direct-connect",
+      "s3"
+    ],
+    "stem": "A company must move 100 TB of video archives from a remote site to Amazon S3 within three weeks. The site’s only connection is a 100 Mbps internet link, which would need months to carry the data, and no faster circuit can be installed before the deadline. Which solution meets the deadline?",
     "options": [
       {
-        "text": "Provision a faster link such as AWS Direct Connect to raise the available bandwidth",
+        "text": "Run AWS DataSync over the existing internet link with parallel transfers and integrity checks",
+        "correct": false,
+        "rationale": "DataSync uses the link well, but no tool can push 100 TB through 100 Mbps in three weeks."
+      },
+      {
+        "text": "Order an AWS Direct Connect connection and copy the data once it is in service",
+        "correct": false,
+        "rationale": "A new circuit can’t be in place before the deadline, which the stem rules out."
+      },
+      {
+        "text": "Copy the data onto AWS Snowball Edge devices and ship them back to AWS",
         "correct": true,
-        "rationale": "More bandwidth directly shortens the transfer time."
+        "rationale": "Moving the data physically sidesteps the slow link, which is exactly the classic case for an offline device."
       },
       {
-        "text": "Use DataSync, which is built for fast transfers with parallelism and integrity checks",
-        "correct": true,
-        "rationale": "DataSync makes better use of the link and verifies the data."
-      },
-      {
-        "text": "Keep the 100 Mbps link and copy with a single-threaded script",
+        "text": "Turn on S3 Transfer Acceleration and upload with multipart uploads from the site",
         "correct": false,
-        "rationale": "The arithmetic shows months at the ideal rate, and a script wastes more of it."
-      },
-      {
-        "text": "Turn on S3 Transfer Acceleration for the destination bucket and keep the existing link",
-        "correct": false,
-        "rationale": "Transfer Acceleration speeds up long-distance paths to S3, but it can’t push data faster than the site’s own 100 Mbps link."
-      },
-      {
-        "text": "Compress nothing and start the transfer with no schedule",
-        "correct": false,
-        "rationale": "This ignores the bandwidth shortfall."
+        "rationale": "Acceleration shortens long-distance paths, but the site’s own 100 Mbps link stays the bottleneck."
       }
     ],
-    "explanation": "At 100 Mbps, 100 TB takes about three months at best, so the fix is more bandwidth plus a purpose-built transfer service. Transfer Acceleration only helps when distance to the Region is the bottleneck, not the site’s own link.",
-    "services": [
-      "datasync"
-    ],
+    "explanation": "When the network can’t carry the data in time and can’t be upgraded in time, ship the data: that is the Snow Family’s classic exam case. Online tools are capped by the 100 Mbps link. Note that Snowball Edge is closed to new customers and AWS ends Snowball support on 31 December 2026, but the exam guide still lists the Snow Family, so recognize the pattern.",
     "sourceLinks": [
-      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html",
       "https://aws.amazon.com/snowball/"
     ]
   },

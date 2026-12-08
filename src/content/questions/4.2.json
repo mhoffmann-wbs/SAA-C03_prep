@@ -4,31 +4,76 @@
     "taskId": "4.2",
     "kind": "case",
     "scenario": "Brightwater Outfitters runs a nightly job that resizes new product images; it can stop and restart at any time without harm. It also runs its order API on EC2 instances around the clock at a steady load, and the team may change instance families next year. Bea Kowalski, the FinOps analyst, wants to cut compute costs.",
-    "services": ["spot-instances", "savings-plans", "compute-optimizer"],
+    "services": [
+      "spot-instances",
+      "savings-plans",
+      "compute-optimizer"
+    ],
     "parts": [
       {
         "kind": "single",
-        "objectives": ["4.2.4"],
+        "objectives": [
+          "4.2.4"
+        ],
         "stem": "Which purchasing option runs the nightly image job MOST cost-effectively?",
         "options": [
-          { "text": "On-Demand Instances", "correct": false, "rationale": "On-Demand needs no commitment and isn't interrupted, but it costs more than Spot for work that can be interrupted." },
-          { "text": "Dedicated Hosts", "correct": false, "rationale": "Dedicated Hosts serve licensing and compliance needs and cost more, not less." },
-          { "text": "Spot Instances", "correct": true, "rationale": "Spot uses spare EC2 capacity at a steep discount; AWS can reclaim it with a two-minute warning, which a restartable job tolerates." },
-          { "text": "A 3-year Standard Reserved Instance", "correct": false, "rationale": "A reservation discounts steady, always-on usage; a job that runs a few hours a night would leave most of it unused." }
+          {
+            "text": "On-Demand Instances",
+            "correct": false,
+            "rationale": "On-Demand needs no commitment and isn't interrupted, but it costs more than Spot for work that can be interrupted."
+          },
+          {
+            "text": "Dedicated Hosts",
+            "correct": false,
+            "rationale": "Dedicated Hosts serve licensing and compliance needs and cost more, not less."
+          },
+          {
+            "text": "Spot Instances",
+            "correct": true,
+            "rationale": "Spot uses spare EC2 capacity at a steep discount; AWS can reclaim it with a two-minute warning, which a restartable job tolerates."
+          },
+          {
+            "text": "A 3-year Standard Reserved Instance",
+            "correct": false,
+            "rationale": "A reservation discounts steady, always-on usage; a job that runs a few hours a night would leave most of it unused."
+          }
         ],
         "explanation": "An interruptible, restartable batch job is the classic fit for Spot Instances, the lowest-cost way to run it on EC2."
       },
       {
         "kind": "multi",
-        "objectives": ["4.2.4", "4.2.15"],
+        "objectives": [
+          "4.2.4",
+          "4.2.15"
+        ],
         "select": 2,
         "stem": "Which actions lower the cost of the order API while keeping it always available? (Select TWO.)",
         "options": [
-          { "text": "Buy a Compute Savings Plan that covers the steady baseline", "correct": true, "rationale": "A Compute Savings Plan discounts steady usage and still applies if the team changes instance families later." },
-          { "text": "Rightsize the instances using AWS Compute Optimizer recommendations", "correct": true, "rationale": "Compute Optimizer finds over-provisioned instances, so the API stops paying for capacity it doesn't use." },
-          { "text": "Run the API only on Spot Instances", "correct": false, "rationale": "Spot capacity can be reclaimed at short notice, which doesn't suit an API that must always be available." },
-          { "text": "Move the API to Dedicated Hosts", "correct": false, "rationale": "Dedicated Hosts add cost for licensing or compliance needs that this API doesn't have." },
-          { "text": "Buy a Standard Reserved Instance for the current instance family", "correct": false, "rationale": "It discounts steady use too, but it is tied to one instance family, and the team may change families next year." }
+          {
+            "text": "Buy a Compute Savings Plan that covers the steady baseline",
+            "correct": true,
+            "rationale": "A Compute Savings Plan discounts steady usage and still applies if the team changes instance families later."
+          },
+          {
+            "text": "Rightsize the instances using AWS Compute Optimizer recommendations",
+            "correct": true,
+            "rationale": "Compute Optimizer finds over-provisioned instances, so the API stops paying for capacity it doesn't use."
+          },
+          {
+            "text": "Run the API only on Spot Instances",
+            "correct": false,
+            "rationale": "Spot capacity can be reclaimed at short notice, which doesn't suit an API that must always be available."
+          },
+          {
+            "text": "Move the API to Dedicated Hosts",
+            "correct": false,
+            "rationale": "Dedicated Hosts add cost for licensing or compliance needs that this API doesn't have."
+          },
+          {
+            "text": "Buy a Standard Reserved Instance for the current instance family",
+            "correct": false,
+            "rationale": "It discounts steady use too, but it is tied to one instance family, and the team may change families next year."
+          }
         ],
         "explanation": "The order API is steady and must stay up, so commit to its baseline with a flexible Compute Savings Plan and rightsize the instances first. Spot risks interruption, Dedicated Hosts cost more, and a Standard Reserved Instance would lock the team into one instance family."
       }
@@ -36,6 +81,1864 @@
     "sourceLinks": [
       "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html",
       "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  },
+  {
+    "id": "4.2-002",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.1"
+    ],
+    "services": [
+      "cost-allocation-tags",
+      "ec2-auto-scaling",
+      "ec2"
+    ],
+    "stem": "Jonas Feld's team runs several Auto Scaling groups for different Brightwater projects, and Bea Kowalski needs the compute cost of each project in the monthly report. Instances are replaced often by scaling. Which approach gives per-project cost with the LEAST ongoing effort?",
+    "options": [
+      {
+        "text": "Tag the running instances by hand each week with a script that an engineer runs against every Auto Scaling group in the account",
+        "correct": false,
+        "rationale": "Replacements launch untagged between runs, so the report always has gaps and needs ongoing effort."
+      },
+      {
+        "text": "Create one AWS account per Auto Scaling group and read each account's invoice",
+        "correct": false,
+        "rationale": "Accounts can be a cost boundary, but one account per group adds management overhead for a tagging problem."
+      },
+      {
+        "text": "Add Project tags in the launch template and activate the tag as a cost allocation tag in the management account",
+        "correct": true,
+        "rationale": "Tags applied at launch cover every replacement instance, and activation makes them available in cost reports."
+      },
+      {
+        "text": "Name each instance after its project and filter Cost Explorer by instance name",
+        "correct": false,
+        "rationale": "Cost Explorer filters by tag, account or service, and an instance name is not a billing dimension."
+      }
+    ],
+    "explanation": "Tags set at launch through the launch template follow every instance the group creates. They must also be activated as cost allocation tags in the management account before reports can use them.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.2-003",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.1",
+      "4.2.13"
+    ],
+    "services": [
+      "cost-allocation-tags",
+      "ec2"
+    ],
+    "stem": "A company wants development EC2 instances stopped at night and weekends, and only the instances that carry the tag Schedule=office-hours should be affected. The company prefers a ready-made solution over writing its own automation. Which option meets this requirement?",
+    "options": [
+      {
+        "text": "Create an Auto Scaling group with a minimum of zero for every development instance",
+        "correct": false,
+        "rationale": "Scaling groups replace instances, and an unmanaged tagged instance would not be touched."
+      },
+      {
+        "text": "Deploy the Instance Scheduler on AWS and select instances by the schedule tag",
+        "correct": true,
+        "rationale": "The solution uses tags and Lambda to start and stop EC2 and RDS instances on a schedule."
+      },
+      {
+        "text": "Set an AWS Budgets action that stops instances when the monthly limit is reached",
+        "correct": false,
+        "rationale": "A budget action reacts to spend, not to the time of day, and does not filter by schedule."
+      },
+      {
+        "text": "Buy a Compute Savings Plan sized for office hours only",
+        "correct": false,
+        "rationale": "A plan lowers the rate and does not stop instances outside office hours."
+      }
+    ],
+    "explanation": "Tags drive both the selection and the schedule in Instance Scheduler on AWS, which stops instances outside working hours. A commitment or budget action cannot turn instances off on a schedule.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html",
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+    ]
+  },
+  {
+    "id": "4.2-004",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.1"
+    ],
+    "services": [
+      "consolidated-billing",
+      "savings-plans",
+      "organizations"
+    ],
+    "stem": "Brightwater's FinOps team centrally buys commitments for compute across many accounts in one AWS Organization. Which statements are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Consolidated billing adds a fee that offsets the shared discounts",
+        "correct": false,
+        "rationale": "Consolidated billing costs nothing extra."
+      },
+      {
+        "text": "A Savings Plan bought in one account can apply to matching usage in other accounts of the organization",
+        "correct": true,
+        "rationale": "Consolidated billing combines usage, so commitment discounts are shared across member accounts."
+      },
+      {
+        "text": "Cost allocation tags are no longer needed once discounts are shared",
+        "correct": false,
+        "rationale": "Tags and activation remain the way to split spend by project."
+      },
+      {
+        "text": "A Savings Plan applies only to usage in the account that purchased it",
+        "correct": false,
+        "rationale": "Discounts are shared across the organization by default."
+      },
+      {
+        "text": "One account can buy the commitment for the whole company, and a central FinOps team can manage it",
+        "correct": true,
+        "rationale": "Sharing means a single owner can hold the commitment, which simplifies management."
+      }
+    ],
+    "explanation": "Combined usage under consolidated billing lets a commitment bought in one account cover matching usage elsewhere. That allows one central owner, usually the FinOps team.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  },
+  {
+    "id": "4.2-005",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.2"
+    ],
+    "services": [
+      "budgets",
+      "savings-plans"
+    ],
+    "stem": "Bea Kowalski bought a Compute Savings Plan and wants an email if its utilization falls below 90 percent, which would mean Brightwater committed to more than it uses. Which service provides this with the least effort?",
+    "options": [
+      {
+        "text": "AWS Cost Explorer with a saved monthly view that Bea checks",
+        "correct": false,
+        "rationale": "Cost Explorer shows utilization but does not send alerts."
+      },
+      {
+        "text": "AWS Cost and Usage Report delivered daily to Amazon S3",
+        "correct": false,
+        "rationale": "It contains the data, but it needs custom queries and scheduling, and sends no alert."
+      },
+      {
+        "text": "AWS Compute Optimizer recommendations for the plan",
+        "correct": false,
+        "rationale": "Compute Optimizer recommends resource sizes and does not alert on commitment utilization."
+      },
+      {
+        "text": "AWS Budgets with a Savings Plans utilization budget and an email alert",
+        "correct": true,
+        "rationale": "Budgets can track Savings Plans and Reserved Instance utilization and coverage and alert when they cross a threshold."
+      }
+    ],
+    "explanation": "A threshold that must notify someone is Budgets, which supports utilization and coverage budgets for Savings Plans and Reserved Instances. The other tools show or recommend and do not alert.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+    ]
+  },
+  {
+    "id": "4.2-006",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.2",
+      "4.2.4"
+    ],
+    "services": [
+      "cost-explorer",
+      "savings-plans"
+    ],
+    "stem": "Brightwater's compute usage has been steady for a year, and Noor Haddad asks how large a Savings Plan commitment would be sensible. The team wants a recommendation based on its own usage history, in the console. Where should Bea look?",
+    "options": [
+      {
+        "text": "AWS Cost Explorer Savings Plans recommendations",
+        "correct": true,
+        "rationale": "Cost Explorer produces a recommended commitment from your usage history."
+      },
+      {
+        "text": "AWS Budgets forecast alerts",
+        "correct": false,
+        "rationale": "Budgets warns about spend against a threshold; it does not size a commitment."
+      },
+      {
+        "text": "The AWS Pricing Calculator with last year's invoice",
+        "correct": false,
+        "rationale": "The calculator estimates new workloads and does not read the account's history."
+      },
+      {
+        "text": "An S3 bucket with the legacy Cost and Usage Report",
+        "correct": false,
+        "rationale": "The report has the raw data but gives no recommendation."
+      }
+    ],
+    "explanation": "Cost Explorer shows Savings Plans and Reserved Instance recommendations built from past usage. Budgets alerts, the calculator estimates, and the report is raw data.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  },
+  {
+    "id": "4.2-007",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.2"
+    ],
+    "services": [
+      "cur",
+      "budgets",
+      "cost-explorer"
+    ],
+    "stem": "Bea Kowalski must prove what one Auto Scaling group costs per hour and also be warned when steady usage starts running On-Demand instead of under a commitment. Which TWO tools meet these needs? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "AWS Compute Optimizer idle-resource findings",
+        "correct": false,
+        "rationale": "It finds idle resources and sizes, but it does not give hourly billing lines or coverage alerts."
+      },
+      {
+        "text": "AWS Budgets with a Savings Plans or Reserved Instance coverage budget",
+        "correct": true,
+        "rationale": "Coverage budgets alert when steady usage falls out of the commitment and runs On-Demand."
+      },
+      {
+        "text": "AWS Trusted Advisor cost checks",
+        "correct": false,
+        "rationale": "This is not a billing line-item source and does not track commitment coverage."
+      },
+      {
+        "text": "AWS Cost and Usage Report, which has per-hour, per-resource and per-tag line items",
+        "correct": true,
+        "rationale": "The report is the detailed record that can show the cost of one group by hour."
+      },
+      {
+        "text": "AWS Cost Explorer with its default monthly view only",
+        "correct": false,
+        "rationale": "Cost Explorer is interactive and aggregated, and sends no alerts."
+      }
+    ],
+    "explanation": "Hourly cost per resource needs the line-item Cost and Usage Report. A coverage alert on commitments is a Budgets feature.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html",
+      "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+    ]
+  },
+  {
+    "id": "4.2-008",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.3",
+      "4.2.13"
+    ],
+    "services": [
+      "ec2",
+      "ec2-auto-scaling"
+    ],
+    "stem": "A development environment mirrors production, with instances spread over three Availability Zones behind a load balancer. Engineers need it only to test features, and an outage costs nothing. Which change cuts cost the MOST while keeping it usable?",
+    "options": [
+      {
+        "text": "Run the environment in a single Availability Zone with smaller instance sizes",
+        "correct": true,
+        "rationale": "Fewer instances, no spare capacity for zone failure and less cross-AZ traffic lower the bill where availability is not needed."
+      },
+      {
+        "text": "Keep three Availability Zones and buy a three-year Standard Reserved Instance",
+        "correct": false,
+        "rationale": "This commits money to capacity that a test environment does not need."
+      },
+      {
+        "text": "Move the environment to Dedicated Hosts in three Availability Zones",
+        "correct": false,
+        "rationale": "Dedicated Hosts cost more and are chosen for licence or compliance rules."
+      },
+      {
+        "text": "Keep the layout and add Spot Instances to the production Auto Scaling group",
+        "correct": false,
+        "rationale": "This changes production and leaves the oversized dev environment as it is."
+      }
+    ],
+    "explanation": "Availability costs money, and development needs none, so one Availability Zone and smaller sizes is a deliberate saving. Production keeps the redundancy.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html"
+    ]
+  },
+  {
+    "id": "4.2-009",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.3",
+      "4.2.4"
+    ],
+    "services": [
+      "savings-plans",
+      "reserved-instances"
+    ],
+    "stem": "Which statements about where commitments apply are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "A zonal Reserved Instance is tied to one Availability Zone",
+        "correct": true,
+        "rationale": "Zonal RIs reserve capacity in that zone and do not apply in others."
+      },
+      {
+        "text": "A regional Reserved Instance reserves capacity in a specific Availability Zone",
+        "correct": false,
+        "rationale": "Regional RIs reserve no capacity, though they apply in any zone of the Region."
+      },
+      {
+        "text": "A Compute Savings Plan must be tied to one Availability Zone",
+        "correct": false,
+        "rationale": "Compute Savings Plans are not tied to an Availability Zone."
+      },
+      {
+        "text": "Compute Savings Plans apply to usage in any Region",
+        "correct": true,
+        "rationale": "Compute Savings Plans follow usage across Regions, families, sizes, operating systems and tenancy."
+      },
+      {
+        "text": "A zonal Reserved Instance applies in other Availability Zones of the Region",
+        "correct": false,
+        "rationale": "It applies only in its zone; regional RIs apply across zones."
+      }
+    ],
+    "explanation": "Compute Savings Plans follow usage across Regions, while a zonal RI is fixed to one zone and a regional RI covers the Region without reserving capacity.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-scope.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+    ]
+  },
+  {
+    "id": "4.2-010",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.4"
+    ],
+    "services": [
+      "savings-plans",
+      "reserved-instances"
+    ],
+    "stem": "Brightwater's order API runs on EC2 around the clock at a steady load. The team is moving some services to Fargate and Lambda over the next two years and may change instance families. Bea Kowalski wants the largest discount that follows those changes. Which commitment should Bea buy?",
+    "options": [
+      {
+        "text": "An EC2 Instance Savings Plan for the current family in one Region",
+        "correct": false,
+        "rationale": "It is tied to one family in one Region, and it does not cover Fargate or Lambda."
+      },
+      {
+        "text": "A Compute Savings Plan for the steady spend",
+        "correct": true,
+        "rationale": "It applies to EC2 whatever the family, size or Region, and also to Fargate and Lambda usage."
+      },
+      {
+        "text": "A Standard Reserved Instance for each current instance",
+        "correct": false,
+        "rationale": "Standard RIs cannot be exchanged for another family and do not cover Fargate or Lambda."
+      },
+      {
+        "text": "A Capacity Reservation in each Availability Zone",
+        "correct": false,
+        "rationale": "A Capacity Reservation guarantees capacity and gives no discount by itself."
+      }
+    ],
+    "explanation": "The deciding constraint is that the commitment must follow a change of family and compute service. A Compute Savings Plan is the only choice that applies across EC2, Fargate and Lambda.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+    ]
+  },
+  {
+    "id": "4.2-011",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.4"
+    ],
+    "services": [
+      "reserved-instances"
+    ],
+    "stem": "A company will run the same Linux instances for three years but expects to change the instance family when new generations arrive. It wants a reservation-style commitment, not a Savings Plan, and it accepts a smaller discount. Which purchase fits?",
+    "options": [
+      {
+        "text": "A Standard Reserved Instance",
+        "correct": false,
+        "rationale": "It gives a larger discount but cannot be exchanged for a different family."
+      },
+      {
+        "text": "A zonal On-Demand Capacity Reservation",
+        "correct": false,
+        "rationale": "It holds capacity at the On-Demand rate and carries no discount."
+      },
+      {
+        "text": "A Convertible Reserved Instance",
+        "correct": true,
+        "rationale": "It can be exchanged for another Convertible RI with different attributes, at a smaller discount than Standard."
+      },
+      {
+        "text": "Dedicated Hosts with a one-year term",
+        "correct": false,
+        "rationale": "Dedicated Hosts are billed per host for licence or compliance needs, and are not a way to change families."
+      }
+    ],
+    "explanation": "Exchange flexibility is what a Convertible RI adds, in return for a smaller discount than a Standard RI. Capacity Reservations and Dedicated Hosts solve other problems.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-types.html"
+    ]
+  },
+  {
+    "id": "4.2-012",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.4",
+      "4.2.12"
+    ],
+    "services": [
+      "spot-instances",
+      "ec2-auto-scaling"
+    ],
+    "stem": "A stateless image-processing tier reads jobs from a queue. Brightwater wants the lowest compute cost but needs a small guaranteed baseline of capacity at all times. Which design meets these requirements?",
+    "options": [
+      {
+        "text": "An Auto Scaling group that uses only Spot Instances of a single type in one Availability Zone to get the lowest price",
+        "correct": false,
+        "rationale": "It has no guaranteed baseline, and one instance type concentrates the interruption risk."
+      },
+      {
+        "text": "An Auto Scaling group that uses only On-Demand Instances",
+        "correct": false,
+        "rationale": "It guarantees capacity but gives up the Spot saving the queue-based workers can use."
+      },
+      {
+        "text": "A fleet of Dedicated Hosts sized for the peak",
+        "correct": false,
+        "rationale": "It costs more, since hosts are billed whole, and is meant for licensing or compliance."
+      },
+      {
+        "text": "An Auto Scaling group with an On-Demand base and Spot Instances for the rest, across several instance types",
+        "correct": true,
+        "rationale": "A mixed instances group keeps guaranteed capacity and fills the rest with cheaper interruptible Spot."
+      }
+    ],
+    "explanation": "Interruptible, queue-driven workers suit Spot, and the guaranteed baseline calls for an On-Demand base. A mixed instances group provides both in one Auto Scaling group.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html"
+    ]
+  },
+  {
+    "id": "4.2-013",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.4"
+    ],
+    "services": [
+      "spot-instances"
+    ],
+    "stem": "Rafael Ortiz's data team plans to run batch jobs on Spot Instances. Which TWO practices reduce the chance and impact of interruptions? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Run the job database primary on the same Spot Instances",
+        "correct": false,
+        "rationale": "A database primary cannot tolerate interruption."
+      },
+      {
+        "text": "Request a single instance type in one Availability Zone and set a low maximum price",
+        "correct": false,
+        "rationale": "One capacity pool concentrates risk, and a low maximum price can make interruptions more frequent."
+      },
+      {
+        "text": "Offer many instance types and sizes across several Availability Zones, and use the price-capacity-optimized allocation strategy",
+        "correct": true,
+        "rationale": "Diversifying capacity pools and using the recommended strategy lowers the risk of running short."
+      },
+      {
+        "text": "Use the lowest-price allocation strategy to reduce cost further",
+        "correct": false,
+        "rationale": "It is not recommended because it has the highest interruption risk."
+      },
+      {
+        "text": "Save checkpoints so that jobs can resume after the two-minute interruption notice",
+        "correct": true,
+        "rationale": "The notice gives a short warning, and checkpoints turn an interruption into minutes of lost work."
+      }
+    ],
+    "explanation": "Spot works best when capacity is diversified and the work can restart. Single pools, low maximum prices and the lowest-price strategy raise the risk.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/allocation-strategies.html",
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html"
+    ]
+  },
+  {
+    "id": "4.2-014",
+    "taskId": "4.2",
+    "kind": "order",
+    "objectives": [
+      "4.2.4",
+      "4.2.12"
+    ],
+    "services": [
+      "spot-instances"
+    ],
+    "stem": "A Spot Instance running a Brightwater training job is about to lose its capacity. Put the events in the order they happen.",
+    "steps": [
+      "EC2 signals a rebalance recommendation that the instance is at elevated risk",
+      "EC2 sends the two-minute interruption notice",
+      "The job saves a checkpoint to Amazon S3",
+      "EC2 terminates, stops or hibernates the instance, as the request specified"
+    ],
+    "explanation": "The rebalance recommendation is an early warning, the two-minute notice follows, and the job uses that time to checkpoint. The interruption itself comes last.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html"
+    ]
+  },
+  {
+    "id": "4.2-015",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.4"
+    ],
+    "services": [
+      "dedicated-hosts",
+      "license-manager"
+    ],
+    "stem": "A company wants to bring its own per-socket Windows Server and SQL Server licences to EC2 and track licence use. Which TWO actions fit? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Use T-family burstable instances because they include licences",
+        "correct": false,
+        "rationale": "Instance family does not change the licence rules, and burstable instances do not give host-level visibility."
+      },
+      {
+        "text": "Use Spot Instances because they are always cheaper for licensed software",
+        "correct": false,
+        "rationale": "Spot can be interrupted and does not provide the host-level control that these licences need."
+      },
+      {
+        "text": "Use Dedicated Hosts so that licences tied to sockets and cores can be used",
+        "correct": true,
+        "rationale": "Dedicated Hosts give visibility of sockets and cores for bring-your-own licences."
+      },
+      {
+        "text": "Use AWS License Manager to track licence use against the rules",
+        "correct": true,
+        "rationale": "License Manager tracks and manages software licences across AWS and on premises."
+      },
+      {
+        "text": "Buy a Compute Savings Plan to satisfy the licence terms",
+        "correct": false,
+        "rationale": "A Savings Plan is a billing discount and does not change where software is licensed."
+      }
+    ],
+    "explanation": "Per-socket or per-core bring-your-own licences are a classic Dedicated Hosts case, and License Manager helps track their use. Dedicated Hosts cost more, so use them only when such a rule demands it.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html"
+    ]
+  },
+  {
+    "id": "4.2-016",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.4"
+    ],
+    "services": [
+      "savings-plans"
+    ],
+    "stem": "Which statements about Savings Plans are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Compute Savings Plans cover EC2 only",
+        "correct": false,
+        "rationale": "They also apply to Fargate and Lambda."
+      },
+      {
+        "text": "The commitment is a spend per hour, and usage above it is billed On-Demand",
+        "correct": true,
+        "rationale": "Usage up to the commitment gets the discount and the rest is On-Demand."
+      },
+      {
+        "text": "A purchased plan can be changed to another instance family at any time",
+        "correct": false,
+        "rationale": "Plans cannot be changed after purchase; you add more as usage grows."
+      },
+      {
+        "text": "A Savings Plan guarantees capacity in a specific Availability Zone",
+        "correct": false,
+        "rationale": "A Savings Plan lowers the price and does not reserve capacity."
+      },
+      {
+        "text": "There are four types: Compute, EC2 Instance, Database and SageMaker AI",
+        "correct": true,
+        "rationale": "Older notes list two or three types; the current number is four."
+      }
+    ],
+    "explanation": "Savings Plans now come in four types and commit to an hourly spend. They cannot be changed once bought and do not reserve capacity.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  },
+  {
+    "id": "4.2-017",
+    "taskId": "4.2",
+    "kind": "match",
+    "objectives": [
+      "4.2.4"
+    ],
+    "services": [
+      "on-demand-instances",
+      "spot-instances",
+      "savings-plans",
+      "capacity-reservations",
+      "dedicated-hosts"
+    ],
+    "stem": "Bea Kowalski is choosing how Brightwater buys EC2 capacity for four workloads. Match each workload with the purchasing option that fits it best.",
+    "pairs": [
+      {
+        "prompt": "A short proof of concept with an unknown run time that cannot be interrupted",
+        "answer": "On-Demand Instances"
+      },
+      {
+        "prompt": "A restartable nightly rendering job",
+        "answer": "Spot Instances"
+      },
+      {
+        "prompt": "A steady baseline that may move between EC2 and Fargate",
+        "answer": "Compute Savings Plan"
+      },
+      {
+        "prompt": "Guaranteed capacity in one Availability Zone for a launch week, no term",
+        "answer": "On-Demand Capacity Reservation"
+      }
+    ],
+    "distractors": [
+      "Dedicated Hosts"
+    ],
+    "explanation": "On-Demand needs no commitment, Spot suits interruptible work, a Compute Savings Plan follows a flexible baseline, and a Capacity Reservation guarantees capacity with no term. Dedicated Hosts are for licence and compliance rules, which none of these cases mention.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-on-demand-instances.html",
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html"
+    ]
+  },
+  {
+    "id": "4.2-018",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.5"
+    ],
+    "services": [
+      "cloudfront"
+    ],
+    "stem": "Brightwater's storefront needs to redirect old product URLs and normalize cache keys for every request that reaches CloudFront. The work is short and simple, and it must run at the edge at the lowest cost. Which option should the team use?",
+    "options": [
+      {
+        "text": "Lambda@Edge functions with larger memory",
+        "correct": false,
+        "rationale": "They are meant for heavier work and cost more for a simple redirect."
+      },
+      {
+        "text": "An Auto Scaling group of EC2 redirect servers in each Region",
+        "correct": false,
+        "rationale": "It adds servers to run and sends every request to the Region."
+      },
+      {
+        "text": "CloudFront Functions",
+        "correct": true,
+        "rationale": "They suit short, simple work such as redirects, header changes and cache key normalization at the edge."
+      },
+      {
+        "text": "AWS Outposts racks in each store",
+        "correct": false,
+        "rationale": "Outposts is for local processing, and is not a way to run CloudFront logic."
+      }
+    ],
+    "explanation": "Short and simple edge logic belongs in CloudFront Functions. Lambda@Edge is for heavier work, and servers in a Region put the load back on the origin.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+    ]
+  },
+  {
+    "id": "4.2-019",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.5"
+    ],
+    "services": [
+      "cloudfront",
+      "lambda"
+    ],
+    "stem": "A media site needs code at the edge that calls an external API over the network and uses a third-party library, on a subset of requests. Which service meets the need?",
+    "options": [
+      {
+        "text": "CloudFront Functions",
+        "correct": false,
+        "rationale": "They are limited to short, simple work and do not make network calls."
+      },
+      {
+        "text": "Lambda@Edge",
+        "correct": true,
+        "rationale": "It supports longer-running functions, more memory, third-party libraries and network calls at CloudFront edge locations."
+      },
+      {
+        "text": "An Application Load Balancer listener rule",
+        "correct": false,
+        "rationale": "Listener rules route requests in a Region and do not run code at the edge."
+      },
+      {
+        "text": "Amazon EC2 Spot Instances in one Region",
+        "correct": false,
+        "rationale": "This runs the logic far from the user and gives no edge execution."
+      }
+    ],
+    "explanation": "The deciding feature is network calls and libraries at the edge, which only Lambda@Edge supports. CloudFront Functions are for short, simple operations.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+    ]
+  },
+  {
+    "id": "4.2-020",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.5",
+      "4.2.8"
+    ],
+    "services": [
+      "cloudfront"
+    ],
+    "stem": "A catalogue site's origin servers handle the same product page and image requests thousands of times an hour, and the origin fleet is sized for that load. What change reduces the origin compute needed?",
+    "options": [
+      {
+        "text": "Put CloudFront in front of the site so repeat requests are served from the edge cache",
+        "correct": true,
+        "rationale": "Cached responses never reach the origin, so the origin fleet can shrink."
+      },
+      {
+        "text": "Move the origin servers to larger instance sizes so that each server can handle more requests per hour",
+        "correct": false,
+        "rationale": "Larger instances cost more and do nothing about repeated requests."
+      },
+      {
+        "text": "Move the origin servers to Dedicated Hosts",
+        "correct": false,
+        "rationale": "This adds cost without reducing the load."
+      },
+      {
+        "text": "Add a Network Load Balancer in front of the origin",
+        "correct": false,
+        "rationale": "It spreads requests but does not cache them."
+      }
+    ],
+    "explanation": "Edge caching means repeat requests never reach the compute or the origin. That lowers the compute cost for content that many users request.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+    ]
+  },
+  {
+    "id": "4.2-021",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.6"
+    ],
+    "services": [
+      "outposts",
+      "vmware-cloud"
+    ],
+    "stem": "A factory must run an application on AWS-managed infrastructure inside its own building, because the machines need single-digit-millisecond responses and data must stay on site. The company wants the same APIs and tools it uses in the Region. Which solution meets these requirements?",
+    "options": [
+      {
+        "text": "VMware Cloud on AWS",
+        "correct": false,
+        "rationale": "It runs VMware-based workloads on AWS infrastructure rather than putting AWS-managed capacity in the factory."
+      },
+      {
+        "text": "A larger Auto Scaling group in the nearest AWS Region",
+        "correct": false,
+        "rationale": "It cannot keep data on site or give on-site latency."
+      },
+      {
+        "text": "AWS Lambda@Edge functions",
+        "correct": false,
+        "rationale": "Lambda@Edge runs at CloudFront edge locations, not inside the factory."
+      },
+      {
+        "text": "AWS Outposts",
+        "correct": true,
+        "rationale": "It places AWS-managed infrastructure in your own site and runs EC2, EBS and other services with the same APIs."
+      }
+    ],
+    "explanation": "Local low latency and on-site data with the AWS experience is the Outposts case. It is chosen for the requirement, not for savings.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+    ]
+  },
+  {
+    "id": "4.2-022",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.6",
+      "4.2.13"
+    ],
+    "services": [
+      "outposts",
+      "ec2"
+    ],
+    "stem": "Noor Haddad wants to cut the cost of a small on-premises data center whose servers run ordinary web workloads. There is no latency or data-residency rule. What is the MOST cost-effective approach?",
+    "options": [
+      {
+        "text": "Install AWS Outposts racks and keep running the workloads on site",
+        "correct": false,
+        "rationale": "Outposts capacity is bought for a term and paid for whether used or not, and is rarely cheaper."
+      },
+      {
+        "text": "Install Outposts and also buy a Capacity Reservation in the Region",
+        "correct": false,
+        "rationale": "This pays for both local and Regional capacity."
+      },
+      {
+        "text": "Keep the servers and add Dedicated Hosts in the Region for burst",
+        "correct": false,
+        "rationale": "It leaves the data center cost in place and adds a costly host rental."
+      },
+      {
+        "text": "Migrate the workloads to EC2 or other services in an AWS Region and close the data center",
+        "correct": true,
+        "rationale": "With no local requirement, a Region is cheaper than buying Outposts capacity."
+      }
+    ],
+    "explanation": "Outposts exists for local processing, latency or residency, not for saving money. A stem that only wants lower data center cost points to migrating to a Region.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+    ]
+  },
+  {
+    "id": "4.2-023",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.6"
+    ],
+    "services": [
+      "outposts",
+      "ecs-anywhere",
+      "eks-anywhere"
+    ],
+    "stem": "Which statements about hybrid compute options are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Outposts is usually cheaper than a Region for general web workloads",
+        "correct": false,
+        "rationale": "It is chosen for latency or residency, not for savings."
+      },
+      {
+        "text": "Outposts needs no connection to an AWS Region to operate",
+        "correct": false,
+        "rationale": "An Outpost is managed as part of an AWS Region."
+      },
+      {
+        "text": "Outposts rack capacity is bought for a term and is paid for whether or not it is used",
+        "correct": true,
+        "rationale": "The capacity you buy is paid for, so size it for the local workload only."
+      },
+      {
+        "text": "ECS Anywhere requires AWS-owned servers installed in your site",
+        "correct": false,
+        "rationale": "The Anywhere options use your own servers."
+      },
+      {
+        "text": "ECS Anywhere and EKS Anywhere run container workloads on your own servers without AWS hardware",
+        "correct": true,
+        "rationale": "They suit teams that want AWS container tooling but not AWS-owned hardware."
+      }
+    ],
+    "explanation": "Outposts is a requirement-driven choice whose capacity is paid for in full, while ECS and EKS Anywhere use your own hardware.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+    ]
+  },
+  {
+    "id": "4.2-024",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.7"
+    ],
+    "services": [
+      "graviton",
+      "ec2-instance-types"
+    ],
+    "stem": "A web tier written in Java and packaged as a container runs on x86 instances. The code has no architecture-specific dependencies. Jonas Feld wants to lower the compute cost without a large redesign. Which change fits?",
+    "options": [
+      {
+        "text": "Move to memory optimized R-family instances to get more RAM per core",
+        "correct": false,
+        "rationale": "The workload is not memory bound, so this pays for memory it does not use."
+      },
+      {
+        "text": "Move to accelerated computing P-family instances for faster processing",
+        "correct": false,
+        "rationale": "GPU instances are expensive and give no benefit to a web tier."
+      },
+      {
+        "text": "Move to Graviton-based instances such as the c7g family and build the image for arm64",
+        "correct": true,
+        "rationale": "Graviton is AWS's Arm processor line designed for the best price performance, and portable code needs only an arm64 build."
+      },
+      {
+        "text": "Move to Dedicated Hosts so the web tier has its own hardware",
+        "correct": false,
+        "rationale": "Dedicated Hosts cost more and the stem has no licence or compliance rule."
+      }
+    ],
+    "explanation": "Graviton offers better price performance for software that runs on arm64, and this Java container is portable. The other families add cost for features the web tier does not need.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/graviton/"
+    ]
+  },
+  {
+    "id": "4.2-025",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.7"
+    ],
+    "services": [
+      "ec2-instance-types"
+    ],
+    "stem": "A small internal website serves a few dozen users and sits idle most of the day, with short, occasional spikes. Which instance family is the cheapest that still copes?",
+    "options": [
+      {
+        "text": "A compute optimized C-family instance",
+        "correct": false,
+        "rationale": "It is meant for sustained CPU-bound work, which this site does not have."
+      },
+      {
+        "text": "A burstable T-family instance",
+        "correct": true,
+        "rationale": "T instances are cheap for light, spiky workloads and earn CPU credits while idle."
+      },
+      {
+        "text": "A memory optimized R-family instance",
+        "correct": false,
+        "rationale": "It pays for memory the site does not need."
+      },
+      {
+        "text": "A storage optimized I-family instance",
+        "correct": false,
+        "rationale": "It is meant for high local disk I/O, which the site does not have."
+      }
+    ],
+    "explanation": "Light and spiky load is the burstable case, and T instances cost less than fixed-performance ones. They would be a poor choice for sustained high CPU.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/graviton/"
+    ]
+  },
+  {
+    "id": "4.2-026",
+    "taskId": "4.2",
+    "kind": "match",
+    "objectives": [
+      "4.2.7",
+      "4.2.14"
+    ],
+    "services": [
+      "ec2-instance-types"
+    ],
+    "stem": "Jonas Feld is choosing EC2 families for four Brightwater workloads. Match each workload with the family type that fits it at the lowest cost.",
+    "pairs": [
+      {
+        "prompt": "A video transcoding service that is bound by CPU",
+        "answer": "Compute optimized (C)"
+      },
+      {
+        "prompt": "An in-memory cache holding 200 GB of product data",
+        "answer": "Memory optimized (R)"
+      },
+      {
+        "prompt": "A balanced application server with moderate CPU and memory needs",
+        "answer": "General purpose (M)"
+      },
+      {
+        "prompt": "A developer workstation that is idle most of the day",
+        "answer": "Burstable general purpose (T)"
+      }
+    ],
+    "distractors": [
+      "Accelerated computing (P)"
+    ],
+    "explanation": "Pick the family for the resource that limits the workload: CPU for C, memory for R, balance for M and light spiky load for T. Accelerated computing is for GPU workloads, which none of these are.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/graviton/"
+    ]
+  },
+  {
+    "id": "4.2-027",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.8",
+      "4.2.12"
+    ],
+    "services": [
+      "fargate",
+      "ecs"
+    ],
+    "stem": "A team runs a containerized API whose traffic is low overnight and spiky by day. It does not want to manage or right-size EC2 instances and would rather pay for the CPU and memory its tasks request. Which choice fits?",
+    "options": [
+      {
+        "text": "Amazon ECS on AWS Fargate with service auto scaling",
+        "correct": true,
+        "rationale": "Fargate bills for the vCPU and memory that tasks request, with no instances to manage or leave half idle."
+      },
+      {
+        "text": "Amazon ECS on a fixed set of EC2 instances sized for the daytime peak",
+        "correct": false,
+        "rationale": "The fixed cluster is paid for around the clock and the team has to manage it."
+      },
+      {
+        "text": "A single large EC2 instance with a Standard Reserved Instance",
+        "correct": false,
+        "rationale": "It is one point of failure and commits money to peak capacity."
+      },
+      {
+        "text": "Amazon EKS on EC2 with Dedicated Hosts",
+        "correct": false,
+        "rationale": "It adds cluster and host management and costs more."
+      }
+    ],
+    "explanation": "Low and spiky utilization with no server management favours Fargate, which charges for requested task resources. Fixed clusters pay for idle capacity.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+    ]
+  },
+  {
+    "id": "4.2-028",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.8"
+    ],
+    "services": [
+      "lambda",
+      "fargate",
+      "ec2"
+    ],
+    "stem": "Which statements about choosing a compute model by utilization are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "High and steady utilization often costs least on EC2 with Savings Plans or Reserved Instances",
+        "correct": true,
+        "rationale": "A fully used instance with a commitment beats the per-use premium of the serverless models."
+      },
+      {
+        "text": "Low, spiky or unpredictable work often costs least on Lambda or Fargate",
+        "correct": true,
+        "rationale": "These models charge for what runs and leave no idle servers to pay for."
+      },
+      {
+        "text": "Lambda is always the cheapest option, whatever the load",
+        "correct": false,
+        "rationale": "Long, steady, CPU-heavy load can cost more on Lambda than on EC2."
+      },
+      {
+        "text": "Fargate has no premium over a fully used EC2 instance",
+        "correct": false,
+        "rationale": "Fargate carries a premium over well-utilized EC2."
+      },
+      {
+        "text": "Microservices make every service scale together, which saves money",
+        "correct": false,
+        "rationale": "Microservices let each part scale on its own."
+      }
+    ],
+    "explanation": "Utilization decides: variable work favours pay-per-use models, steady work favours committed EC2. No single model wins at every load.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ]
+  },
+  {
+    "id": "4.2-029",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.9",
+      "4.2.11"
+    ],
+    "services": [
+      "ec2-auto-scaling"
+    ],
+    "stem": "Brightwater's back-office app has a predictable pattern: heavy use from 08:00 to 18:00 on weekdays and almost none at other times. The team wants capacity to match the pattern at the lowest cost. Which scaling approach is the simplest?",
+    "options": [
+      {
+        "text": "Manual changes to desired capacity by an engineer each morning and evening",
+        "correct": false,
+        "rationale": "It works but depends on a person and is easy to forget."
+      },
+      {
+        "text": "A fixed fleet sized for the daytime peak all day, every day",
+        "correct": false,
+        "rationale": "It pays for peak capacity during the idle hours."
+      },
+      {
+        "text": "Scheduled scaling actions that raise capacity at 08:00 and lower it in the evening",
+        "correct": true,
+        "rationale": "Known patterns are cheapest to meet with scheduled scaling, which removes capacity as well as adding it."
+      },
+      {
+        "text": "Predictive scaling alone with a very high minimum capacity",
+        "correct": false,
+        "rationale": "A high minimum keeps the fleet at peak size when it is not needed."
+      }
+    ],
+    "explanation": "A predictable daily pattern is the scheduled scaling case. It scales in as readily as it scales out, which is where the saving comes from.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html"
+    ]
+  },
+  {
+    "id": "4.2-030",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.9"
+    ],
+    "services": [
+      "ec2-hibernation",
+      "ec2"
+    ],
+    "stem": "An engineer's development workstation on EC2 takes 20 minutes to load a large dataset into memory, and is used only a few hours a day. The team wants no instance charge while it is not in use and a quick return to the same in-memory state. Which approach fits?",
+    "options": [
+      {
+        "text": "Stop the instance and reload the dataset every morning",
+        "correct": false,
+        "rationale": "Stopping saves instance cost but loses memory, so the 20-minute load repeats."
+      },
+      {
+        "text": "Hibernate the instance when idle and start it again when needed",
+        "correct": true,
+        "rationale": "Hibernation saves RAM to the encrypted root volume, charges no instance time while hibernated, and resumes processes where they were."
+      },
+      {
+        "text": "Keep the instance running and buy a Savings Plan",
+        "correct": false,
+        "rationale": "It lowers the rate but still bills for idle hours."
+      },
+      {
+        "text": "Put the instance in an Auto Scaling group that scales to zero overnight",
+        "correct": false,
+        "rationale": "Instances in an Auto Scaling group cannot hibernate, and scaling to zero terminates the memory state."
+      }
+    ],
+    "explanation": "Zero instance charge plus preserved memory is what hibernation gives, for single instances. Stopping loses memory, and an Auto Scaling group cannot hibernate instances.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-hibernate-overview.html"
+    ]
+  },
+  {
+    "id": "4.2-031",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.9"
+    ],
+    "services": [
+      "ec2-hibernation"
+    ],
+    "stem": "Which statements about EC2 hibernation are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "An instance in an Auto Scaling group cannot be hibernated",
+        "correct": true,
+        "rationale": "Hibernation is for single instances, not scaling groups or ECS-managed ones."
+      },
+      {
+        "text": "The root volume must be encrypted and large enough to hold the contents of RAM",
+        "correct": true,
+        "rationale": "Hibernation writes memory to the encrypted EBS root volume."
+      },
+      {
+        "text": "A hibernated instance is billed for compute at the normal instance rate",
+        "correct": false,
+        "rationale": "While hibernated, there is no instance charge; EBS storage and Elastic IPs still bill."
+      },
+      {
+        "text": "Data on instance store volumes is preserved across hibernation",
+        "correct": false,
+        "rationale": "Instance store data is lost."
+      },
+      {
+        "text": "A hibernated instance can stay hibernated for as long as needed, with no limit",
+        "correct": false,
+        "rationale": "An instance can't hibernate for more than 60 days."
+      }
+    ],
+    "explanation": "Hibernation needs an encrypted root volume and does not work for Auto Scaling group instances. It is limited to 60 days and loses instance store data.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-hibernate-overview.html"
+    ]
+  },
+  {
+    "id": "4.2-032",
+    "taskId": "4.2",
+    "kind": "order",
+    "objectives": [
+      "4.2.15",
+      "4.2.4"
+    ],
+    "services": [
+      "compute-optimizer",
+      "savings-plans",
+      "spot-instances"
+    ],
+    "stem": "Bea Kowalski plans a cost-conscious sequence for Brightwater's compute. Put the steps in the order that avoids committing to waste.",
+    "steps": [
+      "Review utilization and Compute Optimizer recommendations",
+      "Right-size the instances to the measured demand",
+      "Commit to the steady baseline with a Savings Plan",
+      "Use Spot Instances for the flexible part and scaling for the variable part"
+    ],
+    "explanation": "Resize first so the commitment is not for capacity that is about to shrink. Then commit the steady baseline, and cover flexible and variable load with Spot and scaling.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  },
+  {
+    "id": "4.2-033",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.10"
+    ],
+    "services": [
+      "alb"
+    ],
+    "stem": "Brightwater runs its storefront, API and admin site as three services, each with its own Application Load Balancer. All three use HTTP and HTTPS, and requests can be told apart by path. Jonas Feld wants to cut load balancer cost. What should the team do?",
+    "options": [
+      {
+        "text": "Use one Application Load Balancer with listener rules that route by path to separate target groups",
+        "correct": true,
+        "rationale": "One ALB can serve many services through path conditions, so only one hourly charge remains."
+      },
+      {
+        "text": "Replace the three ALBs with three Network Load Balancers and route each service by TCP port instead of by path",
+        "correct": false,
+        "rationale": "It does not reduce the count of load balancers, and NLB gives no path routing."
+      },
+      {
+        "text": "Replace the three ALBs with a Gateway Load Balancer",
+        "correct": false,
+        "rationale": "A Gateway Load Balancer is for inserting virtual appliances, not for HTTP routing."
+      },
+      {
+        "text": "Keep three ALBs and turn on cross-zone load balancing on each",
+        "correct": false,
+        "rationale": "Cross-zone is already on for an ALB, so this changes nothing about cost."
+      }
+    ],
+    "explanation": "Load balancers bill per hour plus capacity units, so many of them multiply the fixed charge. Path-based routing lets one ALB serve all three services.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html",
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+    ]
+  },
+  {
+    "id": "4.2-034",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.10",
+      "4.2.3"
+    ],
+    "services": [
+      "nlb",
+      "alb"
+    ],
+    "stem": "Which statements about cross-zone load balancing and cost are correct? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "On a Gateway Load Balancer it is on by default",
+        "correct": false,
+        "rationale": "It is off by default, as for an NLB."
+      },
+      {
+        "text": "On a Network Load Balancer it is on by default and free of charge",
+        "correct": false,
+        "rationale": "It is off by default, and enabling it brings data transfer charges."
+      },
+      {
+        "text": "Turning cross-zone on lowers the hourly charge of the load balancer",
+        "correct": false,
+        "rationale": "It affects traffic distribution and data transfer, not the hourly charge."
+      },
+      {
+        "text": "On a Network Load Balancer it is off by default, and turning it on adds EC2 data transfer charges",
+        "correct": true,
+        "rationale": "Cross-AZ traffic is billed, so evenly spread Layer 4 targets can leave it off."
+      },
+      {
+        "text": "On an Application Load Balancer cross-zone load balancing is always on at the load balancer level",
+        "correct": true,
+        "rationale": "You can turn it off per target group, but it is on for the ALB itself."
+      }
+    ],
+    "explanation": "ALB has cross-zone on at the load balancer level, while NLB and GWLB have it off by default. Enabling it on an NLB brings cross-zone transfer charges.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+    ]
+  },
+  {
+    "id": "4.2-035",
+    "taskId": "4.2",
+    "kind": "match",
+    "objectives": [
+      "4.2.10"
+    ],
+    "services": [
+      "alb",
+      "nlb",
+      "gwlb"
+    ],
+    "stem": "Jonas Feld needs a load balancer for each of Brightwater's three traffic types. Match each need with the load balancer that provides it at the lowest cost.",
+    "pairs": [
+      {
+        "prompt": "HTTP routing by path to many microservices behind one hostname",
+        "answer": "Application Load Balancer"
+      },
+      {
+        "prompt": "TCP traffic that needs static IP addresses and extreme throughput",
+        "answer": "Network Load Balancer"
+      },
+      {
+        "prompt": "Sending traffic through a third-party firewall appliance fleet",
+        "answer": "Gateway Load Balancer"
+      }
+    ],
+    "distractors": [
+      "Classic Load Balancer"
+    ],
+    "explanation": "The ALB works at Layer 7 with path rules, the NLB at Layer 4 with static IPs, and the GWLB inserts appliances into the traffic path. A Classic Load Balancer is an older generation that does none of these as well.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+    ]
+  },
+  {
+    "id": "4.2-036",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.11"
+    ],
+    "services": [
+      "ec2-auto-scaling"
+    ],
+    "stem": "A stateless web tier's traffic varies widely from hour to hour. The team wants to pay only for the capacity needed at each moment and recover cheaply from a failed instance. Which scaling method fits?",
+    "options": [
+      {
+        "text": "Vertical scaling by changing the instance size at each traffic change",
+        "correct": false,
+        "rationale": "Resizing needs a stop and start and is limited by the largest size."
+      },
+      {
+        "text": "One large instance sized for the highest traffic",
+        "correct": false,
+        "rationale": "It pays for the peak all day and is a single point of failure."
+      },
+      {
+        "text": "A fixed fleet with a Standard Reserved Instance for each server",
+        "correct": false,
+        "rationale": "A commitment on fixed capacity does not follow variable traffic."
+      },
+      {
+        "text": "Horizontal scaling with an Auto Scaling group using target tracking",
+        "correct": true,
+        "rationale": "Adding and removing instances is elastic, and a failed stateless instance costs little."
+      }
+    ],
+    "explanation": "Horizontal scaling is the default answer for elasticity because capacity follows load and stateless instances are easy to replace.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html"
+    ]
+  },
+  {
+    "id": "4.2-037",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.11"
+    ],
+    "services": [
+      "ec2-auto-scaling"
+    ],
+    "stem": "A subscription platform sees the same traffic surge at the start of every month, and the fleet takes several minutes to warm up. The team wants capacity ready before the surge arrives. Which Auto Scaling approach fits?",
+    "options": [
+      {
+        "text": "Target tracking alone, which reacts after the metric has moved",
+        "correct": false,
+        "rationale": "It scales in response to the load, so capacity arrives after the surge begins."
+      },
+      {
+        "text": "Manual scaling by the operations team on the first of each month",
+        "correct": false,
+        "rationale": "It works but depends on a person remembering."
+      },
+      {
+        "text": "Predictive scaling, which uses historical load to scale ahead of recurring demand",
+        "correct": true,
+        "rationale": "It forecasts recurring patterns and adds capacity before the load arrives."
+      },
+      {
+        "text": "Vertical scaling to a larger size permanently",
+        "correct": false,
+        "rationale": "It pays for the larger size all month."
+      }
+    ],
+    "explanation": "Recurring load can be met ahead of time with predictive or scheduled scaling. Reactive target tracking scales only after load rises.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html"
+    ]
+  },
+  {
+    "id": "4.2-038",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.12"
+    ],
+    "services": [
+      "lambda"
+    ],
+    "stem": "Brightwater resizes product images after upload. Uploads are bursty, zero for hours and then hundreds in a minute, and each resize takes a few seconds. The team wants no cost when no images arrive. Which compute choice is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "An AWS Lambda function triggered by the S3 upload event",
+        "correct": true,
+        "rationale": "Lambda charges per request and duration and costs nothing when idle, which suits short, bursty work."
+      },
+      {
+        "text": "A permanently running EC2 instance with a queue worker",
+        "correct": false,
+        "rationale": "It bills for the hours when no images arrive."
+      },
+      {
+        "text": "An always-on Fargate service with several tasks",
+        "correct": false,
+        "rationale": "It bills for task resources around the clock, even while idle."
+      },
+      {
+        "text": "A Dedicated Host running the resize code",
+        "correct": false,
+        "rationale": "It adds a per-host charge for work that needs no special hardware."
+      }
+    ],
+    "explanation": "Spiky, short, event-driven work with idle gaps is the Lambda case, since you pay only while code runs.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ]
+  },
+  {
+    "id": "4.2-039",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.12",
+      "4.2.8"
+    ],
+    "services": [
+      "ec2",
+      "savings-plans"
+    ],
+    "stem": "A rendering API keeps eight instances at about 70 percent CPU all day and night, every day, and will do so for three years. It is containerized and needs no special scaling. Which choice is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "AWS Lambda functions for every request",
+        "correct": false,
+        "rationale": "Long, steady, CPU-heavy load can cost more on Lambda than on EC2."
+      },
+      {
+        "text": "AWS Fargate On-Demand tasks without any commitment",
+        "correct": false,
+        "rationale": "Fargate carries a premium over well-utilized EC2 and no commitment is used."
+      },
+      {
+        "text": "Spot Instances for the whole fleet",
+        "correct": false,
+        "rationale": "An always-on API cannot absorb sudden interruptions of all its capacity."
+      },
+      {
+        "text": "EC2 instances covered by a Compute Savings Plan",
+        "correct": true,
+        "rationale": "High, steady utilization is cheapest on EC2 with a commitment."
+      }
+    ],
+    "explanation": "High, steady and long-running work favours EC2 with a Savings Plan. Pay-per-use models pay a premium when utilization is high.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+    ]
+  },
+  {
+    "id": "4.2-040",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.13"
+    ],
+    "services": [
+      "ec2",
+      "ec2-auto-scaling"
+    ],
+    "stem": "A company classifies its workloads as customer-facing production, internal reporting that can tolerate a short outage, and development. Which pairing gives each class only the availability it needs, at the lowest cost?",
+    "options": [
+      {
+        "text": "Multi-AZ with Auto Scaling for all three classes, so that every workload survives the loss of a zone and scales on demand",
+        "correct": false,
+        "rationale": "It pays for redundancy that reporting and development do not need."
+      },
+      {
+        "text": "Multi-AZ with Auto Scaling for production, single AZ for reporting, and scheduled-off single AZ for development",
+        "correct": true,
+        "rationale": "Each class pays for the redundancy it requires and no more."
+      },
+      {
+        "text": "Single AZ with no Auto Scaling for all three classes",
+        "correct": false,
+        "rationale": "It saves money but puts customer-facing production at risk of a zone failure."
+      },
+      {
+        "text": "Dedicated Hosts in three zones for production and Spot for everything else",
+        "correct": false,
+        "rationale": "Dedicated Hosts add cost without a licence rule, and Spot is unsuitable for production-grade services."
+      }
+    ],
+    "explanation": "Availability costs money, so each class should get only what it needs. Production keeps redundancy, while reporting and development can use less.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html"
+    ]
+  },
+  {
+    "id": "4.2-041",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.13",
+      "4.2.1"
+    ],
+    "services": [
+      "ec2",
+      "cost-allocation-tags"
+    ],
+    "stem": "Which TWO changes cut the cost of a non-production environment the MOST without affecting production? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Buy three-year Standard Reserved Instances for the instances",
+        "correct": false,
+        "rationale": "A long commitment on capacity that can be switched off wastes money."
+      },
+      {
+        "text": "Add an extra Availability Zone for resilience",
+        "correct": false,
+        "rationale": "Non-production does not need the extra cost."
+      },
+      {
+        "text": "Use one Availability Zone and smaller instance sizes",
+        "correct": true,
+        "rationale": "Non-production needs no high availability, so fewer and smaller instances save money."
+      },
+      {
+        "text": "Move the environment to Dedicated Hosts",
+        "correct": false,
+        "rationale": "Dedicated Hosts cost more and are for licence or compliance rules."
+      },
+      {
+        "text": "Stop the instances outside working hours with a tag-driven schedule",
+        "correct": true,
+        "rationale": "Stopped instances do not bill for compute, and a schedule can cut weekly hours sharply."
+      }
+    ],
+    "explanation": "The biggest non-production saving is turning it off when nobody uses it, and the next is removing the redundancy it does not need.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html"
+    ]
+  },
+  {
+    "id": "4.2-042",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.14"
+    ],
+    "services": [
+      "ec2-instance-types"
+    ],
+    "stem": "An in-memory analytics engine needs 512 GiB of RAM but only a modest amount of CPU. The team is currently running a general purpose family and adding instances just for memory. Which family is the MOST cost-effective?",
+    "options": [
+      {
+        "text": "A compute optimized instance family such as C",
+        "correct": false,
+        "rationale": "It gives less memory per core, forcing more instances to reach 512 GiB."
+      },
+      {
+        "text": "A burstable T-family instance",
+        "correct": false,
+        "rationale": "It is meant for light, spiky workloads, not sustained memory-heavy work."
+      },
+      {
+        "text": "A memory optimized instance family such as R or X",
+        "correct": true,
+        "rationale": "It gives more RAM per core, so you do not pay for CPU you do not use."
+      },
+      {
+        "text": "An accelerated computing P-family instance",
+        "correct": false,
+        "rationale": "GPU instances are costly and the engine does not use a GPU."
+      }
+    ],
+    "explanation": "Work from the bottleneck to the family: memory-bound work belongs on a memory optimized family. Other families make you buy extra of the wrong resource.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/graviton/"
+    ]
+  },
+  {
+    "id": "4.2-043",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.14",
+      "4.2.7"
+    ],
+    "services": [
+      "graviton",
+      "ec2"
+    ],
+    "stem": "Jonas Feld wants to move a legacy application to Graviton instances for better price performance. The vendor supplies only x86-64 binaries and no Arm build. What should Jonas do?",
+    "options": [
+      {
+        "text": "Move it to Graviton anyway, because the instance type alone determines whether the vendor binary will run",
+        "correct": false,
+        "rationale": "Binaries built for x86-64 do not run on an Arm processor without a build for arm64."
+      },
+      {
+        "text": "Keep the application on x86 instances for now, and plan Graviton for software that supports arm64",
+        "correct": true,
+        "rationale": "Graviton needs software that runs on arm64, so a vendor binary without an Arm build must stay on x86."
+      },
+      {
+        "text": "Move it to Fargate because Fargate runs any processor architecture",
+        "correct": false,
+        "rationale": "Fargate tasks use the architecture the image is built for, so the binary issue remains."
+      },
+      {
+        "text": "Move it to Lambda with the arm64 architecture",
+        "correct": false,
+        "rationale": "The same x86-64 incompatibility applies to arm64 functions."
+      }
+    ],
+    "explanation": "Graviton saves money only for software that runs on arm64. A vendor binary built for x86 has to stay on x86 until an Arm build exists.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/graviton/",
+      "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html"
+    ]
+  },
+  {
+    "id": "4.2-044",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.15"
+    ],
+    "services": [
+      "compute-optimizer",
+      "ec2"
+    ],
+    "stem": "Bea Kowalski suspects that many of Brightwater's EC2 instances and Lambda functions are over-provisioned. She wants recommendations based on actual utilization metrics and a view of idle resources. Which service should she use?",
+    "options": [
+      {
+        "text": "AWS Compute Optimizer",
+        "correct": true,
+        "rationale": "It analyses utilization metrics and recommends sizes for EC2, Auto Scaling groups, EBS, Lambda and more, and finds idle resources."
+      },
+      {
+        "text": "AWS Budgets",
+        "correct": false,
+        "rationale": "It alerts when cost crosses a threshold and does not analyse utilization."
+      },
+      {
+        "text": "AWS Cost and Usage Report",
+        "correct": false,
+        "rationale": "It lists billing line items and gives no sizing recommendations."
+      },
+      {
+        "text": "Amazon Route 53 health checks",
+        "correct": false,
+        "rationale": "They test endpoint health and say nothing about instance size."
+      }
+    ],
+    "explanation": "Sizing recommendations from utilization data are the job of Compute Optimizer, which also flags idle resources.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+    ]
+  },
+  {
+    "id": "4.2-045",
+    "taskId": "4.2",
+    "kind": "single",
+    "objectives": [
+      "4.2.15",
+      "4.2.12"
+    ],
+    "services": [
+      "lambda"
+    ],
+    "stem": "A Lambda function that processes uploads is configured with the default memory and runs slowly. The team tries more memory and finds the function finishes much faster. What explains why more memory can be cost neutral or cheaper?",
+    "options": [
+      {
+        "text": "Lambda charges only for the memory configured, and the run time of the function is not billed at all",
+        "correct": false,
+        "rationale": "Lambda charges for requests and duration."
+      },
+      {
+        "text": "Lambda memory settings change the number of Regions the function runs in",
+        "correct": false,
+        "rationale": "Memory has no effect on Regions."
+      },
+      {
+        "text": "More memory moves the function to a Spot-based tier with lower prices",
+        "correct": false,
+        "rationale": "Lambda has no Spot option."
+      },
+      {
+        "text": "Lambda gives CPU in proportion to memory, so a shorter run can offset the higher per-second rate",
+        "correct": true,
+        "rationale": "More memory means more CPU, and billing is by duration, so a faster run can cost the same or less."
+      }
+    ],
+    "explanation": "Memory is also the CPU dial in Lambda. Measuring and tuning can shorten duration enough to offset the higher rate.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ]
+  },
+  {
+    "id": "4.2-046",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.15"
+    ],
+    "services": [
+      "compute-optimizer",
+      "savings-plans"
+    ],
+    "stem": "Brightwater's web fleet runs at about a fifth of its CPU most of the time, and the fleet is steady. Which TWO actions should Bea take before and after right-sizing? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Right-size using Compute Optimizer recommendations before buying any commitment",
+        "correct": true,
+        "rationale": "Resizing first keeps the commitment from locking in oversized capacity."
+      },
+      {
+        "text": "Increase the Auto Scaling maximum so that the fleet is never short of capacity",
+        "correct": false,
+        "rationale": "It does not reduce cost and removes a guardrail."
+      },
+      {
+        "text": "Commit to the smaller steady baseline with a Savings Plan after the resize",
+        "correct": true,
+        "rationale": "The commitment then matches the capacity that is really needed."
+      },
+      {
+        "text": "Move the fleet to Dedicated Hosts so that CPU use rises",
+        "correct": false,
+        "rationale": "It does not change utilization per instance and adds cost."
+      },
+      {
+        "text": "Buy a three-year Standard Reserved Instance for the current sizes first",
+        "correct": false,
+        "rationale": "It would lock in the oversized instances for three years."
+      }
+    ],
+    "explanation": "Right-size first, then commit to the steady baseline that remains. Committing first locks in the waste.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  },
+  {
+    "id": "4.2-047",
+    "taskId": "4.2",
+    "kind": "multi",
+    "objectives": [
+      "4.2.14"
+    ],
+    "services": [
+      "ec2-instance-types",
+      "graviton"
+    ],
+    "stem": "Jonas Feld is picking an instance family for a new Brightwater service and wants the lowest cost that meets demand. Which TWO steps help? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Consider Graviton instances if the software runs on arm64",
+        "correct": true,
+        "rationale": "Graviton is designed for the best price performance on EC2 when the software supports it."
+      },
+      {
+        "text": "Identify the resource that limits the workload, such as CPU or memory, and choose the family built for it",
+        "correct": true,
+        "rationale": "Matching the family to the bottleneck avoids paying for resources the workload does not use."
+      },
+      {
+        "text": "Choose a memory optimized family for every workload to be safe",
+        "correct": false,
+        "rationale": "It pays for RAM that CPU-bound work never uses."
+      },
+      {
+        "text": "Pick the largest size in a family so the choice never needs revisiting",
+        "correct": false,
+        "rationale": "Oversized instances bill in full and are corrected by right-sizing."
+      },
+      {
+        "text": "Choose the accelerated computing family for general web servers",
+        "correct": false,
+        "rationale": "GPU instances are costly and give a web server no benefit."
+      }
+    ],
+    "explanation": "Work from the bottleneck to the family, then check for a cheaper generation or architecture. Over-buying a family or size only adds cost.",
+    "sourceLinks": [
+      "https://aws.amazon.com/ec2/graviton/"
     ]
   }
 ]
