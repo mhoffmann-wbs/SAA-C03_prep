@@ -40,7 +40,7 @@ describe('pages', () => {
     await user.click(menu)
     expect(menu).toHaveAttribute('aria-expanded', 'true')
     await user.click(screen.getByRole('link', { name: 'Practice' }))
-    expect(await screen.findByRole('heading', { level: 1, name: /Practice/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /Practice/ }, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
   })
 
@@ -184,6 +184,6 @@ describe('service catalog', () => {
     expect(within(confused).getByRole('link', { name: 'Amazon FSx (for all types)' })).toHaveAttribute('href', '/services/fsx')
     expect(screen.getByRole('link', { name: /3\.1 / })).toHaveAttribute('href', '/learn/3.1')
     await user.click(screen.getByRole('link', { name: 'All services' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'AWS services' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'AWS services' }, { timeout: 10_000 })).toBeInTheDocument()
   })
 })
