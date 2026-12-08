@@ -1,0 +1,968 @@
+[
+  {
+    "id": "3.1-001",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.1"
+    ],
+    "services": [
+      "storage-gateway",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html"
+    ],
+    "stem": "Brightwater's catalogue team in the head office saves product photos to an SMB share on a local file server that is nearly full. Noor Haddad, the CTO, wants the photos stored durably in Amazon S3, wants the team to keep using the same share and drive letter, and wants recently used files to open quickly from a local cache. Which solution meets these requirements?",
+    "explanation": "The deciding constraint is continued SMB access from on premises with the data landing in S3 as objects. An S3 File Gateway presents the share, caches recent files locally and writes each file to the bucket. Volume and Tape Gateways expose block and tape interfaces, and DataSync copies data but gives no ongoing share.",
+    "options": [
+      {
+        "text": "Deploy an AWS Storage Gateway S3 File Gateway appliance on premises and create an SMB file share backed by the S3 bucket",
+        "correct": true,
+        "rationale": "The gateway serves SMB to the existing clients, keeps hot files in a local cache and stores every file in S3 as an object."
+      },
+      {
+        "text": "Deploy an AWS Storage Gateway Volume Gateway with cached volumes and format an iSCSI disk on the file server for the photos",
+        "correct": false,
+        "rationale": "Cached volumes present iSCSI block storage, so the team would lose the SMB share and S3 would hold opaque volume data instead of individual photos."
+      },
+      {
+        "text": "Schedule an AWS DataSync task that copies the share to the S3 bucket every night and delete files from the file server after the copy",
+        "correct": false,
+        "rationale": "DataSync transfers data on a schedule but gives no live share or local cache, so users could no longer open the deleted photos from their drive."
+      },
+      {
+        "text": "Deploy an AWS Storage Gateway Tape Gateway and have the file server write its photo folders to virtual tapes that are archived in S3",
+        "correct": false,
+        "rationale": "A Tape Gateway looks like a tape library to backup software and does not provide an SMB share that people can open files from."
+      }
+    ]
+  },
+  {
+    "id": "3.1-002",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.1",
+      "3.1.2"
+    ],
+    "services": [
+      "storage-gateway",
+      "fsx"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+      "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+    ],
+    "stem": "A professional-services firm keeps its main Windows file share on Amazon FSx for Windows File Server in a Region far from its branch offices. Staff in each branch complain that opening large documents is slow, but they must keep using the same SMB share and Active Directory permissions. Which solution improves branch performance with the LEAST change for users?",
+    "explanation": "The constraint is low-latency local access to an FSx for Windows share from remote sites. An FSx File Gateway caches frequently used files on premises and passes everything else to the FSx file system, so users see the same share. An S3 File Gateway targets S3, not FSx, and the other designs add copies or do nothing for latency.",
+    "options": [
+      {
+        "text": "Deploy an AWS Storage Gateway S3 File Gateway in each branch and replace the FSx share with an Amazon S3 bucket",
+        "correct": false,
+        "rationale": "This abandons the FSx file system and its Active Directory based permissions, and the data would need to move into S3 objects."
+      },
+      {
+        "text": "Deploy an AWS Storage Gateway FSx File Gateway in each branch that caches frequently used files and connects to the FSx file system",
+        "correct": true,
+        "rationale": "Each branch gets a local cache that speaks SMB and sits in front of the same FSx file system, so permissions and paths stay unchanged."
+      },
+      {
+        "text": "Create an Amazon EFS file system and use AWS DataSync to copy the FSx data into it every hour for the branches to mount",
+        "correct": false,
+        "rationale": "EFS is an NFS service that does not support Windows clients, and the hourly copy would leave branch users with stale files."
+      },
+      {
+        "text": "Move the file system to a Multi-AZ deployment in the same Region so a standby file server is available in another Availability Zone",
+        "correct": false,
+        "rationale": "Multi-AZ improves availability inside the Region, but the distance between the branches and the Region is the same, so latency does not improve."
+      }
+    ]
+  },
+  {
+    "id": "3.1-003",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.1"
+    ],
+    "services": [
+      "datasync",
+      "efs"
+    ],
+    "sourceLinks": [
+      "https://aws.amazon.com/datasync/",
+      "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    ],
+    "stem": "Rafael Ortiz must move about 40 TB of files from an on-premises NFS server to Amazon EFS over the existing Direct Connect link. After the first copy, only changed files must be transferred each night, and the team wants integrity verification and a managed service with LEAST operational overhead. Which solution meets these requirements?",
+    "explanation": "This is a transfer job, not ongoing access: the files must be copied into EFS and then kept in sync on a schedule. AWS DataSync is built for that, with an on-premises agent, scheduled tasks, incremental transfer and verification. File and Volume Gateways keep serving on-premises users, and scripts leave the verification and retries to the team.",
+    "options": [
+      {
+        "text": "Deploy an AWS Storage Gateway S3 File Gateway and point the NFS clients at it so that the files accumulate in Amazon S3",
+        "correct": false,
+        "rationale": "This keeps data in S3, not EFS, and it is an access layer for local clients rather than a one-time copy plus nightly sync."
+      },
+      {
+        "text": "Launch an EC2 instance that mounts both file systems and runs an rsync job from cron every night with its own checksum script",
+        "correct": false,
+        "rationale": "This can work, but the team must build, monitor and retry the transfer and its integrity checks themselves, which is the overhead the stem rules out."
+      },
+      {
+        "text": "Deploy an AWS Storage Gateway Volume Gateway with stored volumes and use its snapshots to move the file data into EFS",
+        "correct": false,
+        "rationale": "Volume Gateway snapshots become EBS snapshots of block volumes, so they cannot deliver files directly into an EFS file system."
+      },
+      {
+        "text": "Install an AWS DataSync agent on premises and create a task that copies the NFS share to the EFS file system on a nightly schedule",
+        "correct": true,
+        "rationale": "DataSync copies the data, transfers only changes on later runs, and verifies the data, all without servers for the team to maintain."
+      }
+    ]
+  },
+  {
+    "id": "3.1-004",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.1"
+    ],
+    "services": [
+      "storage-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html"
+    ],
+    "stem": "An on-premises application needs a block disk it can mount over iSCSI. The dataset is much larger than the local disks, and the application mostly reads a small set of recently used data that must open at local speed. The full dataset must live in AWS. Which Storage Gateway configuration meets these requirements?",
+    "explanation": "The deciding facts are iSCSI block access, a dataset bigger than local storage, and a hot working set. Cached volumes keep the whole volume in AWS and cache the hot data on premises. Stored volumes keep the complete dataset on local disks, and file and tape gateways do not present iSCSI disks.",
+    "options": [
+      {
+        "text": "Volume Gateway with stored volumes, which keeps the full dataset on local disks and takes asynchronous snapshots to AWS",
+        "correct": false,
+        "rationale": "Stored volumes need enough local disk for the entire dataset, which the stem says does not fit, and AWS holds only the backup."
+      },
+      {
+        "text": "S3 File Gateway, which exposes an NFS or SMB share backed by an Amazon S3 bucket with a local cache",
+        "correct": false,
+        "rationale": "It provides file protocols, not an iSCSI block device, so an application that needs a disk cannot mount it."
+      },
+      {
+        "text": "Volume Gateway with cached volumes, which stores the primary data in AWS and keeps frequently accessed data in a local cache",
+        "correct": true,
+        "rationale": "The primary copy sits in AWS, so local capacity is only needed for the cache, and the application still sees an iSCSI disk."
+      },
+      {
+        "text": "Tape Gateway, which presents a virtual tape library over iSCSI and archives the tapes to Amazon S3 Glacier storage classes",
+        "correct": false,
+        "rationale": "Virtual tapes suit backup software and are not a random-access disk an application can read and write at local speed."
+      }
+    ]
+  },
+  {
+    "id": "3.1-005",
+    "taskId": "3.1",
+    "kind": "multi",
+    "objectives": [
+      "3.1.1"
+    ],
+    "services": [
+      "storage-gateway",
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+      "https://aws.amazon.com/datasync/"
+    ],
+    "stem": "A solutions architect is explaining to Brightwater's leadership how AWS Storage Gateway differs from AWS DataSync for hybrid storage. Which statements are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "Storage Gateway is about continuing access: on-premises applications use cloud storage through a local cache over NFS, SMB, iSCSI or tape. DataSync is a transfer service that copies and verifies data. Neither one replaces the other, and neither is a content delivery network or a block-storage disk service.",
+    "options": [
+      {
+        "text": "Both services are billed only when the on-premises hardware is powered off, because they run as virtual appliances in the Region.",
+        "correct": false,
+        "rationale": "Both run an agent or appliance on premises or in AWS and neither is billed on this basis, so the statement is invented."
+      },
+      {
+        "text": "Storage Gateway lets on-premises applications keep using NFS, SMB or iSCSI interfaces while the data is stored in AWS, with frequently used data cached locally.",
+        "correct": true,
+        "rationale": "This is the defining behaviour of the gateway types: local protocols, cloud storage and a local cache."
+      },
+      {
+        "text": "DataSync gives on-premises applications a persistent local cache and a standard file share that stays mounted after the transfer finishes.",
+        "correct": false,
+        "rationale": "DataSync moves data and then finishes; it does not stay in the data path as a cache or share."
+      },
+      {
+        "text": "DataSync copies large amounts of file or object data online between on-premises storage and AWS storage, on a schedule or once, and verifies what it moved.",
+        "correct": true,
+        "rationale": "This describes DataSync as a managed transfer service with scheduling and integrity checks."
+      },
+      {
+        "text": "Storage Gateway is the better choice for a one-time bulk migration of file data into Amazon EFS with checksum verification.",
+        "correct": false,
+        "rationale": "A one-time migration with verification is DataSync work, and gateways serve S3, FSx or tape rather than EFS."
+      }
+    ]
+  },
+  {
+    "id": "3.1-006",
+    "taskId": "3.1",
+    "kind": "order",
+    "objectives": [
+      "3.1.5"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ],
+    "stem": "Jonas Feld must enlarge a gp3 volume that holds a Linux database file system, without stopping the instance. Put the steps in order.",
+    "explanation": "An EBS volume can be enlarged while attached with Elastic Volumes, but the operating system only sees the new size after you extend the partition and then the file system. The size change has to be requested first and has to reach at least the optimizing state before the extensions.",
+    "steps": [
+      "Request the larger volume size with the console, CLI or API while the volume stays attached",
+      "Wait until the modification reaches the optimizing or completed state",
+      "Extend the partition on the volume so it covers the new space",
+      "Extend the file system so the operating system can use the added capacity"
+    ]
+  },
+  {
+    "id": "3.1-007",
+    "taskId": "3.1",
+    "kind": "match",
+    "objectives": [
+      "3.1.1"
+    ],
+    "services": [
+      "storage-gateway",
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+      "https://aws.amazon.com/datasync/"
+    ],
+    "stem": "Brightwater's architects are matching four hybrid storage needs to the right AWS service. Match each need to the service.",
+    "explanation": "Each need names a different interface or job. Local SMB access backed by S3 objects is an S3 File Gateway, local access to an FSx share is the FSx File Gateway, retiring a tape library is a Tape Gateway, and a scheduled bulk copy into AWS is DataSync.",
+    "pairs": [
+      {
+        "prompt": "On-premises users open an SMB share whose files are stored as objects in Amazon S3",
+        "answer": "Storage Gateway S3 File Gateway"
+      },
+      {
+        "prompt": "Branch offices need a local cache in front of an FSx for Windows File Server share",
+        "answer": "Storage Gateway FSx File Gateway"
+      },
+      {
+        "prompt": "Backup software must write to a virtual tape library and archive the tapes in AWS",
+        "answer": "Storage Gateway Tape Gateway"
+      },
+      {
+        "prompt": "A nightly job copies changed files from a NAS into Amazon EFS and verifies them",
+        "answer": "AWS DataSync"
+      }
+    ],
+    "distractors": [
+      "Amazon FSx for Lustre"
+    ]
+  },
+  {
+    "id": "3.1-008",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.2",
+      "3.1.3"
+    ],
+    "services": [
+      "efs",
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    ],
+    "stem": "Brightwater runs several containers of a content-rendering service on Amazon ECS with AWS Fargate across two Availability Zones. Every task must read and write the same working files at the same time, using a regular file system path, and the team wants no servers or capacity to manage. Which storage should the tasks use?",
+    "explanation": "Many tasks in several zones sharing one file system call for a shared network file system. Amazon EFS is Regional, supports concurrent NFS clients and works with Fargate. A per-task EBS volume or the task's own scratch space gives each task a private copy, and an S3 bucket is object storage without a file system path.",
+    "options": [
+      {
+        "text": "Attach a separate Amazon EBS volume to each task and synchronize the files between the volumes with a sidecar container",
+        "correct": false,
+        "rationale": "Each volume would be private to one task, and the team would have to build and run the synchronization that a shared file system provides."
+      },
+      {
+        "text": "Mount an Amazon EFS file system in every task definition so all tasks share one Regional file system",
+        "correct": true,
+        "rationale": "EFS is a shared, elastic NFS file system that Fargate tasks in any zone can mount at the same time."
+      },
+      {
+        "text": "Write the files to the ephemeral storage that each Fargate task receives and copy them to a peer task over the network",
+        "correct": false,
+        "rationale": "Task ephemeral storage is private to a task and disappears with it, so tasks cannot see one another's files."
+      },
+      {
+        "text": "Store the files in an Amazon S3 bucket and have the containers call the S3 API for every read and every partial update",
+        "correct": false,
+        "rationale": "S3 replaces whole objects through an API and does not provide a file system path or in-place edits of part of a file."
+      }
+    ]
+  },
+  {
+    "id": "3.1-009",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.2"
+    ],
+    "services": [
+      "fsx",
+      "efs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
+      "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    ],
+    "stem": "A finance application runs on Windows Server instances in two Availability Zones. It needs a shared file location accessed through SMB, with permissions controlled by the company's Active Directory, and the file service must keep working if one zone fails. Which storage solution meets these requirements?",
+    "explanation": "Windows, SMB and Active Directory permissions point to Amazon FSx for Windows File Server, and its Multi-AZ deployment keeps a standby file server in another zone. EFS speaks NFS and does not support Windows instances, and block volumes and object storage are not SMB shares.",
+    "options": [
+      {
+        "text": "Amazon FSx for Windows File Server in a Multi-AZ deployment joined to the company's Active Directory",
+        "correct": true,
+        "rationale": "It provides SMB shares with Active Directory permissions and fails over to a standby file server in the second zone."
+      },
+      {
+        "text": "Amazon EFS file system with mount targets in both Availability Zones, mounted by the Windows instances",
+        "correct": false,
+        "rationale": "EFS is an NFS service and does not support Windows instances, so the finance application cannot mount it."
+      },
+      {
+        "text": "An Amazon EBS io2 volume with Multi-Attach enabled and attached to the Windows instances in both zones",
+        "correct": false,
+        "rationale": "An EBS volume lives in one Availability Zone and needs cluster-aware software to share, so it cannot serve two zones as an SMB share."
+      },
+      {
+        "text": "An Amazon S3 bucket mounted on each instance through a third-party tool that maps it to a drive letter",
+        "correct": false,
+        "rationale": "S3 is object storage without SMB semantics or Active Directory permissions, and the mapping tool adds a component the team must run."
+      }
+    ]
+  },
+  {
+    "id": "3.1-010",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.2",
+      "3.1.4"
+    ],
+    "services": [
+      "fsx",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://aws.amazon.com/fsx/"
+    ],
+    "stem": "A research group at Brightwater trains models on a cluster of GPU instances. Training reads hundreds of gigabytes of source data per run from Amazon S3 and needs a shared file system with sub-millisecond latency and very high throughput to all nodes at once. Results must be written back to S3. Which storage should the architect choose?",
+    "explanation": "The constraint is extreme parallel throughput and latency for a compute cluster whose source data is in S3. Amazon FSx for Lustre is a parallel file system that links to an S3 bucket and loads and writes back data. EFS, EBS and S3 on its own do not deliver this shared high-performance profile.",
+    "options": [
+      {
+        "text": "Amazon EFS with Elastic throughput mounted by all training nodes and loaded from S3 with a copy job before each run",
+        "correct": false,
+        "rationale": "EFS scales, but it is a general-purpose shared file system and is not designed for this parallel throughput and latency target."
+      },
+      {
+        "text": "One Amazon EBS io2 volume per node, each loaded from S3 with the same copy job before every training run",
+        "correct": false,
+        "rationale": "Each node gets a private copy that must be filled separately, so there is no shared file system and the data is duplicated many times."
+      },
+      {
+        "text": "Amazon FSx for Lustre linked to the S3 bucket, mounted by all training nodes",
+        "correct": true,
+        "rationale": "Lustre is built for compute-heavy parallel workloads and can read from and write results back to the linked bucket."
+      },
+      {
+        "text": "Read the data directly from S3 Standard with the application, using many parallel GET requests from each node",
+        "correct": false,
+        "rationale": "S3 scales well but cannot offer sub-millisecond file system latency, and the application would need to change to the S3 API."
+      }
+    ]
+  },
+  {
+    "id": "3.1-011",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.4",
+      "3.1.2"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+    ],
+    "stem": "A bank runs a business-critical relational database that it manages itself on Amazon EC2. The workload needs consistent sub-millisecond latency, very high IOPS, and the highest volume durability that Amazon EBS offers. Which volume type should the architect choose?",
+    "explanation": "Consistent sub-millisecond latency, the highest IOPS and top durability are the profile of Provisioned IOPS SSD io2 volumes. General Purpose SSD is the default for most workloads but not tuned for these guarantees, and the HDD types are measured in throughput rather than IOPS and cannot serve a latency-sensitive database.",
+    "options": [
+      {
+        "text": "General Purpose SSD (gp3) volumes with the maximum provisioned IOPS and throughput",
+        "correct": false,
+        "rationale": "gp3 is the right default for most workloads, but it does not offer the consistent sub-millisecond latency and durability this database requires."
+      },
+      {
+        "text": "Throughput Optimized HDD (st1) volumes striped across several disks in a software RAID 0 set",
+        "correct": false,
+        "rationale": "st1 is designed for large sequential throughput, and striping hard disks does not give random-I/O database latency."
+      },
+      {
+        "text": "Cold HDD (sc1) volumes with a large size to raise the baseline throughput available to the instance",
+        "correct": false,
+        "rationale": "sc1 offers the lowest throughput and is meant for rarely accessed data, so it cannot meet a high-IOPS requirement."
+      },
+      {
+        "text": "Provisioned IOPS SSD (io2) volumes, which run on the Block Express architecture",
+        "correct": true,
+        "rationale": "io2 is built for critical, I/O-intensive databases with consistent sub-millisecond latency and higher durability than the other volume types."
+      }
+    ]
+  },
+  {
+    "id": "3.1-012",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.4",
+      "3.1.3"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
+    ],
+    "stem": "Rafael Ortiz runs a nightly job on a single EC2 instance that reads several terabytes of clickstream log files from start to end. The job is limited by sequential throughput, not by random I/O, and Bea Kowalski wants the data volume to cost as little as possible while still delivering that throughput. Which Amazon EBS volume type should the team attach?",
+    "explanation": "Large, sequential, frequently read data is the use case for Throughput Optimized HDD, which is measured in MiB/s and costs less per unit of throughput than SSD. Cold HDD is for rarely accessed data, and the SSD types pay for IOPS that this job does not use.",
+    "options": [
+      {
+        "text": "General Purpose SSD (gp3)",
+        "correct": false,
+        "rationale": "gp3 would work, but it charges for SSD performance and random-I/O capability that a sequential scan does not need."
+      },
+      {
+        "text": "Throughput Optimized HDD (st1)",
+        "correct": true,
+        "rationale": "st1 is built for large sequential workloads such as log processing and ETL, and it is the low-cost choice for steady throughput."
+      },
+      {
+        "text": "Cold HDD (sc1)",
+        "correct": false,
+        "rationale": "sc1 is meant for infrequently read data and has the lowest throughput, so a nightly multi-terabyte scan would run slowly."
+      },
+      {
+        "text": "Provisioned IOPS SSD (io2)",
+        "correct": false,
+        "rationale": "io2 is meant for latency-sensitive databases, and its cost buys IOPS that the sequential job cannot use."
+      }
+    ]
+  },
+  {
+    "id": "3.1-013",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.4"
+    ],
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+    ],
+    "stem": "A Brightwater image-processing service writes millions of small objects per hour into one S3 bucket, all under a single key prefix named after the date. At peak, it receives intermittent HTTP 503 Slow Down responses. Jonas Feld wants to raise the request rate without changing the storage service. What should the team do?",
+    "explanation": "S3 request rates scale per partitioned prefix, so one hot prefix limits write throughput and may return 503 Slow Down while S3 scales. Spreading objects across many prefixes, and retrying with backoff, raises the aggregate rate. Acceleration helps distance, EFS is a different service and a larger bucket changes nothing.",
+    "options": [
+      {
+        "text": "Spread the objects across many key prefixes, for example by adding a hashed or shard-number prefix, and retry 503 responses with exponential backoff",
+        "correct": true,
+        "rationale": "Request rates apply per prefix, so many prefixes multiply the available rate, and backoff handles the brief scaling period."
+      },
+      {
+        "text": "Turn on S3 Transfer Acceleration for the bucket so that uploads travel over the AWS edge network to the Region",
+        "correct": false,
+        "rationale": "Acceleration shortens the network path for distant clients and does not lift the per-prefix request rate."
+      },
+      {
+        "text": "Replace the S3 bucket with an Amazon EFS file system, which has no request-rate limits on its directories",
+        "correct": false,
+        "rationale": "EFS is a file system with its own performance model and would force an application change, so it does not answer the question."
+      },
+      {
+        "text": "Create a second bucket in the same Region and move the older objects there to free up request capacity for new objects",
+        "correct": false,
+        "rationale": "Request capacity belongs to prefixes under the busy key path, so moving old objects does nothing for the hot prefix."
+      }
+    ]
+  },
+  {
+    "id": "3.1-014",
+    "taskId": "3.1",
+    "kind": "multi",
+    "objectives": [
+      "3.1.4"
+    ],
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+    ],
+    "stem": "A media startup uploads and downloads very large video files to and from Amazon S3 from a single server and wants each transfer to finish faster by using more of the available network bandwidth. Which actions achieve this? (Select TWO.)",
+    "select": 2,
+    "explanation": "Large-object throughput improves by running many connections in parallel. Multipart upload sends the parts of one object concurrently, and byte-range fetches let a client download different ranges at the same time. Versioning, lifecycle rules and a single prefix do not parallelize one transfer.",
+    "options": [
+      {
+        "text": "Enable S3 Versioning on the bucket so that S3 splits each object into parallel streams.",
+        "correct": false,
+        "rationale": "Versioning keeps older versions of objects and has no effect on transfer parallelism."
+      },
+      {
+        "text": "Add an S3 Lifecycle rule that moves the videos to S3 Glacier Flexible Retrieval after upload completes.",
+        "correct": false,
+        "rationale": "Lifecycle rules change storage class over time and slow access instead of speeding up the transfer."
+      },
+      {
+        "text": "Store the files in a single prefix so that S3 handles them as one partition with a shared request budget.",
+        "correct": false,
+        "rationale": "One prefix limits the request rate and does nothing to parallelize large transfers."
+      },
+      {
+        "text": "Use byte-range fetches so that different ranges of one object are downloaded in parallel.",
+        "correct": true,
+        "rationale": "Several concurrent ranged GET requests use more bandwidth than a single stream."
+      },
+      {
+        "text": "Use multipart upload so that the parts of each large object are uploaded in parallel.",
+        "correct": true,
+        "rationale": "Parts upload over several connections at once and can be retried individually."
+      }
+    ]
+  },
+  {
+    "id": "3.1-015",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.4"
+    ],
+    "services": [
+      "efs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/performance.html"
+    ],
+    "stem": "A Brightwater analytics team shares an Amazon EFS file system between batch jobs. Throughput demand swings from almost none to very high with no pattern, the file system itself holds little data, and the team does not want to forecast or provision throughput. Which EFS throughput mode fits?",
+    "explanation": "Spiky and unpredictable throughput with no forecasting points to Elastic throughput, which scales automatically with the workload. Bursting throughput scales with the amount of stored data, so a small file system gets little. Provisioned throughput needs the team to fix and pay for a level in advance.",
+    "options": [
+      {
+        "text": "Bursting throughput, which allows throughput to scale with the amount of data stored in the file system",
+        "correct": false,
+        "rationale": "The file system holds little data, so the throughput that bursting allows would be low for the peaks."
+      },
+      {
+        "text": "Provisioned throughput set to the expected peak, which is billed whether or not the jobs use it",
+        "correct": false,
+        "rationale": "This forces the team to forecast the peak and pay for it all the time, which the stem says they want to avoid."
+      },
+      {
+        "text": "Elastic throughput, which scales performance up and down automatically with the workload",
+        "correct": true,
+        "rationale": "It adapts to the demand with no provisioning, which suits spiky or unpredictable access."
+      },
+      {
+        "text": "Provisioned throughput set to the average, which is raised manually whenever a job needs more than average",
+        "correct": false,
+        "rationale": "This relies on manual changes at the moment of demand, so peaks can be throttled while the team reacts."
+      }
+    ]
+  },
+  {
+    "id": "3.1-016",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.4",
+      "3.1.5"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+    ],
+    "stem": "A small internal application uses a 100 GiB Amazon EBS volume on a Linux instance. After a growth in users, the application needs about 12,000 IOPS from the volume, and the team does not need any more capacity. Bea Kowalski wants to avoid paying for storage that goes unused. Which change meets these requirements?",
+    "explanation": "gp3 lets you provision IOPS and throughput independently of volume size, so the team can raise the IOPS without adding capacity. Growing a gp2 volume only to gain IOPS pays for unused gigabytes, and the HDD types are not meant for random I/O. io2 would meet the need but is a premium option for this modest case.",
+    "options": [
+      {
+        "text": "Increase the gp2 volume to a size large enough that its baseline performance reaches 12,000 IOPS",
+        "correct": false,
+        "rationale": "gp2 performance depends on size, so the team would buy storage it does not need just to reach the IOPS."
+      },
+      {
+        "text": "Change the volume to Throughput Optimized HDD (st1) and stripe it with a second st1 volume",
+        "correct": false,
+        "rationale": "st1 is optimized for sequential throughput and is not suitable for the random I/O that IOPS requirements describe."
+      },
+      {
+        "text": "Change the volume to Provisioned IOPS SSD (io2) and provision the highest IOPS value that the volume supports",
+        "correct": false,
+        "rationale": "io2 is aimed at critical databases with sub-millisecond latency, and provisioning its maximum here pays for more than the application needs."
+      },
+      {
+        "text": "Change the volume to gp3 and provision 12,000 IOPS with Elastic Volumes while it stays attached",
+        "correct": true,
+        "rationale": "gp3 decouples IOPS from size, so the IOPS rise without adding capacity or taking the volume offline."
+      }
+    ]
+  },
+  {
+    "id": "3.1-017",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.5",
+      "3.1.2"
+    ],
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+    ],
+    "stem": "A startup's mobile app stores user-generated videos that customers upload and stream over HTTPS. The company cannot predict whether storage will reach 2 TB or 500 TB next year, and the engineers do not want to do any capacity planning or resizing. Which storage service meets these requirements?",
+    "explanation": "Unpredictable growth with no capacity planning points to a service that scales by itself. Amazon S3 has no capacity to provision and serves objects over HTTPS to many clients. EBS and provisioned FSx need someone to choose or raise capacity, and instance store is temporary.",
+    "options": [
+      {
+        "text": "Amazon EBS volumes on the application servers, enlarged with Elastic Volumes whenever the free space runs low",
+        "correct": false,
+        "rationale": "Someone has to watch usage and start every resize, and each volume belongs to one instance, so the design misses the no-planning requirement."
+      },
+      {
+        "text": "Amazon FSx for Windows File Server, with the storage capacity increased as the library grows",
+        "correct": false,
+        "rationale": "FSx capacity is provisioned and raised by the team, and the Windows file system protocol is not needed for streaming over HTTPS."
+      },
+      {
+        "text": "EC2 instance store volumes on a fleet sized for the largest expected library",
+        "correct": false,
+        "rationale": "Instance store data is lost when an instance stops or fails, and the fleet would still be sized by guesswork."
+      },
+      {
+        "text": "Amazon S3, with the app uploading and serving the videos as objects",
+        "correct": true,
+        "rationale": "S3 grows with the data, has no capacity to manage and serves many readers over HTTPS."
+      }
+    ]
+  },
+  {
+    "id": "3.1-018",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.5"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ],
+    "stem": "A production database on Amazon EC2 uses an Amazon EBS gp3 volume that is 85 percent full. The database must stay online, and the team wants to add capacity and raise the volume's IOPS without detaching it or restoring from a backup. What should the team do?",
+    "explanation": "Elastic Volumes lets you change the size, type, IOPS and throughput of a volume while it stays attached and in use. After the size change, the file system must be extended. Restoring from a snapshot, detaching the volume or adding a second volume all add downtime or work.",
+    "options": [
+      {
+        "text": "Modify the existing volume with Elastic Volumes to a larger size and higher IOPS, then extend the file system",
+        "correct": true,
+        "rationale": "The change happens online on the attached volume, and extending the file system makes the new capacity usable."
+      },
+      {
+        "text": "Stop the instance, create a snapshot, restore it to a larger gp3 volume and attach that volume as the new data disk",
+        "correct": false,
+        "rationale": "This works, but it needs downtime and a restore step that Elastic Volumes makes unnecessary."
+      },
+      {
+        "text": "Create a second, larger gp3 volume, attach it as an extra disk, and copy the database files across during business hours",
+        "correct": false,
+        "rationale": "Copying a live database between two disks risks inconsistency and adds work, and the original volume would remain full."
+      },
+      {
+        "text": "Move the data files to an Amazon S3 bucket and have the database read its tables directly from object storage",
+        "correct": false,
+        "rationale": "A database needs block storage with in-place updates, which object storage cannot provide."
+      }
+    ]
+  },
+  {
+    "id": "3.1-019",
+    "taskId": "3.1",
+    "kind": "multi",
+    "objectives": [
+      "3.1.3",
+      "3.1.5"
+    ],
+    "services": [
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+    ],
+    "stem": "An architect is reviewing what Elastic Volumes allows on a running Linux instance whose Amazon EBS volume stays attached. Which changes can be made without detaching the volume? (Select TWO.)",
+    "select": 2,
+    "explanation": "Elastic Volumes can increase size, change the volume type and adjust IOPS and throughput on an attached volume. It cannot shrink a volume, and a volume cannot be moved between Availability Zones this way, because block storage is tied to one zone.",
+    "options": [
+      {
+        "text": "Move the volume to a different Availability Zone in the Region.",
+        "correct": false,
+        "rationale": "A volume belongs to one zone, and moving data to another zone requires a snapshot and a new volume there."
+      },
+      {
+        "text": "Decrease the size of the volume to release unused capacity.",
+        "correct": false,
+        "rationale": "EBS volumes can only be made larger by modification, so shrinking needs a new, smaller volume and a data copy."
+      },
+      {
+        "text": "Change the volume type, for example from gp2 to gp3.",
+        "correct": true,
+        "rationale": "Changing the type is one of the modifications Elastic Volumes performs online."
+      },
+      {
+        "text": "Convert the volume to an Amazon EFS file system that several instances mount.",
+        "correct": false,
+        "rationale": "EBS and EFS are different services, so a volume cannot be converted in place."
+      },
+      {
+        "text": "Increase the size of the volume, and then extend the file system.",
+        "correct": true,
+        "rationale": "Size increases are supported on an attached volume, and the file system must then be extended."
+      }
+    ]
+  },
+  {
+    "id": "3.1-020",
+    "taskId": "3.1",
+    "kind": "multi",
+    "objectives": [
+      "3.1.5"
+    ],
+    "services": [
+      "s3",
+      "efs",
+      "ebs",
+      "fsx"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    ],
+    "stem": "A company wants storage that grows and shrinks automatically as data is added and removed, so that nobody has to pick or raise a capacity figure. Which services meet this requirement? (Select TWO.)",
+    "select": 2,
+    "explanation": "Amazon S3 and Amazon EFS manage capacity for you. EBS volumes and FSx file systems have a size that someone chooses and later increases, and instance store is fixed by the instance type and loses data when the instance stops.",
+    "options": [
+      {
+        "text": "Amazon S3",
+        "correct": true,
+        "rationale": "S3 has no capacity limit to manage and charges for what is stored."
+      },
+      {
+        "text": "Amazon EBS",
+        "correct": false,
+        "rationale": "A volume has a size you choose, and increasing it is an action someone has to start."
+      },
+      {
+        "text": "Amazon FSx for Windows File Server",
+        "correct": false,
+        "rationale": "The file system has a provisioned storage capacity that the team raises when needed."
+      },
+      {
+        "text": "Amazon EC2 instance store",
+        "correct": false,
+        "rationale": "The size is fixed by the instance type and the data does not survive a stop or termination."
+      },
+      {
+        "text": "Amazon EFS",
+        "correct": true,
+        "rationale": "EFS grows and shrinks with the files in it, with no provisioning of capacity."
+      }
+    ]
+  },
+  {
+    "id": "3.1-021",
+    "taskId": "3.1",
+    "kind": "multi",
+    "objectives": [
+      "3.1.3",
+      "3.1.2"
+    ],
+    "services": [
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+    ],
+    "stem": "A Brightwater video team wants the fastest local disk for an EC2 transcoding fleet. Which workloads fit EC2 instance store volumes? (Select TWO.)",
+    "select": 2,
+    "explanation": "Instance store is physically attached to the host, very fast and included with the instance, but its data is lost on stop, termination or disk failure. It suits scratch space and caches, or data that the fleet replicates elsewhere, and not data that must survive.",
+    "options": [
+      {
+        "text": "The root volume that must keep its contents when an instance is stopped and started later.",
+        "correct": false,
+        "rationale": "Data on instance store does not persist across a stop, so a persistent root volume belongs on EBS."
+      },
+      {
+        "text": "A shared folder that several instances in different Availability Zones read and write at once.",
+        "correct": false,
+        "rationale": "Instance store is local to one host and cannot be shared across instances or zones."
+      },
+      {
+        "text": "Temporary working files that the transcoder deletes after each job and can recreate from the source.",
+        "correct": true,
+        "rationale": "Scratch data that can be recreated tolerates the loss and benefits from the local speed."
+      },
+      {
+        "text": "A read cache on each server that is filled from a durable store and can be rebuilt after a restart.",
+        "correct": true,
+        "rationale": "A rebuildable cache gains the low latency without relying on the disk for durability."
+      },
+      {
+        "text": "The only copy of customers' finished videos before they are delivered.",
+        "correct": false,
+        "rationale": "Instance store data is lost when an instance stops or the disk fails, so a sole copy would be at risk."
+      }
+    ]
+  },
+  {
+    "id": "3.1-022",
+    "taskId": "3.1",
+    "kind": "multi",
+    "objectives": [
+      "3.1.3",
+      "3.1.2"
+    ],
+    "services": [
+      "efs",
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    ],
+    "stem": "A team is deciding between Amazon EFS and Amazon EBS for the uploaded-content folder of a web tier that runs on several Linux instances in two Availability Zones behind a load balancer. Which requirements point toward Amazon EFS? (Select TWO.)",
+    "select": 2,
+    "explanation": "Concurrent access from many instances in several zones and automatic growth are the traits of a shared Regional file system. EBS is a block volume tied to one instance and one zone, and a boot volume or a single-instance database disk is its job.",
+    "options": [
+      {
+        "text": "The folder must grow and shrink automatically without anyone resizing a volume.",
+        "correct": true,
+        "rationale": "EFS capacity adjusts as files are added and removed."
+      },
+      {
+        "text": "The instance needs a boot volume that holds its operating system.",
+        "correct": false,
+        "rationale": "Boot volumes are an EBS job, and a file system over NFS is not used as a root volume."
+      },
+      {
+        "text": "The data must be stored in objects that are retrieved through HTTPS API calls by key.",
+        "correct": false,
+        "rationale": "That is object storage, which is S3 and not a mounted file system."
+      },
+      {
+        "text": "All instances in both zones must mount the same folder at the same time.",
+        "correct": true,
+        "rationale": "EFS is a shared NFS file system that many instances can mount concurrently from different zones."
+      },
+      {
+        "text": "A single self-managed database needs a disk with consistent low latency that no other instance will use.",
+        "correct": false,
+        "rationale": "That describes a block volume attached to one instance, which is EBS."
+      }
+    ]
+  },
+  {
+    "id": "3.1-023",
+    "taskId": "3.1",
+    "kind": "match",
+    "objectives": [
+      "3.1.3",
+      "3.1.2"
+    ],
+    "services": [
+      "s3",
+      "ebs",
+      "efs",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html",
+      "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    ],
+    "stem": "Noor Haddad asks Jonas Feld to confirm the storage type for each of four Brightwater workloads. Match each workload to the storage that fits it.",
+    "explanation": "Each workload has one deciding trait. A root disk for a single server is block storage on EBS, an NFS folder for many Linux servers is EFS, objects reached by key over HTTPS belong in S3, and temporary scratch data that may be lost on stop belongs on instance store.",
+    "pairs": [
+      {
+        "prompt": "The root disk of one Amazon EC2 web server that must survive a stop and a start",
+        "answer": "Amazon EBS volume"
+      },
+      {
+        "prompt": "A folder that eight Linux web servers mount at the same time using NFS",
+        "answer": "Amazon EFS file system"
+      },
+      {
+        "prompt": "Archived invoices that are read and replaced as whole objects by key over HTTPS",
+        "answer": "Amazon S3 bucket"
+      },
+      {
+        "prompt": "A scratch area for one render job whose contents may be discarded when the instance stops",
+        "answer": "EC2 instance store volume"
+      }
+    ],
+    "distractors": [
+      "Amazon FSx for Windows File Server"
+    ]
+  },
+  {
+    "id": "3.1-024",
+    "taskId": "3.1",
+    "kind": "single",
+    "objectives": [
+      "3.1.1",
+      "3.1.2"
+    ],
+    "services": [
+      "datasync",
+      "fsx"
+    ],
+    "sourceLinks": [
+      "https://aws.amazon.com/datasync/",
+      "https://aws.amazon.com/fsx/"
+    ],
+    "stem": "A manufacturer must copy about 15 TB of CAD files from an on-premises SMB file server to an Amazon FSx for Windows File Server file system over its VPN connection. The copy must preserve file permissions and timestamps, run in the background, and be repeatable until the cutover weekend. Which service should the team use?",
+    "explanation": "This is a repeatable, online transfer between SMB storage and an FSx file system that must keep file metadata. AWS DataSync supports those locations and keeps permissions and timestamps, with scheduling and verification. A File Gateway gives ongoing local access to S3 or FSx, and manual copies leave the work to people.",
+    "options": [
+      {
+        "text": "An AWS Storage Gateway S3 File Gateway, with the files copied into its share and later restored into the FSx file system",
+        "correct": false,
+        "rationale": "This adds an extra copy through S3 and a second restore step, and the gateway is meant for ongoing access instead of migration."
+      },
+      {
+        "text": "A Windows robocopy job run by an administrator from a laptop over the VPN to the FSx share each evening",
+        "correct": false,
+        "rationale": "This can work, but it depends on a person and a device staying connected, and it offers no managed scheduling or verification."
+      },
+      {
+        "text": "AWS DataSync with an agent on premises, an SMB source location and an FSx for Windows File Server destination",
+        "correct": true,
+        "rationale": "DataSync copies SMB data to FSx, preserves metadata such as permissions and timestamps, and can run repeatedly until cutover."
+      },
+      {
+        "text": "An Amazon EFS file system mounted on a Windows jump host that receives the files, which are then moved to FSx",
+        "correct": false,
+        "rationale": "EFS does not support Windows clients, and the extra hop would add steps without preserving the SMB metadata."
+      }
+    ]
+  }
+]

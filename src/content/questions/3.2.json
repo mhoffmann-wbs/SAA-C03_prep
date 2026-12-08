@@ -1,0 +1,2020 @@
+[
+  {
+    "id": "3.2-001",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "batch",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    ],
+    "stem": "Rafael Ortiz must render 20,000 independent animation frames for a Brightwater campaign video. Each frame is a containerized job that takes about 45 minutes, and the jobs can be retried if interrupted. Rafael wants queued submission, capacity that appears for the run and disappears afterwards, Spot pricing to keep cost low, and LEAST operational overhead. Which solution meets these requirements?",
+    "explanation": "Many independent, queued container jobs that need temporary capacity are the profile of AWS Batch, which provisions Spot capacity in a compute environment, runs the jobs and scales back down. Lambda cannot run a 45-minute frame because its timeout tops out at 30 minutes, and a self-built scheduler or a Spark cluster adds work or uses the wrong engine.",
+    "options": [
+      {
+        "text": "Submit the frames as AWS Batch jobs to a job queue backed by a managed compute environment that uses Spot Instances",
+        "correct": true,
+        "rationale": "Batch queues the jobs, provisions Spot capacity for the run and removes it afterwards, with no scheduler software to operate."
+      },
+      {
+        "text": "Invoke one AWS Lambda function per frame from an Amazon SQS queue and let Lambda scale to the number of frames",
+        "correct": false,
+        "rationale": "A frame needs about 45 minutes, which is longer than the maximum Lambda timeout of 30 minutes, so the invocations would be stopped."
+      },
+      {
+        "text": "Run the frames on an Amazon EMR cluster with Spot task nodes and submit each frame as a Spark task",
+        "correct": false,
+        "rationale": "EMR is built for Spark and Hadoop analytics, so rendering would need a framework that the jobs do not use and a cluster to manage."
+      },
+      {
+        "text": "Launch an Auto Scaling group of Spot Instances and write a custom scheduler that hands each frame to a free instance",
+        "correct": false,
+        "rationale": "This can work, but the team would build and operate the queue, the retries and the scheduling logic that Batch already provides."
+      }
+    ]
+  },
+  {
+    "id": "3.2-002",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "emr",
+      "batch"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+      "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html"
+    ],
+    "stem": "A data team at a media startup runs an occasional Apache Spark job over about 200 TB of event logs in Amazon S3. Jobs run a few times a week at unpredictable times, and the team does not want to size, launch or patch clusters. Which compute option meets these requirements with the LEAST operational overhead?",
+    "explanation": "Spark on very large datasets is the work of Amazon EMR, and EMR Serverless removes the clusters: you submit the job and capacity is managed automatically. Batch runs containerized jobs but not the Spark framework, Lambda cannot hold a job of this size, and a self-managed Hadoop cluster is the most work.",
+    "options": [
+      {
+        "text": "Submit the jobs to AWS Batch, with one container job per input log file in a managed compute environment",
+        "correct": false,
+        "rationale": "Batch runs independent container jobs but does not provide Spark's distributed execution over one very large dataset."
+      },
+      {
+        "text": "Split the logs into small files and process each with a separate AWS Lambda function that writes its result to S3",
+        "correct": false,
+        "rationale": "This replaces Spark with hand-built splitting and merging logic, and aggregations across files become hard to express."
+      },
+      {
+        "text": "Install Hadoop and Spark on a fleet of EC2 instances that the team starts before each run and stops afterwards",
+        "correct": false,
+        "rationale": "The team must provision, configure, patch and tune the cluster itself, which is the overhead the stem wants to avoid."
+      },
+      {
+        "text": "Run the jobs on Amazon EMR Serverless, which provisions and scales the Spark capacity automatically",
+        "correct": true,
+        "rationale": "The team submits Spark jobs without creating or operating clusters, and capacity follows each job."
+      }
+    ]
+  },
+  {
+    "id": "3.2-003",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "elastic-beanstalk",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://aws.amazon.com/elasticbeanstalk/"
+    ],
+    "stem": "A small Brightwater team has a Java web application that runs on a single EC2 instance. Jonas Feld wants to move it to a managed setup where developers upload a code package and AWS handles capacity provisioning, load balancing, scaling and health monitoring, while the team can still reach the underlying instances if needed. The code must not be rewritten. Which service should the team use?",
+    "explanation": "Uploading code and letting the service handle capacity, load balancing, scaling and monitoring is the promise of AWS Elastic Beanstalk, which still runs on EC2 instances the team can reach. Lambda and Fargate need a rewrite or containerization, and CloudFormation describes infrastructure but does not run the application platform for you.",
+    "options": [
+      {
+        "text": "AWS Lambda, splitting the application into functions behind Amazon API Gateway",
+        "correct": false,
+        "rationale": "This needs the application to be rewritten into functions, which the stem rules out."
+      },
+      {
+        "text": "Amazon ECS on AWS Fargate, after containerizing the application and writing task definitions",
+        "correct": false,
+        "rationale": "This asks the team to build container images and configure ECS tasks and services, and the host instances would no longer be reachable."
+      },
+      {
+        "text": "AWS Elastic Beanstalk, deploying the Java application as a code package",
+        "correct": true,
+        "rationale": "Beanstalk provisions the instances, load balancer and Auto Scaling group and monitors health, while the resources stay visible in the account."
+      },
+      {
+        "text": "An AWS CloudFormation template that describes the instances, load balancer and Auto Scaling group",
+        "correct": false,
+        "rationale": "The template creates the resources but the team still designs the scaling and health behaviour and keeps the template current."
+      }
+    ]
+  },
+  {
+    "id": "3.2-004",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "device-farm"
+    ],
+    "sourceLinks": [
+      "https://aws.amazon.com/device-farm/"
+    ],
+    "stem": "A mobile team is about to release an app and must confirm that it works on dozens of real phone and tablet models running different operating system versions. The team has no device lab and wants to run automated tests on the real devices without buying hardware. Which AWS service should the team use?",
+    "explanation": "Testing apps on real phones and tablets that AWS hosts is the purpose of AWS Device Farm. Emulators on EC2 do not reproduce real device behaviour, Beanstalk hosts web applications, and synthetic monitoring watches endpoints in production rather than testing builds on devices.",
+    "options": [
+      {
+        "text": "Android emulators on a fleet of EC2 instances that an Auto Scaling group starts for each test run",
+        "correct": false,
+        "rationale": "Emulators are software approximations, and the team would build and maintain the fleet and cannot test real hardware behaviour."
+      },
+      {
+        "text": "AWS Device Farm, running the automated tests on a pool of real devices that AWS hosts",
+        "correct": true,
+        "rationale": "Device Farm provides real phones and tablets for automated and manual testing, so no lab or hardware purchase is needed."
+      },
+      {
+        "text": "AWS Elastic Beanstalk, deploying the app package to an environment that serves it to the test users",
+        "correct": false,
+        "rationale": "Beanstalk hosts web applications and does not provide real mobile devices to run a native app on."
+      },
+      {
+        "text": "Amazon CloudWatch Synthetics canaries that call the app's back-end API every few minutes from a script",
+        "correct": false,
+        "rationale": "Canaries monitor an endpoint's availability and do not run the mobile app on devices with different screens and operating systems."
+      }
+    ]
+  },
+  {
+    "id": "3.2-005",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.1",
+      "3.2.2"
+    ],
+    "services": [
+      "outposts",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+    ],
+    "stem": "A Brightwater distribution centre runs conveyor-control software that must respond in a few milliseconds and whose data may not leave the building for regulatory reasons. Noor Haddad, the CTO, wants to use the same AWS APIs, instance types and tooling the cloud teams already use, with AWS managing the hardware. Which solution meets these requirements?",
+    "explanation": "The constraint is AWS infrastructure physically at the customer's site, with the same APIs and AWS-managed hardware, for local processing and low latency. AWS Outposts delivers that. A Local Zone and a Region sit in AWS facilities and cannot keep data in the building, and Wavelength is for 5G mobile networks.",
+    "options": [
+      {
+        "text": "Run the software in an AWS Local Zone that is closest to the distribution centre and connect with Direct Connect",
+        "correct": false,
+        "rationale": "A Local Zone is in an AWS facility near a city, so data still leaves the building and latency is higher than local hardware."
+      },
+      {
+        "text": "Run the software on AWS Wavelength Zones at the telecom provider's edge and reach them over the cellular network",
+        "correct": false,
+        "rationale": "Wavelength serves mobile devices on carrier 5G networks and does not keep data inside the customer's building."
+      },
+      {
+        "text": "Install AWS Outposts racks at the distribution centre and run the control software on EC2 instances on them",
+        "correct": true,
+        "rationale": "Outposts places AWS-managed capacity at the site with the same APIs, so data stays local and latency is very low."
+      },
+      {
+        "text": "Run the software in the nearest AWS Region on EC2 instances in a cluster placement group over a Direct Connect link",
+        "correct": false,
+        "rationale": "A cluster placement group reduces latency between instances, not between the building and the Region, and data would leave the site."
+      }
+    ]
+  },
+  {
+    "id": "3.2-006",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.2"
+    ],
+    "services": [
+      "wavelength",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://aws.amazon.com/wavelength/"
+    ],
+    "stem": "A game studio is launching an augmented-reality game for players on 5G smartphones. The game's real-time rendering service must respond in single-digit milliseconds to devices on a mobile carrier's network, and the studio wants to keep using standard AWS compute services. Which option fits best?",
+    "explanation": "Ultra-low latency to mobile devices on a carrier's 5G network is what AWS Wavelength is for: AWS compute and storage embedded at the edge of telecom networks. Local Zones serve city users on broadband, Outposts sits in the customer's building, and CloudFront caches content and does not run the rendering service.",
+    "options": [
+      {
+        "text": "An AWS Local Zone in the players' main city, with the rendering service on EC2 instances there",
+        "correct": false,
+        "rationale": "Local Zones are close to a city's users but sit outside the carrier network, so mobile traffic still crosses the internet to reach them."
+      },
+      {
+        "text": "AWS Outposts racks installed at the studio's office, running the rendering service on premises",
+        "correct": false,
+        "rationale": "This puts capacity in one office, far from most players, and does nothing for devices roaming on a mobile network."
+      },
+      {
+        "text": "Amazon CloudFront in front of the rendering service, caching the responses at edge locations",
+        "correct": false,
+        "rationale": "Real-time rendering responses are unique per player and cannot be cached, so the service still runs in a distant Region."
+      },
+      {
+        "text": "AWS Wavelength Zones that place EC2 compute at the edge of the carrier's 5G network",
+        "correct": true,
+        "rationale": "Wavelength puts standard AWS compute inside the telecom network so mobile traffic need not cross the internet to reach it."
+      }
+    ]
+  },
+  {
+    "id": "3.2-007",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.2"
+    ],
+    "services": [
+      "cloudfront",
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html"
+    ],
+    "stem": "Aiko Tanaka's team wants to run small pieces of logic at the edge as Amazon CloudFront delivers content to viewers worldwide. Which statements correctly describe the options? (Select TWO.)",
+    "select": 2,
+    "explanation": "CloudFront Functions are lightweight JavaScript functions with sub-millisecond startup for high-volume, simple tweaks such as URL and header rewrites. Lambda@Edge runs heavier Node.js or Python logic and is authored in US East (N. Virginia). Neither one runs inside the origin's VPC, and neither is a database.",
+    "options": [
+      {
+        "text": "Lambda@Edge supports heavier customization in Node.js or Python as CloudFront delivers content, and its functions are authored in US East (N. Virginia).",
+        "correct": true,
+        "rationale": "Lambda@Edge extends Lambda to CloudFront for richer logic, and authoring happens in that Region."
+      },
+      {
+        "text": "Both options run inside the customer's VPC so that they can reach private subnets without any extra network configuration.",
+        "correct": false,
+        "rationale": "Edge functions run in AWS edge infrastructure and are not placed in a customer VPC."
+      },
+      {
+        "text": "CloudFront Functions can run any container image of up to several gigabytes at each edge location.",
+        "correct": false,
+        "rationale": "They run short JavaScript functions only, not container images."
+      },
+      {
+        "text": "CloudFront Functions suit simple, very high-scale tasks such as rewriting URLs or headers, with sub-millisecond startup.",
+        "correct": true,
+        "rationale": "This is the intended use of CloudFront Functions: lightweight JavaScript at very high request rates."
+      },
+      {
+        "text": "Lambda@Edge is the best choice for rewriting a header on every viewer request when startup time must stay below a millisecond.",
+        "correct": false,
+        "rationale": "That is the sub-millisecond, high-scale case that CloudFront Functions are designed for."
+      }
+    ]
+  },
+  {
+    "id": "3.2-008",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.2"
+    ],
+    "services": [
+      "outposts"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+    ],
+    "stem": "Brightwater is evaluating AWS Outposts for its warehouses. Which two requirements point toward Outposts rather than a standard AWS Region? (Select TWO.)",
+    "select": 2,
+    "explanation": "Outposts brings AWS-managed capacity to the customer's own site, so it fits local data processing and latency-sensitive systems that must stay on premises. Elastic global scale, serving 5G phones and unlimited capacity are strengths of Regions, Wavelength or edge networks.",
+    "options": [
+      {
+        "text": "Static website files must be cached near readers in many countries.",
+        "correct": false,
+        "rationale": "This is a CloudFront use case, because Outposts is installed at one customer site."
+      },
+      {
+        "text": "Regulations require the data to stay inside the company's own building while AWS APIs and tooling are still used.",
+        "correct": true,
+        "rationale": "Outposts runs AWS services on AWS-managed hardware at the customer site, so data can remain on site."
+      },
+      {
+        "text": "The workload needs capacity that grows to many times its size within minutes with no hardware limit.",
+        "correct": false,
+        "rationale": "An Outposts installation has the capacity that was installed, and elastic scale is a Region strength."
+      },
+      {
+        "text": "The application must serve customers on 5G phones across several cities with minimal delay.",
+        "correct": false,
+        "rationale": "That is the case for Wavelength, which sits in carrier networks, and not for one building."
+      },
+      {
+        "text": "Data processing must happen on the warehouse floor with single-digit-millisecond latency to the machines.",
+        "correct": true,
+        "rationale": "Local capacity at the site gives the lowest latency to nearby equipment."
+      }
+    ]
+  },
+  {
+    "id": "3.2-009",
+    "taskId": "3.2",
+    "kind": "match",
+    "objectives": [
+      "3.2.1",
+      "3.2.6"
+    ],
+    "services": [
+      "outposts",
+      "ecs-anywhere",
+      "eks-anywhere",
+      "eks-distro"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html",
+      "https://aws.amazon.com/ecs/anywhere/",
+      "https://aws.amazon.com/eks/eks-anywhere/",
+      "https://aws.amazon.com/eks/eks-distro/"
+    ],
+    "stem": "A Brightwater platform review lists four ways to run containers or AWS capacity outside the Region. Match each description to the service.",
+    "explanation": "Each service answers a different need. ECS Anywhere extends the ECS control plane to your servers, EKS Anywhere creates and operates Kubernetes clusters on your own infrastructure, EKS Distro is the open-source distribution you install and run yourself, and Outposts brings AWS-managed hardware to your site.",
+    "pairs": [
+      {
+        "prompt": "The team keeps its own servers but wants to register them to the Amazon ECS control plane and run ECS tasks on them",
+        "answer": "Amazon ECS Anywhere"
+      },
+      {
+        "prompt": "The team wants tooling to create and operate Kubernetes clusters on its own hardware, with an option for AWS support",
+        "answer": "Amazon EKS Anywhere"
+      },
+      {
+        "prompt": "The team wants the same open-source Kubernetes build that Amazon EKS uses, to install and operate entirely by itself",
+        "answer": "Amazon EKS Distro"
+      },
+      {
+        "prompt": "The team wants AWS-owned and AWS-managed racks installed in its data centre that run EC2 and ECS",
+        "answer": "AWS Outposts"
+      }
+    ],
+    "distractors": [
+      "AWS Wavelength"
+    ]
+  },
+  {
+    "id": "3.2-010",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "batch"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+    ],
+    "stem": "A Brightwater research group is deciding where to run its workloads. Which two workloads are the BEST fit for AWS Batch? (Select TWO.)",
+    "select": 2,
+    "explanation": "AWS Batch queues many independent jobs and provisions compute to run them, which suits rendering and large numbers of per-file jobs. Event-driven short code belongs to Lambda, interactive web serving needs a load-balanced fleet, and Spark analytics belongs to EMR.",
+    "options": [
+      {
+        "text": "A small function that resizes each image within a second of it landing in an Amazon S3 bucket.",
+        "correct": false,
+        "rationale": "Short event-driven code is the job of Lambda."
+      },
+      {
+        "text": "A Spark SQL analysis that joins several large tables across a cluster in one interactive session.",
+        "correct": false,
+        "rationale": "Spark and Hadoop analytics belong to Amazon EMR."
+      },
+      {
+        "text": "A nightly risk calculation that fans out into hundreds of containers, each reading its own input file.",
+        "correct": true,
+        "rationale": "Independent per-input jobs on shared, temporary capacity are the standard Batch pattern."
+      },
+      {
+        "text": "An interactive website that answers customer requests in milliseconds through a load balancer.",
+        "correct": false,
+        "rationale": "A web tier needs always-on, load-balanced capacity and not a job queue."
+      },
+      {
+        "text": "Thousands of independent genome-alignment container jobs that run for hours and queue up until capacity is available.",
+        "correct": true,
+        "rationale": "Batch runs queued containerized jobs of any duration on capacity that it provisions."
+      }
+    ]
+  },
+  {
+    "id": "3.2-011",
+    "taskId": "3.2",
+    "kind": "order",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "batch"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+    ],
+    "stem": "Put the steps in order for running a containerized job on AWS Batch for the first time.",
+    "explanation": "A job definition and a compute environment are needed before anything can run, and a job queue must point at a compute environment. Only then can a job be submitted, and Batch provisions capacity for it and removes the capacity when no jobs remain.",
+    "steps": [
+      "Create a compute environment that defines the capacity Batch may use",
+      "Create a job queue and associate it with the compute environment",
+      "Register a job definition that names the container image and its CPU and memory",
+      "Submit the job to the queue and let Batch place it on the provisioned capacity"
+    ]
+  },
+  {
+    "id": "3.2-012",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.3",
+      "3.2.5"
+    ],
+    "services": [
+      "sqs",
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
+    ],
+    "stem": "A Lambda function reads invoice messages from an Amazon SQS standard queue and takes up to 4 minutes per message. The queue still has its default 30-second visibility timeout, and the same invoices are being processed more than once. Jonas Feld wants each message processed once in normal operation without changing the function. What should the team change?",
+    "explanation": "Messages become visible again when the visibility timeout expires before the message is deleted, so a long-running consumer receives duplicates. The queue's visibility timeout must be longer than the function's timeout. Long polling, a dead-letter queue and a larger batch do not change when a message reappears.",
+    "options": [
+      {
+        "text": "Set the queue's visibility timeout to be longer than the function timeout, so messages stay hidden until processing finishes",
+        "correct": true,
+        "rationale": "A hidden message cannot be picked up by a second consumer while the first is still working, which stops the duplicates."
+      },
+      {
+        "text": "Turn on long polling with a 20-second wait time so that the queue returns fewer empty responses to the function",
+        "correct": false,
+        "rationale": "Long polling reduces empty receives and cost, and it has no effect on when an in-flight message becomes visible again."
+      },
+      {
+        "text": "Attach a dead-letter queue with a maximum receive count of five to collect the messages that were delivered repeatedly",
+        "correct": false,
+        "rationale": "A dead-letter queue isolates messages that keep failing, but it does not stop a slow function from receiving the message twice."
+      },
+      {
+        "text": "Increase the batch size of the event source mapping so that the function receives more invoices in each invocation",
+        "correct": false,
+        "rationale": "A bigger batch makes each invocation longer, and the messages would reappear sooner than before."
+      }
+    ]
+  },
+  {
+    "id": "3.2-013",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.3"
+    ],
+    "services": [
+      "sqs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+    ],
+    "stem": "An order service creates JSON order messages that average about 700 KB, because they embed line items and delivery notes. A developer recalls that SQS limits messages to 256 KB and proposes storing every order in S3 and sending only a pointer. Jonas Feld wants the simplest design that works today. What should the team do?",
+    "explanation": "The maximum SQS message size is now 1 MiB, so 700 KB orders fit directly in a message and no pointer layer is needed. Only payloads above the limit need the S3 pointer approach, and a stream or a different queue type is not required for this size.",
+    "options": [
+      {
+        "text": "Store each order in Amazon S3 and send the object key through the queue with the SQS Extended Client Library",
+        "correct": false,
+        "rationale": "This was needed under the old 256 KB limit, and today it adds a second store to manage for messages that already fit."
+      },
+      {
+        "text": "Send the orders as ordinary SQS messages, because the current limit of 1 MiB covers them",
+        "correct": true,
+        "rationale": "The message size limit was raised to 1 MiB, so the orders fit and the extra S3 layer would only add code and cost."
+      },
+      {
+        "text": "Replace the queue with an Amazon Kinesis data stream and send each order as one record",
+        "correct": false,
+        "rationale": "A stream is a different service for ordered, replayable data, and swapping it in does not follow from a size question."
+      },
+      {
+        "text": "Compress each order with gzip and base64 encode it so that it falls below 256 KB before sending it",
+        "correct": false,
+        "rationale": "This adds compression logic to every producer and consumer to solve a limit that no longer applies at this size."
+      }
+    ]
+  },
+  {
+    "id": "3.2-014",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.3"
+    ],
+    "services": [
+      "sqs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ],
+    "stem": "A fleet of workers reads payment-confirmation messages from an Amazon SQS standard queue. Occasionally a message is delivered twice, and a few malformed messages fail every time they are processed and keep returning to the queue. Which two measures make the design correct and healthy? (Select TWO.)",
+    "select": 2,
+    "explanation": "Standard queues deliver at least once, so consumers must tolerate duplicates by processing idempotently, for example with a conditional write keyed by an order ID. A dead-letter queue with a maximum receive count removes messages that always fail. Shorter retention, FIFO for every case and bigger instances do not address these two problems.",
+    "options": [
+      {
+        "text": "Disable the visibility timeout so that messages are deleted as soon as the first worker receives them.",
+        "correct": false,
+        "rationale": "Messages would be lost if a worker failed after receiving them, and the visibility timeout cannot be disabled in this way."
+      },
+      {
+        "text": "Make the worker idempotent, for example by recording each order ID with a conditional write before applying the confirmation.",
+        "correct": true,
+        "rationale": "Idempotent processing means a repeated message changes nothing, which is how at-least-once delivery is handled."
+      },
+      {
+        "text": "Reduce the message retention period to one minute so that duplicates expire before they are delivered a second time.",
+        "correct": false,
+        "rationale": "Retention does not control duplicates, and a short retention would delete valid messages that wait for a busy worker."
+      },
+      {
+        "text": "Configure a dead-letter queue with a maximum receive count so repeatedly failing messages are moved aside.",
+        "correct": true,
+        "rationale": "Poison messages stop cycling through the workers and can be inspected later."
+      },
+      {
+        "text": "Move the workers to a larger instance type so that every message is processed before it can reappear.",
+        "correct": false,
+        "rationale": "Bigger instances may be faster but cannot rule out duplicate delivery or failures from malformed content."
+      }
+    ]
+  },
+  {
+    "id": "3.2-015",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.7"
+    ],
+    "services": [
+      "sqs",
+      "ec2-auto-scaling",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+    ],
+    "stem": "Brightwater's checkout tier receives ten times its normal traffic for a few minutes after each marketing email. Each order needs a slow fraud check, and the current design calls the fraud service directly, which has to be sized for the peak around the clock. Bea Kowalski wants to size the fraud service for average load and avoid failures at the peak. Which design meets this?",
+    "explanation": "A queue between checkout and the fraud workers absorbs the spike, so the workers can be sized and scaled for the average rate while orders wait for a short time. Larger fixed capacity, a bigger instance and retries from the web tier all keep the tiers tightly coupled or pay for the peak all day.",
+    "options": [
+      {
+        "text": "Keep the direct call and buy reserved capacity for the fraud service sized for the ten-times peak so that it never saturates",
+        "correct": false,
+        "rationale": "This pays for peak capacity at all hours and keeps checkout dependent on the fraud service answering in time."
+      },
+      {
+        "text": "Move the fraud service to a single larger instance type with more memory and a faster network interface",
+        "correct": false,
+        "rationale": "Scaling up still leaves one fixed size and the tight coupling, and a single instance is also a point of failure."
+      },
+      {
+        "text": "Add client-side retries with exponential backoff in the checkout tier so that failed fraud calls are repeated",
+        "correct": false,
+        "rationale": "Retries add load during the spike and make checkout slower while the fraud service is already saturated."
+      },
+      {
+        "text": "Place an SQS queue between checkout and the fraud service and scale the fraud workers in an Auto Scaling group by queue backlog",
+        "correct": true,
+        "rationale": "Checkout returns immediately, the queue absorbs the burst, and workers scale to the backlog instead of the peak."
+      }
+    ]
+  },
+  {
+    "id": "3.2-016",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.7",
+      "3.2.5"
+    ],
+    "services": [
+      "sqs",
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+    ],
+    "stem": "A Lambda function consumes an SQS queue and writes to a legacy reporting database that can handle only a limited number of parallel writers. During bursts, the queue fills and Lambda scales out so far that the database is overwhelmed. Rafael Ortiz wants to keep the queue as a buffer, limit parallelism, and change as little as possible. What should the team do?",
+    "explanation": "The event source mapping for SQS has a maximum concurrency setting that caps how many function instances process the queue at once, so the queue holds the excess while the database is protected. Provisioned concurrency raises parallelism, SNS removes the buffer, and Auto Scaling does not govern a Lambda function.",
+    "options": [
+      {
+        "text": "Configure provisioned concurrency for the function so that execution environments are ready before each burst arrives",
+        "correct": false,
+        "rationale": "Provisioned concurrency improves cold starts and adds ready capacity, so it does not limit parallel database writers."
+      },
+      {
+        "text": "Replace the queue with an Amazon SNS topic that invokes the function directly for every published message",
+        "correct": false,
+        "rationale": "SNS pushes each message at once with no buffer, so the burst would hit the database even harder."
+      },
+      {
+        "text": "Set the maximum concurrency on the SQS event source mapping to a value that the database can sustain",
+        "correct": true,
+        "rationale": "Lambda then polls only as fast as the cap allows, and the queue absorbs the remainder of the burst."
+      },
+      {
+        "text": "Put the function in an EC2 Auto Scaling group with a maximum size equal to the number of database connections",
+        "correct": false,
+        "rationale": "A Lambda function is not placed in an EC2 Auto Scaling group, so this design does not apply."
+      }
+    ]
+  },
+  {
+    "id": "3.2-017",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.7"
+    ],
+    "services": [
+      "sqs",
+      "sns"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ],
+    "stem": "A Brightwater application's order service calls the warehouse service directly and waits for its answer. When the warehouse system is slow, order pages time out, and both services have to be scaled together. Which two changes let the two components scale and fail independently? (Select TWO.)",
+    "select": 2,
+    "explanation": "Introducing a queue (or topic that feeds queues) between the components lets the order service return at once and lets the warehouse consumers scale on their own backlog. Fault isolation follows because messages wait if the consumer is down. Faster hardware or longer timeouts keep the synchronous coupling in place.",
+    "options": [
+      {
+        "text": "Disable the health checks on the warehouse targets so that the order service keeps sending requests to them.",
+        "correct": false,
+        "rationale": "Sending requests to unhealthy targets increases failures and does nothing to decouple the services."
+      },
+      {
+        "text": "Have the order service put a message on an SQS queue and return to the user, while warehouse workers read the queue.",
+        "correct": true,
+        "rationale": "The producer no longer waits for the consumer, and the consumer reads at its own speed."
+      },
+      {
+        "text": "Move both services onto one larger instance so that the call between them stays on the same host.",
+        "correct": false,
+        "rationale": "The services would share one machine and one failure, and neither could scale independently."
+      },
+      {
+        "text": "Scale the warehouse workers in an Auto Scaling group according to the queue backlog, and not the order service's traffic.",
+        "correct": true,
+        "rationale": "Each side scales on its own signal, so a spike in orders grows the queue and not the order service's latency."
+      },
+      {
+        "text": "Raise the order service's HTTP timeout to five minutes so that slow warehouse calls can complete.",
+        "correct": false,
+        "rationale": "Users would wait longer and both services would still depend on each other being fast."
+      }
+    ]
+  },
+  {
+    "id": "3.2-018",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.4"
+    ],
+    "services": [
+      "auto-scaling",
+      "ec2-auto-scaling",
+      "dynamodb",
+      "ecs",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/plans/userguide/what-is-a-scaling-plan.html"
+    ],
+    "stem": "Jonas Feld wants one place to configure scaling for a Brightwater workload that includes an EC2 Auto Scaling group, an ECS service, a DynamoDB table with provisioned capacity and Aurora read replicas. The console should apply built-in scaling recommendations to all of them together. Which AWS capability fits?",
+    "explanation": "Setting up scaling for several resource types from one scaling plan, with recommendations, is the job of AWS Auto Scaling. Amazon EC2 Auto Scaling manages only a group of EC2 instances, Compute Optimizer recommends sizes without scaling anything, and Lambda concurrency applies to functions.",
+    "options": [
+      {
+        "text": "AWS Auto Scaling scaling plans, which configure scaling for several supported resource types together",
+        "correct": true,
+        "rationale": "Scaling plans cover EC2 groups, ECS services, DynamoDB provisioned capacity and Aurora replicas from one place."
+      },
+      {
+        "text": "Amazon EC2 Auto Scaling policies on the group, which also manage the ECS tasks and the DynamoDB capacity",
+        "correct": false,
+        "rationale": "EC2 Auto Scaling scales a group of EC2 instances and has no control over ECS task counts or DynamoDB capacity."
+      },
+      {
+        "text": "AWS Compute Optimizer recommendations applied to each resource, which then resize themselves automatically",
+        "correct": false,
+        "rationale": "Compute Optimizer suggests right-sized resources and does not add or remove capacity in response to load."
+      },
+      {
+        "text": "Lambda provisioned concurrency settings, which keep capacity ready for each of the resources in the workload",
+        "correct": false,
+        "rationale": "Provisioned concurrency applies to Lambda functions only and does not scale tables, services or replicas."
+      }
+    ]
+  },
+  {
+    "id": "3.2-019",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.8",
+      "3.2.4"
+    ],
+    "services": [
+      "ec2-auto-scaling",
+      "ec2",
+      "elb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+    ],
+    "stem": "The web tier of a Brightwater app runs in an Auto Scaling group behind an Application Load Balancer. Traffic varies, but average CPU stays near 30 percent even when pages become slow, because each request waits on a downstream call. Jonas Feld wants the group to add instances when each instance receives too many requests. Which scaling policy should the team use?",
+    "explanation": "When CPU does not track load, the policy should follow the number of requests each instance handles. A target tracking policy on the predefined ALB request count per target metric does that and adjusts automatically. A CPU target would not react, and the other choices ignore the actual request pressure.",
+    "options": [
+      {
+        "text": "A target tracking policy on average CPU utilization with a lower target value such as 20 percent",
+        "correct": false,
+        "rationale": "CPU stays near 30 percent while pages are slow, so a CPU target would either never trigger or over-provision the fleet."
+      },
+      {
+        "text": "A target tracking policy on the predefined metric ALB request count per target, with a target value the instances can sustain",
+        "correct": true,
+        "rationale": "The group adds or removes instances to keep requests per instance near the target, regardless of CPU."
+      },
+      {
+        "text": "A scheduled action that adds instances at the start of every hour in case the traffic increases",
+        "correct": false,
+        "rationale": "A fixed schedule does not follow the real request pressure and adds cost during quiet hours."
+      },
+      {
+        "text": "A step scaling policy on the average network-in metric with alarms at several byte-count thresholds",
+        "correct": false,
+        "rationale": "Network volume is a poor proxy for requests that mostly wait on a downstream call, and the steps require manual tuning."
+      }
+    ]
+  },
+  {
+    "id": "3.2-020",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.8"
+    ],
+    "services": [
+      "ec2-auto-scaling"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+    ],
+    "stem": "An Auto Scaling group has two target tracking policies: one on average CPU utilization and one on ALB request count per target. At 14:00, CPU is below its target and falls further, but request count per target is still above its target. What does the group do?",
+    "explanation": "With several target tracking policies, the group scales out if any policy calls for it and scales in only when all policies allow it. A policy that still needs capacity therefore prevents a scale-in, so availability wins over cost. The group does not average the policies or take the lowest value.",
+    "options": [
+      {
+        "text": "It scales in, because the lower CPU reading is the more efficient signal and cost takes priority",
+        "correct": false,
+        "rationale": "Cost does not override the policy that still wants capacity, and the group follows the rule that all policies must agree."
+      },
+      {
+        "text": "It averages the two policies and scales in by half of the difference between the two metric values",
+        "correct": false,
+        "rationale": "The group evaluates each policy independently and does not combine them into an average."
+      },
+      {
+        "text": "It does not scale in, because scaling in requires all target tracking policies to agree and one still needs capacity",
+        "correct": true,
+        "rationale": "Scale-in happens only when every policy permits it, which protects availability when one metric is still high."
+      },
+      {
+        "text": "It pauses all scaling activity until an administrator confirms which policy takes precedence",
+        "correct": false,
+        "rationale": "No manual precedence step exists, because the group applies a fixed rule for several policies."
+      }
+    ]
+  },
+  {
+    "id": "3.2-021",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.4"
+    ],
+    "services": [
+      "ec2-auto-scaling",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
+    ],
+    "stem": "A video-processing application on an Auto Scaling group needs about eight minutes after launch to install licensed software and warm its caches before an instance can take work. During sudden demand, users wait while new instances initialize. Jonas Feld wants new capacity to serve traffic within seconds, without keeping every instance running all the time. What should the team add?",
+    "explanation": "A warm pool keeps pre-initialized instances ready to join the group, which shortens the time from scale-out to serving when the first boot is long. It costs money, so it is justified only when initialization causes noticeable delay, as here. A lower CPU target or a larger minimum either costs more or does not shorten startup.",
+    "options": [
+      {
+        "text": "A warm pool of pre-initialized instances that the Auto Scaling group draws on during a scale-out",
+        "correct": true,
+        "rationale": "Instances are already set up, so they join the group in seconds instead of repeating the eight-minute initialization."
+      },
+      {
+        "text": "A lower CPU target value so that the group starts adding instances at a smaller load than before",
+        "correct": false,
+        "rationale": "This only starts launching earlier, and each new instance would still need eight minutes before it can serve traffic."
+      },
+      {
+        "text": "A much higher minimum group size so that peak capacity is always running, even during quiet hours",
+        "correct": false,
+        "rationale": "This removes the delay but pays for peak capacity around the clock, which the stem wants to avoid."
+      },
+      {
+        "text": "A larger instance type for each launch so that the software installs faster on the added CPU",
+        "correct": false,
+        "rationale": "Larger instances may shorten some steps, but the full initialization still happens on every new instance."
+      }
+    ]
+  },
+  {
+    "id": "3.2-022",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.4",
+      "3.2.8"
+    ],
+    "services": [
+      "ec2-auto-scaling",
+      "elb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+    ],
+    "stem": "Instances in an Auto Scaling group behind an Application Load Balancer sometimes hang: the operating system is healthy, so EC2 status checks pass, but the application stops answering and the load balancer marks the instance unhealthy. The group never replaces these instances. What should the team do?",
+    "explanation": "By default the group uses EC2 status checks, which do not see an application that has stopped answering. Turning on the Elastic Load Balancing health check for the group makes it replace instances the load balancer reports unhealthy. Scaling policies and larger sizes do not change how health is judged.",
+    "options": [
+      {
+        "text": "Add a target tracking policy on average CPU utilization so that the group launches more instances during hangs",
+        "correct": false,
+        "rationale": "A hung instance does not necessarily show high CPU, and more instances do not remove the broken ones."
+      },
+      {
+        "text": "Increase the group's desired capacity by one so that there is always a spare instance to take the traffic",
+        "correct": false,
+        "rationale": "This hides one failure but leaves the hung instances running, and the next failure has the same problem."
+      },
+      {
+        "text": "Move the instances to a larger instance type so that the application has more memory and CPU to stay responsive",
+        "correct": false,
+        "rationale": "This guesses at a cause, and without the health check the group would still keep a hung instance forever."
+      },
+      {
+        "text": "Turn on the Elastic Load Balancing health check type for the Auto Scaling group so that unhealthy targets are replaced",
+        "correct": true,
+        "rationale": "The group then acts on the load balancer's view of the application and terminates and replaces instances that fail it."
+      }
+    ]
+  },
+  {
+    "id": "3.2-023",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.8"
+    ],
+    "services": [
+      "ec2-auto-scaling",
+      "cloudwatch"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+    ],
+    "stem": "A Brightwater analytics service on an Auto Scaling group is memory-bound: heap usage climbs and requests slow down while CPU utilization stays low. Jonas Feld wants the group to scale on the real bottleneck with a target tracking policy. What should the team do?",
+    "explanation": "Memory use is not one of the predefined target tracking metrics, so the team publishes it as a custom CloudWatch metric, for example from the CloudWatch agent, and tracks that. Average CPU would not move, and network or request metrics do not describe heap pressure.",
+    "options": [
+      {
+        "text": "Use a target tracking policy on the predefined average CPU utilization metric with a low target value",
+        "correct": false,
+        "rationale": "CPU stays low while memory is the problem, so even a low target would react late or not at all."
+      },
+      {
+        "text": "Publish memory utilization as a custom CloudWatch metric and use it in a target tracking policy",
+        "correct": true,
+        "rationale": "The policy then follows the signal that limits the service, and the group adds capacity when memory use passes the target."
+      },
+      {
+        "text": "Use a target tracking policy on the predefined average network in metric for the whole group",
+        "correct": false,
+        "rationale": "Network traffic does not reflect heap usage and could trigger scaling for the wrong reason."
+      },
+      {
+        "text": "Use a scheduled action that doubles the desired capacity every day at the hour when heap usage is usually highest",
+        "correct": false,
+        "rationale": "A schedule ignores real load and over-provisions on days when memory stays low."
+      }
+    ]
+  },
+  {
+    "id": "3.2-024",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.8",
+      "3.2.7"
+    ],
+    "services": [
+      "sqs",
+      "ec2-auto-scaling"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+    ],
+    "stem": "Workers in an Auto Scaling group process messages from an SQS queue. Each message takes an instance about 0.1 seconds, and the business accepts that a message may wait up to 10 seconds. Jonas Feld wants a target tracking policy on a backlog-per-instance metric, which is the visible queue length divided by the number of running instances. What target value for the metric is appropriate?",
+    "explanation": "The documented approach is to divide the acceptable latency by the average processing time per message. Ten seconds of acceptable wait at 0.1 seconds per message gives a backlog of 100 messages per instance. Values from other calculations would either allow far longer waits or force far more instances than needed.",
+    "options": [
+      {
+        "text": "100 messages per instance, from the acceptable 10 seconds divided by 0.1 seconds per message",
+        "correct": true,
+        "rationale": "This is the acceptable backlog for each instance, so the group scales to keep waits within 10 seconds."
+      },
+      {
+        "text": "10 messages per instance, from treating the acceptable wait in seconds as the target backlog directly",
+        "correct": false,
+        "rationale": "This ignores the processing time per message and would add far more instances than the latency goal needs."
+      },
+      {
+        "text": "1,000 messages per instance, from multiplying the acceptable wait by 100 for a margin of safety",
+        "correct": false,
+        "rationale": "At 0.1 seconds per message each instance would need 100 seconds to clear this backlog, far beyond the 10-second limit."
+      },
+      {
+        "text": "1 message per instance, from tracking the visible message count without dividing by the running instances",
+        "correct": false,
+        "rationale": "A target of one per instance would keep nearly one instance per message and pay for capacity that the latency goal does not need."
+      }
+    ]
+  },
+  {
+    "id": "3.2-025",
+    "taskId": "3.2",
+    "kind": "order",
+    "objectives": [
+      "3.2.8",
+      "3.2.4"
+    ],
+    "services": [
+      "sqs",
+      "ec2-auto-scaling",
+      "cloudwatch"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+    ],
+    "stem": "Order the steps to scale a worker fleet on SQS backlog per instance.",
+    "explanation": "The metric must exist before a policy can track it. The visible queue length is divided by the number of running instances and published to CloudWatch, a target tracking policy is attached to the group with the target value, and the group then adds or removes instances to hold the metric at that target.",
+    "steps": [
+      "Calculate the acceptable backlog per instance from the allowed wait time and the processing time per message",
+      "Publish a custom metric that divides the queue's visible messages by the number of running instances",
+      "Attach a target tracking policy on that metric to the Auto Scaling group with the calculated target",
+      "Let the group add or remove workers so that the metric returns to the target value"
+    ]
+  },
+  {
+    "id": "3.2-026",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "ec2-instance-types"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+    ],
+    "stem": "A Brightwater report generator runs on a burstable T-family EC2 instance. It worked during testing, but now it runs CPU-intensive jobs for hours at a time, and the jobs slow down once the instance exhausts its burst credits. Jonas Feld wants steady performance with the fewest changes to the application. What should the team do?",
+    "explanation": "Burstable instances give a baseline of CPU and can burst above it, which suits lightly used servers and not sustained high CPU. Moving to a fixed-performance family such as compute optimized C or general purpose M gives full CPU for as long as needed. Storage and network changes do not remove the CPU throttling.",
+    "options": [
+      {
+        "text": "Attach a Provisioned IOPS io2 volume to the instance so that reads and writes finish faster",
+        "correct": false,
+        "rationale": "Disk speed does not affect the CPU credit balance, so the jobs would still slow down."
+      },
+      {
+        "text": "Add a second T-family instance and alternate the jobs between the two instances every hour",
+        "correct": false,
+        "rationale": "Each instance still exhausts its credits when it runs sustained CPU load, and the team would add scheduling work."
+      },
+      {
+        "text": "Move to a fixed-performance instance family such as a compute optimized C type that sustains full CPU",
+        "correct": true,
+        "rationale": "Fixed-performance instances can run at full CPU continuously, so the jobs are no longer throttled."
+      },
+      {
+        "text": "Move the instance to a cluster placement group so that network latency to other instances is lower",
+        "correct": false,
+        "rationale": "Placement groups affect network placement and do nothing for CPU credits."
+      }
+    ]
+  },
+  {
+    "id": "3.2-027",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "graviton"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html"
+    ],
+    "stem": "A Brightwater microservice written in Java runs on a fleet of x86 M-family instances. Bea Kowalski wants better price performance without changing the application's code, and the team confirms that the JVM and every library the service uses support Arm. Which change meets this?",
+    "explanation": "Graviton processors are AWS's Arm-based CPUs and are positioned for better price performance, and a Java application on a supported Arm runtime usually runs unchanged. Instance names with a g, such as m7g, mark them. Larger x86 types, instance store and Spot change size or purchase terms, not the processor architecture.",
+    "options": [
+      {
+        "text": "Move the fleet to larger x86 M-family instances so that each instance handles more requests",
+        "correct": false,
+        "rationale": "Larger instances raise capacity per node, but the price per unit of work stays on the same architecture and there is no gain from Arm."
+      },
+      {
+        "text": "Move the fleet to storage optimized instances with local NVMe disks to speed up the service",
+        "correct": false,
+        "rationale": "This family is built for high local I/O and adds cost for features that the CPU-bound service does not use."
+      },
+      {
+        "text": "Move the fleet to memory optimized R types so that the JVM heap can be larger on each instance",
+        "correct": false,
+        "rationale": "More memory per core helps only if the service is memory-bound, and it does not target price performance."
+      },
+      {
+        "text": "Move the fleet to Graviton-based instances of the same family, such as the g variants of the M types",
+        "correct": true,
+        "rationale": "Arm-based Graviton instances improve price performance, and the verified Java runtime and libraries run on them as they are."
+      }
+    ]
+  },
+  {
+    "id": "3.2-028",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.9",
+      "3.2.6"
+    ],
+    "services": [
+      "ec2",
+      "graviton",
+      "ecs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html"
+    ],
+    "stem": "A team moved an Amazon ECS service from x86 instances to Graviton instances to save cost, and now its tasks fail at start with an exec format error. The container image was built on an x86 laptop. What should the team do?",
+    "explanation": "Graviton instances use the Arm architecture, so an image built only for x86 will not run. The team builds and pushes an arm64 image, or a multi-architecture image, to the registry. Changing the instance family back, memory or the task role does not address the architecture mismatch.",
+    "options": [
+      {
+        "text": "Increase the task memory so that the x86 binaries have enough room to be emulated at startup",
+        "correct": false,
+        "rationale": "Memory does not change the processor architecture, and the tasks do not emulate x86 automatically."
+      },
+      {
+        "text": "Build an arm64 or multi-architecture image and push it to the registry that the tasks pull from",
+        "correct": true,
+        "rationale": "The image then contains binaries for the instance's Arm processor, so the tasks start."
+      },
+      {
+        "text": "Add a policy to the task role that allows the tasks to run on Arm-based instances",
+        "correct": false,
+        "rationale": "IAM permissions do not decide binary compatibility, so the format error would remain."
+      },
+      {
+        "text": "Enable a larger ephemeral storage volume for each task so that the image layers can be extracted fully",
+        "correct": false,
+        "rationale": "The error comes from the binary format and not from lack of disk space for the image."
+      }
+    ]
+  },
+  {
+    "id": "3.2-029",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "placement-groups"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+    ],
+    "stem": "A research team runs a tightly coupled simulation on 64 EC2 instances that exchange data constantly between nodes. The job needs the lowest possible network latency and the highest per-flow throughput between the instances, and it can be restarted from a checkpoint if a failure occurs. Which placement strategy should the team use?",
+    "explanation": "Tightly coupled node-to-node work that needs low latency and high throughput is the purpose of a cluster placement group, which packs instances close together in one Availability Zone. Spread and partition groups prioritize failure isolation, and no placement group leaves instances wherever EC2 chooses.",
+    "options": [
+      {
+        "text": "A spread placement group across three Availability Zones",
+        "correct": false,
+        "rationale": "Spread puts each instance on distinct hardware for failure isolation and offers no network proximity benefit."
+      },
+      {
+        "text": "A partition placement group with seven partitions in one Availability Zone",
+        "correct": false,
+        "rationale": "Partitions isolate groups of instances for big replicated stores and do not pack nodes for the lowest latency."
+      },
+      {
+        "text": "No placement group, with the instances launched across all Availability Zones in the Region",
+        "correct": false,
+        "rationale": "EC2 would spread the instances across hardware and zones, which adds latency between nodes."
+      },
+      {
+        "text": "A cluster placement group in one Availability Zone",
+        "correct": true,
+        "rationale": "Packing the instances close together gives the lowest latency and highest network throughput between nodes."
+      }
+    ]
+  },
+  {
+    "id": "3.2-030",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "placement-groups"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+    ],
+    "stem": "Rafael Ortiz is deploying a large Cassandra cluster of 90 EC2 instances across three Availability Zones. The database replicates data across racks, and a hardware failure must affect only a limited portion of the replicas. The software is aware of the underlying hardware topology. Which placement group strategy fits best?",
+    "explanation": "Large distributed and replicated systems such as Cassandra, Hadoop and Kafka match partition placement groups, where each partition has its own set of racks and partitions do not share hardware. Spread groups allow only a small number of instances per zone, and cluster groups pack instances into one zone.",
+    "options": [
+      {
+        "text": "A partition placement group, with replicas of the data placed in different partitions",
+        "correct": true,
+        "rationale": "Partitions do not share hardware, so a failure affects one partition while replicas in other partitions stay available."
+      },
+      {
+        "text": "A spread placement group containing all 90 instances across the three Availability Zones",
+        "correct": false,
+        "rationale": "Spread groups allow up to seven running instances per Availability Zone, so 90 instances would exceed the limit."
+      },
+      {
+        "text": "A cluster placement group in one Availability Zone with enhanced networking on every instance",
+        "correct": false,
+        "rationale": "A cluster group places all instances close together, so a hardware failure could affect many replicas at once."
+      },
+      {
+        "text": "A single large dedicated host that runs all 90 instances to keep the data on identical hardware",
+        "correct": false,
+        "rationale": "Placing everything on identical hardware concentrates the failure risk that the replication was designed to reduce."
+      }
+    ]
+  },
+  {
+    "id": "3.2-031",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "placement-groups"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+    ],
+    "stem": "Brightwater runs five EC2 instances that each host a critical control component: one primary service and four standbys. A single rack failure must never take out more than one of them. Aiko Tanaka wants the strongest hardware isolation for this small group. Which placement strategy should Jonas Feld use?",
+    "explanation": "A small number of critical instances that must not share failures is the use case for a spread placement group, which places each instance on distinct underlying hardware with its own power and network. Cluster does the opposite, and partitions are meant for large replicated systems.",
+    "options": [
+      {
+        "text": "A cluster placement group, which places the instances on the same rack for the lowest latency",
+        "correct": false,
+        "rationale": "Placing them close together concentrates the instances on shared hardware, so one failure could take out all five."
+      },
+      {
+        "text": "A spread placement group, which puts every instance on separate hardware",
+        "correct": true,
+        "rationale": "Each instance sits on its own rack with separate power and network, so one rack failure affects at most one instance."
+      },
+      {
+        "text": "A partition placement group with a single partition holding all five instances",
+        "correct": false,
+        "rationale": "A single partition means the instances share racks, which provides no isolation between them."
+      },
+      {
+        "text": "An Auto Scaling group with no placement group, relying on EC2 to spread the instances by default",
+        "correct": false,
+        "rationale": "EC2 tries to spread instances, but it gives no guarantee about separate hardware for these five critical components."
+      }
+    ]
+  },
+  {
+    "id": "3.2-032",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.10",
+      "3.2.5"
+    ],
+    "services": [
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ],
+    "stem": "A Lambda function that resizes product photos is configured with 512 MB of memory. Profiling shows it is CPU-bound and takes about three seconds per image. The team looks for a CPU setting in the console and finds none. How can Jonas Feld give the function more CPU?",
+    "explanation": "Lambda allocates CPU in proportion to the memory setting, and there is no separate CPU control. Raising memory, for example to about 1,769 MB where the function has the equivalent of one vCPU, gives more CPU power. Concurrency settings and timeouts do not change the speed of a single invocation.",
+    "options": [
+      {
+        "text": "Set reserved concurrency on the function so that each invocation receives a larger share of CPU",
+        "correct": false,
+        "rationale": "Reserved concurrency guarantees and caps the number of parallel executions and does not give each execution more CPU."
+      },
+      {
+        "text": "Raise the function timeout to the maximum so that the function is given more time and processing power",
+        "correct": false,
+        "rationale": "A longer timeout only lets a slow run continue, and it adds no CPU."
+      },
+      {
+        "text": "Increase the function's memory setting, because CPU power is allocated in proportion to memory",
+        "correct": true,
+        "rationale": "More memory gives proportionally more CPU, so the CPU-bound function finishes each image faster."
+      },
+      {
+        "text": "Enable provisioned concurrency so that the function runs on a dedicated processor instead of shared capacity",
+        "correct": false,
+        "rationale": "Provisioned concurrency pre-initializes environments to avoid cold starts and does not change CPU power for a running invocation."
+      }
+    ]
+  },
+  {
+    "id": "3.2-033",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.10"
+    ],
+    "services": [
+      "lambda",
+      "compute-optimizer"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ],
+    "stem": "A Brightwater team sets every Lambda function to the smallest memory size because Bea Kowalski wants the lowest price per millisecond. One compute-heavy function runs for 12 seconds at that size. A colleague claims that a larger memory size may cost the same or less overall. What is the BEST way to settle the question?",
+    "explanation": "Memory also sets CPU, so a larger size can shorten the run enough to offset the higher price per millisecond, and the right size is found by measuring. Testing several sizes, or using AWS Compute Optimizer recommendations from past runs, shows the duration and cost at each. Assuming the smallest is cheapest ignores that trade-off.",
+    "options": [
+      {
+        "text": "Run the function at several memory sizes, compare duration and cost, and use Compute Optimizer recommendations as a guide",
+        "correct": true,
+        "rationale": "Measurement shows where the shorter runtime offsets the higher per-millisecond price, and the optimizer uses past invocations."
+      },
+      {
+        "text": "Keep the smallest size because price per millisecond is lowest there, and total cost therefore must be lowest",
+        "correct": false,
+        "rationale": "A function that runs much longer at low memory can cost more in total, so the unit price alone does not decide."
+      },
+      {
+        "text": "Choose the largest available memory size because more CPU always makes any Lambda function cheaper",
+        "correct": false,
+        "rationale": "Beyond the point where the function stops using the CPU, extra memory only raises cost without shortening the run."
+      },
+      {
+        "text": "Set the timeout to the shortest value so that the function cannot run long enough to become expensive",
+        "correct": false,
+        "rationale": "This causes timeouts and failed invocations rather than finding the cheapest working configuration."
+      }
+    ]
+  },
+  {
+    "id": "3.2-034",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.5",
+      "3.2.10"
+    ],
+    "services": [
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    ],
+    "stem": "An API that is implemented as a Lambda function receives up to 3,000 requests per second at peak, and each request takes about 500 ms. The account still has the default Regional concurrency quota of 1,000 and runs other functions too. During peaks, callers see throttling errors. Which action resolves this?",
+    "explanation": "Concurrency is requests per second multiplied by average duration in seconds, here 3,000 times 0.5, or about 1,500 concurrent executions, which is above the default quota of 1,000 shared by all functions in the Region. The team must request a higher Regional quota. Reserving or splitting functions cannot exceed the shared account limit.",
+    "options": [
+      {
+        "text": "Set the function's reserved concurrency to 1,500 so that the function can use more than the account quota",
+        "correct": false,
+        "rationale": "Reserved concurrency is carved out of the account quota and cannot exceed it, so it cannot lift the limit."
+      },
+      {
+        "text": "Deploy the same code as three separate functions, because each function has its own 1,000 concurrency limit",
+        "correct": false,
+        "rationale": "The quota is shared by all functions in the Region, so three copies would still draw on the same 1,000."
+      },
+      {
+        "text": "Raise the function timeout to 15 minutes so that throttled requests have more time to find an execution environment",
+        "correct": false,
+        "rationale": "A longer timeout does not create environments, and requests over the quota are throttled immediately rather than waiting."
+      },
+      {
+        "text": "Request an increase of the Regional concurrent executions quota to cover the needed concurrency of about 1,500 plus other functions",
+        "correct": true,
+        "rationale": "The quota is the cap that throttles the function, so raising it removes the throttling at the calculated concurrency."
+      }
+    ]
+  },
+  {
+    "id": "3.2-035",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.10",
+      "3.2.6"
+    ],
+    "services": [
+      "fargate",
+      "ecs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html"
+    ],
+    "stem": "A containerized service on Amazon ECS with AWS Fargate needs at least 1 vCPU and about 6 GB of memory per task. Jonas Feld wants the smallest valid task size that satisfies both requirements, because Fargate only accepts certain CPU and memory combinations. Which task-level size should the team specify?",
+    "explanation": "Fargate task sizes are fixed combinations. A 1 vCPU task accepts 2 GB to 8 GB of memory, so 1 vCPU with 6 GB is valid and is the smallest size that meets both needs. A 0.5 vCPU task is limited to 4 GB, and a 4 vCPU task starts at 8 GB, so those combinations do not exist or are larger than needed.",
+    "options": [
+      {
+        "text": "0.5 vCPU and 6 GB of memory",
+        "correct": false,
+        "rationale": "A 0.5 vCPU task supports only 1 GB to 4 GB, so this combination is invalid and the vCPU requirement is also not met."
+      },
+      {
+        "text": "1 vCPU and 6 GB of memory",
+        "correct": true,
+        "rationale": "1 vCPU supports 2 GB to 8 GB in 1 GB steps, so this valid combination meets both needs at the smallest size."
+      },
+      {
+        "text": "0.25 vCPU and 6 GB of memory",
+        "correct": false,
+        "rationale": "A 0.25 vCPU task supports only up to 2 GB of memory, and it provides less CPU than the 1 vCPU required."
+      },
+      {
+        "text": "4 vCPU and 6 GB of memory",
+        "correct": false,
+        "rationale": "A 4 vCPU task starts at 8 GB of memory, so this combination is not valid, and it is also larger than required."
+      }
+    ]
+  },
+  {
+    "id": "3.2-036",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.6",
+      "3.2.1"
+    ],
+    "services": [
+      "fargate",
+      "ecs",
+      "sqs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+    ],
+    "stem": "A Brightwater team runs stateless ECS tasks on Fargate that pull thumbnail jobs from an SQS queue. A task interrupted halfway simply leaves its message to reappear on the queue after the visibility timeout. Bea Kowalski wants to cut compute cost for this tier without managing any servers. Which option fits?",
+    "explanation": "Interruption-tolerant, queue-driven tasks suit Fargate Spot, which runs tasks on spare capacity at a discount and gives a two-minute warning before reclaiming it. Moving to EC2 would add servers to manage, and always running on-demand tasks keeps the higher cost. Spot for an interruption-sensitive database would be a poor fit, but this tier tolerates it.",
+    "options": [
+      {
+        "text": "Move the tier to a self-managed fleet of EC2 instances in an Auto Scaling group registered to the cluster",
+        "correct": false,
+        "rationale": "This introduces instances to patch and scale, which the team wants to avoid."
+      },
+      {
+        "text": "Keep the tier on standard Fargate and increase the task size so that each job finishes faster",
+        "correct": false,
+        "rationale": "Larger tasks may finish sooner but raise the per-second rate, and nothing changes the unit price of the capacity."
+      },
+      {
+        "text": "Run the tier on Fargate Spot capacity, since interrupted tasks simply return their messages to the queue",
+        "correct": true,
+        "rationale": "Spot capacity is cheaper, the tasks tolerate interruption, and Fargate still removes all server management."
+      },
+      {
+        "text": "Replace the tier with an always-on EC2 Dedicated Host running the containers on the ECS agent",
+        "correct": false,
+        "rationale": "A Dedicated Host is a premium, server-managed option and is the opposite of a cost-saving, server-free design."
+      }
+    ]
+  },
+  {
+    "id": "3.2-037",
+    "taskId": "3.2",
+    "kind": "single",
+    "objectives": [
+      "3.2.6"
+    ],
+    "services": [
+      "eks"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+    ],
+    "stem": "Brightwater's newest team runs Kubernetes with its existing manifests and Helm charts, and wants to stay on Kubernetes. Jonas Feld wants AWS to manage not only the control plane but also the provisioning, scaling and patching of the worker nodes, so the team has no node groups to operate. Which option meets this?",
+    "explanation": "Staying on Kubernetes points to Amazon EKS, and EKS Auto Mode extends AWS's management to the nodes as well as the control plane. Standard EKS with self-managed nodes leaves the nodes to the team, ECS is not Kubernetes, and EKS Distro is software that you operate yourself.",
+    "options": [
+      {
+        "text": "Amazon EKS with self-managed EC2 node groups that the team scales and patches with its own tooling",
+        "correct": false,
+        "rationale": "In standard mode AWS manages only the control plane, so the team would still operate the nodes."
+      },
+      {
+        "text": "Amazon EKS with Auto Mode, where AWS provisions, scales and patches the worker nodes",
+        "correct": true,
+        "rationale": "Auto Mode keeps the Kubernetes API and manifests and removes node-group operations from the team."
+      },
+      {
+        "text": "Amazon ECS on AWS Fargate after rewriting every Kubernetes manifest into ECS task definitions",
+        "correct": false,
+        "rationale": "This removes node management but drops Kubernetes, which forces a rewrite that the team does not want."
+      },
+      {
+        "text": "Amazon EKS Distro installed on EC2 instances that the team patches and operates with its own scripts",
+        "correct": false,
+        "rationale": "EKS Distro is the open-source Kubernetes build to run yourself, so every layer would be managed by the team."
+      }
+    ]
+  },
+  {
+    "id": "3.2-038",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.8"
+    ],
+    "services": [
+      "ec2-auto-scaling"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+    ],
+    "stem": "Jonas Feld is choosing predefined metrics for target tracking scaling policies on an EC2 Auto Scaling group. Which two are predefined metrics that the group offers? (Select TWO.)",
+    "select": 2,
+    "explanation": "The predefined target tracking metrics for an Auto Scaling group are average CPU utilization, average network in, average network out, and ALB request count per target. Memory use, disk space and a raw SQS queue length are not predefined, and need a custom CloudWatch metric.",
+    "options": [
+      {
+        "text": "The number of visible messages in an SQS queue",
+        "correct": false,
+        "rationale": "The queue length is a custom-metric case, and the better signal is backlog per instance."
+      },
+      {
+        "text": "ALB request count per target",
+        "correct": true,
+        "rationale": "This predefined metric tracks the number of requests each target receives from an Application Load Balancer."
+      },
+      {
+        "text": "Average CPU utilization of the group",
+        "correct": true,
+        "rationale": "CPU utilization is the most common predefined metric for target tracking."
+      },
+      {
+        "text": "Average free disk space on the root volume",
+        "correct": false,
+        "rationale": "Disk space is also not a predefined metric and needs a custom metric."
+      },
+      {
+        "text": "Average memory utilization of the instances",
+        "correct": false,
+        "rationale": "Memory use is not published by default and needs a custom metric from an agent."
+      }
+    ]
+  },
+  {
+    "id": "3.2-039",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "placement-groups",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+    ],
+    "stem": "A team is reviewing the rules for EC2 placement groups. Which statements are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "A cluster placement group lives in a single Availability Zone, while spread and partition groups can span zones in a Region. A spread group allows up to seven running instances per zone, and partition groups allow up to seven partitions per zone. Placement groups cannot be merged, and creating one has no charge.",
+    "options": [
+      {
+        "text": "A cluster placement group can span several Regions so that instances in each Region share the same rack.",
+        "correct": false,
+        "rationale": "Placement groups exist inside one Region, and a cluster group sits in one zone."
+      },
+      {
+        "text": "A spread placement group can have up to seven running instances per Availability Zone and can span multiple zones in a Region.",
+        "correct": true,
+        "rationale": "That is the documented limit for spread groups, and spread groups can span zones."
+      },
+      {
+        "text": "Two existing placement groups can be merged into one larger group to raise the number of instances that it allows.",
+        "correct": false,
+        "rationale": "Placement groups cannot be merged."
+      },
+      {
+        "text": "A cluster placement group packs its instances into a single Availability Zone, which is a single point of failure for the group.",
+        "correct": true,
+        "rationale": "Cluster groups trade zone-level resilience for the lowest network latency."
+      },
+      {
+        "text": "Creating a placement group is billed per hour, in addition to the charges for its instances.",
+        "correct": false,
+        "rationale": "There is no charge for creating a placement group."
+      }
+    ]
+  },
+  {
+    "id": "3.2-040",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.5"
+    ],
+    "services": [
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+    ],
+    "stem": "A Brightwater mobile API runs on a Lambda function written in Java. After quiet periods, the first requests take several seconds because of cold starts, and Jonas Feld wants consistently low latency. Which two options reduce or remove the cold-start delay? (Select TWO.)",
+    "select": 2,
+    "explanation": "Provisioned concurrency keeps execution environments pre-initialized so requests do not wait for a cold start, and SnapStart resumes new environments from a snapshot of an initialized function for supported runtimes, cutting startup time without always-on capacity. Reserved concurrency and a longer timeout do not pre-initialize anything.",
+    "options": [
+      {
+        "text": "Raise the function timeout so that slow first requests are allowed to finish.",
+        "correct": false,
+        "rationale": "A longer timeout only prevents the slow request from failing, and it stays slow."
+      },
+      {
+        "text": "Configure provisioned concurrency for the function so that initialized environments are ready.",
+        "correct": true,
+        "rationale": "Requests that land on provisioned environments skip the cold start."
+      },
+      {
+        "text": "Move the function's code into a layer so that the code is loaded from a shared location.",
+        "correct": false,
+        "rationale": "Layers organize shared code and do not remove the initialization work at start."
+      },
+      {
+        "text": "Set reserved concurrency on the function so that environments are kept warm at all times.",
+        "correct": false,
+        "rationale": "Reserved concurrency guarantees and caps capacity but does not pre-initialize environments."
+      },
+      {
+        "text": "Enable Lambda SnapStart on the published function version, where the runtime supports it.",
+        "correct": true,
+        "rationale": "SnapStart resumes from a snapshot of an initialized function, which shortens startup."
+      }
+    ]
+  },
+  {
+    "id": "3.2-041",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "ec2-instance-types"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+    ],
+    "stem": "A Brightwater team wants to use burstable T-family EC2 instances for some of its servers. Which two workloads are a good fit? (Select TWO.)",
+    "select": 2,
+    "explanation": "Burstable instances provide a baseline of CPU and can burst above it, so they suit lightly used servers with occasional spikes, such as small web servers and development environments. Sustained high CPU or constant heavy compute exhausts the credits and is better on fixed-performance families.",
+    "options": [
+      {
+        "text": "A small internal wiki that is idle most of the day and sees short bursts when staff open pages.",
+        "correct": true,
+        "rationale": "Low average CPU with short bursts is the classic burstable pattern."
+      },
+      {
+        "text": "A video-encoding job that keeps all CPUs at 100 percent for several hours every night.",
+        "correct": false,
+        "rationale": "Sustained full CPU use exhausts the burst credits, so it needs a fixed-performance, compute optimized type."
+      },
+      {
+        "text": "A busy production database that uses most of its CPU all day long.",
+        "correct": false,
+        "rationale": "A steadily busy database would use its credits quickly and then be throttled to its baseline."
+      },
+      {
+        "text": "A high-performance computing cluster that runs a tightly coupled simulation for days.",
+        "correct": false,
+        "rationale": "This work needs sustained CPU and fast networking and is a poor fit for burstable instances."
+      },
+      {
+        "text": "Development and test environments that run light workloads and occasionally spike during test runs.",
+        "correct": true,
+        "rationale": "These environments rarely need sustained CPU and gain from the lower baseline cost."
+      }
+    ]
+  },
+  {
+    "id": "3.2-042",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.4",
+      "3.2.8"
+    ],
+    "services": [
+      "ec2-auto-scaling"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html",
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html"
+    ],
+    "stem": "An application on an Auto Scaling group takes about ten minutes to become ready after launch. Every weekday at 08:00 the load rises sharply, and users see slow pages because scaling reacts only after the metric rises. Which two options add capacity before the load arrives? (Select TWO.)",
+    "select": 2,
+    "explanation": "Scheduled scaling sets capacity at specific times, which fits a known clock-based peak, and predictive scaling forecasts recurring load from history and launches capacity ahead of it, which helps applications that take long to start. Reactive policies wait for a metric to cross a threshold, so they lag.",
+    "options": [
+      {
+        "text": "Enable predictive scaling on the group so that it forecasts the daily pattern and launches instances ahead of time.",
+        "correct": true,
+        "rationale": "Predictive scaling uses historical load to pre-provision for recurring patterns and long start times."
+      },
+      {
+        "text": "Lower the CPU target value in the existing target tracking policy to 10 percent.",
+        "correct": false,
+        "rationale": "This still reacts only after load appears, and it would keep more instances running all day."
+      },
+      {
+        "text": "Increase the health check grace period to 30 minutes so that new instances are checked later.",
+        "correct": false,
+        "rationale": "The grace period delays health checks on new instances and does not add capacity in advance."
+      },
+      {
+        "text": "Switch to a simple scaling policy with a long cooldown period after each scale-out.",
+        "correct": false,
+        "rationale": "A long cooldown slows the response and does nothing before the load arrives."
+      },
+      {
+        "text": "Create a scheduled action that raises the desired capacity shortly before 08:00 on weekdays.",
+        "correct": true,
+        "rationale": "The capacity is ready when the load starts, because the action runs on the clock."
+      }
+    ]
+  },
+  {
+    "id": "3.2-043",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.6"
+    ],
+    "services": [
+      "fargate",
+      "ecs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+    ],
+    "stem": "Which two statements about AWS Fargate are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "Fargate is the serverless compute that runs ECS and EKS containers. Each task gets its own isolation boundary, with its own kernel, CPU, memory and network interface, and you do not choose instance types or manage the hosts. Fargate is not an orchestrator on its own, so ECS or EKS still schedule the tasks.",
+    "options": [
+      {
+        "text": "Fargate tasks share the host kernel with the other tasks of the same cluster to use capacity efficiently.",
+        "correct": false,
+        "rationale": "Fargate tasks do not share a kernel, because each task has its own isolation boundary."
+      },
+      {
+        "text": "Each Fargate task runs in its own isolation boundary and does not share a kernel, CPU, memory or network interface with other tasks.",
+        "correct": true,
+        "rationale": "This isolation is how Fargate runs tasks without exposing hosts to the customer."
+      },
+      {
+        "text": "Fargate replaces ECS and EKS, so tasks can be scheduled without any orchestrator.",
+        "correct": false,
+        "rationale": "Fargate is the compute layer under ECS or EKS, which still orchestrate the tasks."
+      },
+      {
+        "text": "The team does not choose server types, decide when to scale a cluster of instances, or pack tasks onto machines.",
+        "correct": true,
+        "rationale": "Fargate removes the server-level decisions and the team sets CPU and memory per task."
+      },
+      {
+        "text": "The team selects an EC2 instance family for each Fargate task, such as a memory optimized type.",
+        "correct": false,
+        "rationale": "Fargate has no instance family choice and tasks are sized by CPU and memory."
+      }
+    ]
+  },
+  {
+    "id": "3.2-044",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.1"
+    ],
+    "services": [
+      "emr"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+      "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html"
+    ],
+    "stem": "Rafael Ortiz is planning Amazon EMR for clickstream analysis on very large datasets. Which two statements about EMR are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "EMR is a managed platform for frameworks such as Spark and Hadoop, with deployment options on EC2, on EKS and as EMR Serverless. In a cluster, task nodes do work without storing data, so they are the usual place for Spot Instances, while core nodes keep the data. EMR is not a message queue and not a job scheduler for independent containers.",
+    "options": [
+      {
+        "text": "EMR provides a message queue that decouples the stages of an analytics pipeline.",
+        "correct": false,
+        "rationale": "EMR runs processing frameworks, and decoupling queues are SQS and related services."
+      },
+      {
+        "text": "EMR is the right service for thousands of independent container jobs that each process a single file.",
+        "correct": false,
+        "rationale": "Independent queued container jobs fit AWS Batch, not a big-data framework cluster."
+      },
+      {
+        "text": "Core nodes should always run on Spot Instances because they store no data for the cluster.",
+        "correct": false,
+        "rationale": "Core nodes store data and run the coordinator, so interruptions put the data at risk."
+      },
+      {
+        "text": "Task nodes do not store data in HDFS, so they are the usual place to use Spot Instances to reduce cost.",
+        "correct": true,
+        "rationale": "Losing a task node does not lose stored data, unlike core nodes."
+      },
+      {
+        "text": "EMR Serverless lets the team run Spark and Hadoop jobs without configuring or operating clusters.",
+        "correct": true,
+        "rationale": "Capacity is managed automatically, which removes cluster operations."
+      }
+    ]
+  },
+  {
+    "id": "3.2-045",
+    "taskId": "3.2",
+    "kind": "multi",
+    "objectives": [
+      "3.2.10"
+    ],
+    "services": [
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    ],
+    "stem": "A team is tuning Lambda functions. Which two statements about the memory setting are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "Memory is the main performance lever: CPU power is allocated in proportion to the memory you configure, and a function has the equivalent of one vCPU at 1,769 MB. Memory can be set from 128 MB to 10,240 MB, and there is no separate CPU setting. Reserved concurrency and timeout are unrelated controls.",
+    "options": [
+      {
+        "text": "Memory can be raised only by purchasing provisioned concurrency for the function.",
+        "correct": false,
+        "rationale": "Memory is a configuration setting and needs no provisioned concurrency."
+      },
+      {
+        "text": "At 1,769 MB of memory a function has the equivalent of one vCPU.",
+        "correct": true,
+        "rationale": "This is the documented point at which a function gets a full vCPU."
+      },
+      {
+        "text": "Lower memory always makes a function cheaper because the price per millisecond is lower.",
+        "correct": false,
+        "rationale": "A lower setting can lengthen the run so much that the total cost is higher, so measurement is needed."
+      },
+      {
+        "text": "Memory is fixed at 128 MB for all functions and only the timeout can be tuned for performance.",
+        "correct": false,
+        "rationale": "Memory can be set from 128 MB to 10,240 MB, and it is the main performance lever."
+      },
+      {
+        "text": "CPU power is allocated in proportion to the memory that is configured, so there is no separate CPU setting.",
+        "correct": true,
+        "rationale": "Raising memory is how a function gets more CPU."
+      }
+    ]
+  },
+  {
+    "id": "3.2-046",
+    "taskId": "3.2",
+    "kind": "match",
+    "objectives": [
+      "3.2.9"
+    ],
+    "services": [
+      "ec2",
+      "ec2-instance-types"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+    ],
+    "stem": "Jonas Feld is picking EC2 instance families for four different Brightwater workloads. Match each workload to the family that fits it best.",
+    "explanation": "Each workload has a dominant resource. Holding a large dataset in RAM calls for memory optimized, CPU-bound encoding calls for compute optimized, GPU training needs accelerated computing, and very high local I/O for a NoSQL store calls for storage optimized.",
+    "pairs": [
+      {
+        "prompt": "An in-memory analytics engine that must hold a 1 TB working set in RAM",
+        "answer": "Memory optimized (R, X)"
+      },
+      {
+        "prompt": "A video-encoding farm whose throughput is limited by CPU",
+        "answer": "Compute optimized (C)"
+      },
+      {
+        "prompt": "Deep-learning model training that depends on GPUs",
+        "answer": "Accelerated computing (P, G)"
+      },
+      {
+        "prompt": "A NoSQL database that needs very high random IOPS from local NVMe disks",
+        "answer": "Storage optimized (I)"
+      }
+    ],
+    "distractors": [
+      "General purpose (M)"
+    ]
+  },
+  {
+    "id": "3.2-047",
+    "taskId": "3.2",
+    "kind": "match",
+    "objectives": [
+      "3.2.8",
+      "3.2.4"
+    ],
+    "services": [
+      "ec2-auto-scaling",
+      "sqs",
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html",
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html"
+    ],
+    "stem": "Bea Kowalski and Jonas Feld are writing the scaling standard for four Brightwater Auto Scaling groups. Match each situation to the scaling approach that suits it.",
+    "explanation": "Each approach follows a different signal. Requests per target tracks web load behind a load balancer, backlog per instance tracks queue workers, a scheduled action fits a clock-based event that the business announces, and predictive scaling forecasts recurring patterns from history.",
+    "pairs": [
+      {
+        "prompt": "A web tier behind an Application Load Balancer where each request costs about the same effort",
+        "answer": "Target tracking on ALB request count per target"
+      },
+      {
+        "prompt": "Workers that drain an SQS queue whose depth varies throughout the day",
+        "answer": "Target tracking on backlog per instance"
+      },
+      {
+        "prompt": "A sale that the business has announced for 09:00 next Friday",
+        "answer": "Scheduled scaling action"
+      },
+      {
+        "prompt": "A fleet with a repeating weekday pattern learned from weeks of history, with slow-starting instances",
+        "answer": "Predictive scaling"
+      }
+    ],
+    "distractors": [
+      "Target tracking on average network out"
+    ]
+  },
+  {
+    "id": "3.2-048",
+    "taskId": "3.2",
+    "kind": "case",
+    "services": [
+      "batch",
+      "sqs",
+      "ec2-auto-scaling",
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ],
+    "scenario": "Brightwater Outfitters is building a nightly recommendation platform. Order events arrive on an Amazon SQS queue and are processed by a worker fleet on EC2 in an Auto Scaling group. Every night, a few hundred containerized feature jobs run for up to three hours each, and the team can retry any job that is interrupted. Product photos that land in Amazon S3 are resized by a Lambda function. Jonas Feld, the platform lead, wants low cost and little operational overhead.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "3.2.1"
+        ],
+        "stem": "For the nightly feature jobs, which compute solution meets the requirements with the LEAST operational overhead?",
+        "explanation": "Hundreds of independent, retryable container jobs that run for hours and need capacity only at night are the profile of AWS Batch on Spot capacity. Lambda cannot run for three hours, and a permanent fleet or a Spark cluster pays for idle time or uses the wrong engine.",
+        "options": [
+          {
+            "text": "Submit the jobs to AWS Batch with a compute environment that uses Spot Instances",
+            "correct": true,
+            "rationale": "Batch queues the jobs, provisions Spot capacity for the night and removes it afterwards."
+          },
+          {
+            "text": "Invoke one Lambda function per job from an Amazon EventBridge schedule",
+            "correct": false,
+            "rationale": "A job can run for three hours, and Lambda stops a function at the 30-minute maximum timeout."
+          },
+          {
+            "text": "Keep a fixed fleet of On-Demand EC2 instances running all day and give each instance a cron job",
+            "correct": false,
+            "rationale": "The fleet is paid for around the clock although the jobs run only at night, and the team has to build the scheduling."
+          },
+          {
+            "text": "Run the jobs on a long-lived Amazon EMR cluster with Spark that the team starts once and leaves running",
+            "correct": false,
+            "rationale": "EMR is for Spark and Hadoop analytics, and a cluster that stays up all day costs money while it is idle."
+          }
+        ]
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.2.8"
+        ],
+        "stem": "The worker fleet's queue depth varies widely during the day. Jonas wants the group to scale so that no message waits much longer than the acceptable time, regardless of how many workers are running. Which scaling signal should the target tracking policy use?",
+        "explanation": "The signal that ties queue length to the number of workers is the backlog per instance, which divides the visible messages by the running instances and compares it with the acceptable backlog. Raw queue length ignores the fleet size, and CPU or network do not measure waiting work.",
+        "options": [
+          {
+            "text": "The raw count of visible messages in the queue, with a fixed target value",
+            "correct": false,
+            "rationale": "This ignores how many workers exist, so it can add more instances than needed while the queue drains."
+          },
+          {
+            "text": "Average CPU utilization of the group, with a target of 50 percent",
+            "correct": false,
+            "rationale": "Workers can be starved for messages or overloaded while CPU stays similar, so it does not measure waiting work."
+          },
+          {
+            "text": "Average network out of the group, with a target tied to the expected message size",
+            "correct": false,
+            "rationale": "Network volume does not show how many messages are waiting, so scaling would follow an unrelated signal."
+          },
+          {
+            "text": "A custom metric for backlog per instance, which is the visible message count divided by the number of running instances",
+            "correct": true,
+            "rationale": "The target is the acceptable latency divided by the processing time per message, so the fleet size follows the work."
+          }
+        ]
+      },
+      {
+        "kind": "multi",
+        "objectives": [
+          "3.2.10"
+        ],
+        "stem": "The photo-resize function runs with 512 MB of memory and each image takes about three seconds, while profiling shows that it is CPU-bound. Which two actions are appropriate to improve its performance and keep cost in check? (Select TWO.)",
+        "explanation": "Lambda gives CPU in proportion to memory, so raising memory speeds up a CPU-bound function, and testing several sizes or reading Compute Optimizer recommendations shows the point where the shorter run offsets the higher price per millisecond. Timeout, reserved concurrency and a separate CPU setting do not exist or do not help.",
+        "options": [
+          {
+            "text": "Increase the function timeout to its maximum so that the function receives more processing power.",
+            "correct": false,
+            "rationale": "The timeout only allows longer runs and adds no CPU."
+          },
+          {
+            "text": "Set reserved concurrency to zero so that no other function can use the processor capacity.",
+            "correct": false,
+            "rationale": "A reserved concurrency of zero stops the function from running at all."
+          },
+          {
+            "text": "Set a separate CPU limit for the function in the configuration settings.",
+            "correct": false,
+            "rationale": "Lambda has no separate CPU setting, because CPU follows the memory."
+          },
+          {
+            "text": "Use AWS Compute Optimizer recommendations based on past invocations to choose the memory size.",
+            "correct": true,
+            "rationale": "The optimizer analyses past runs and suggests a configuration, saving guesswork."
+          },
+          {
+            "text": "Raise the memory setting and compare duration and cost at several sizes.",
+            "correct": true,
+            "rationale": "More memory means more CPU, and measurement finds where the total cost is lowest."
+          }
+        ],
+        "select": 2
+      }
+    ]
+  }
+]

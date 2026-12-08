@@ -1,0 +1,1628 @@
+[
+  {
+    "id": "3.4-001",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.1"
+    ],
+    "services": [
+      "cloudfront",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html"
+    ],
+    "stem": "A Brightwater product-image site serves files through Amazon CloudFront with an S3 origin. Monitoring shows a very low cache hit ratio: every request from the mobile app carries a unique tracking query string such as ?sid=8f3c, and the origin serves each one separately. The images do not depend on the query string. Jonas Feld wants to raise the hit ratio without changing the app. What should the team do?",
+    "explanation": "CloudFront builds the cache key from the headers, cookies and query strings that the cache policy includes, so a unique query string makes every request a miss. A cache policy that leaves the tracking parameter out of the cache key lets all requests share one cached object. A larger origin or more edge locations do not change the key.",
+    "options": [
+      {
+        "text": "Create a larger S3 bucket with replication to a second Region so that more origin capacity serves the unique requests",
+        "correct": false,
+        "rationale": "Origin capacity does not change the cache key, and every unique query string would still miss the cache."
+      },
+      {
+        "text": "Add a second CloudFront distribution in front of the first one so that the requests are cached twice at the edge",
+        "correct": false,
+        "rationale": "A chained distribution adds latency and still receives unique keys, so neither layer would cache the requests."
+      },
+      {
+        "text": "Attach a cache policy that excludes the tracking query string from the cache key, so all requests map to one cached object",
+        "correct": true,
+        "rationale": "Requests for the same image then produce the same cache key and are served from the edge location after the first fetch."
+      },
+      {
+        "text": "Replace CloudFront with AWS Global Accelerator so that the mobile traffic enters the AWS network closer to the users",
+        "correct": false,
+        "rationale": "Global Accelerator does not cache content, so every request would still reach the origin."
+      }
+    ]
+  },
+  {
+    "id": "3.4-002",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.1",
+      "3.4.8"
+    ],
+    "services": [
+      "global-accelerator",
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-traffic-dial.html",
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-components.html"
+    ],
+    "stem": "Brightwater runs its TCP-based order gateway behind Application Load Balancers in two Regions, fronted by AWS Global Accelerator. Jonas Feld has built a new version of the stack in a third Region and wants to send about 10 percent of the traffic there for a trial, and shift it back instantly if errors appear, without waiting on DNS caches. What should the team do?",
+    "explanation": "Each Regional endpoint group in an accelerator has a traffic dial that controls the percentage of traffic sent to that Region. Setting the new group's dial to a low value routes only that share of new connections, and it can be changed immediately. DNS-based shifting depends on record TTLs and resolver caches.",
+    "options": [
+      {
+        "text": "Add a Route 53 weighted record for the new Region's load balancer with a small weight and a long TTL",
+        "correct": false,
+        "rationale": "Resolvers cache the answers for the TTL, so the shift would be slow in both directions and the accelerator's static addresses would not be used."
+      },
+      {
+        "text": "Change the accelerator's listener so that it accepts only a tenth of the connections from the users",
+        "correct": false,
+        "rationale": "A listener defines ports and protocols and not a share of traffic per Region."
+      },
+      {
+        "text": "Remove one of the two existing endpoint groups so that the remaining ones receive the traffic split in thirds",
+        "correct": false,
+        "rationale": "This removes capacity from a live Region and does not produce a controlled ten percent split."
+      },
+      {
+        "text": "Add the new Region as an endpoint group and set its traffic dial to a low percentage, adjusting it as the trial proceeds",
+        "correct": true,
+        "rationale": "The dial controls the share of traffic that the endpoint group receives, and changes apply to new connections at once."
+      }
+    ]
+  },
+  {
+    "id": "3.4-003",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.1",
+      "3.4.8"
+    ],
+    "services": [
+      "cloudfront",
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+    ],
+    "stem": "Brightwater's checkout API returns personalized JSON over HTTPS from an Application Load Balancer in one Region, so its responses cannot be cached. Shoppers on other continents see slow connection setup. Aiko Tanaka also wants requests from certain countries blocked and an AWS WAF web ACL applied at the edge, and Noor Haddad wants a custom domain with HTTPS. Which solution meets these requirements?",
+    "explanation": "The deciding clues are WAF at the edge, country blocking and a custom HTTPS domain, which point to CloudFront even for uncacheable content, because it terminates connections near the viewers and reuses connections to the origin. Global Accelerator offers a better path but has no country blocking or edge WAF, and the other options do nothing for distance.",
+    "options": [
+      {
+        "text": "Create an Amazon CloudFront distribution with the ALB as its origin, attach AWS WAF and a geo restriction, and add a custom domain name with an ACM certificate",
+        "correct": true,
+        "rationale": "Viewers connect to nearby edge locations, and CloudFront provides geo restriction, WAF and the custom HTTPS domain for dynamic content."
+      },
+      {
+        "text": "Create an AWS Global Accelerator in front of the ALB and attach AWS WAF to the accelerator's listener",
+        "correct": false,
+        "rationale": "Global Accelerator improves the network path with static IP addresses, but it has no WAF attachment or country blocking."
+      },
+      {
+        "text": "Create a Route 53 latency-based record set that points shoppers to the ALB in the Region that is closest to them",
+        "correct": false,
+        "rationale": "There is only one Region, and DNS routing does not reduce connection setup time or block countries."
+      },
+      {
+        "text": "Move the checkout API to a larger instance type behind the ALB to reduce the response time of each request",
+        "correct": false,
+        "rationale": "A larger instance cannot change the network distance between the shoppers and the Region."
+      }
+    ]
+  },
+  {
+    "id": "3.4-004",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.4",
+      "3.4.2"
+    ],
+    "services": [
+      "privatelink",
+      "nlb",
+      "vpc-peering"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html",
+      "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+    ],
+    "stem": "Two Brightwater business units built their VPCs separately, and both use 10.0.0.0/16. One team must now let the other team's applications call a single internal pricing API over private connections. Renumbering either VPC is not possible this quarter. Which solution meets these requirements?",
+    "explanation": "VPC peering and transit gateway routing both need distinct CIDR ranges, so they cannot join two 10.0.0.0/16 networks. AWS PrivateLink exposes one service to a consumer VPC through an interface endpoint with no routes between the networks, so overlapping ranges do not matter, and traffic is one-way from the consumer.",
+    "options": [
+      {
+        "text": "Create a VPC peering connection between the two VPCs and add routes for the 10.0.0.0/16 range in both route tables",
+        "correct": false,
+        "rationale": "Peering cannot be established between VPCs with matching or overlapping CIDR blocks."
+      },
+      {
+        "text": "Expose the API behind a Network Load Balancer as a PrivateLink endpoint service and create an interface endpoint in the consumer VPC",
+        "correct": true,
+        "rationale": "The consumer reaches only that service through a private interface, and overlapping CIDR blocks are irrelevant because no routing is needed."
+      },
+      {
+        "text": "Attach both VPCs to a transit gateway and add static routes for the pricing API's subnets",
+        "correct": false,
+        "rationale": "A transit gateway also needs non-overlapping ranges, so the routes for 10.0.0.0/16 would be ambiguous."
+      },
+      {
+        "text": "Place the API on a public Application Load Balancer and restrict access with the consumer VPC's NAT gateway address",
+        "correct": false,
+        "rationale": "This sends traffic over the internet instead of keeping it private, which the stem requires."
+      }
+    ]
+  },
+  {
+    "id": "3.4-005",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.2",
+      "3.4.6"
+    ],
+    "services": [
+      "vpc",
+      "subnets",
+      "eks"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+    ],
+    "stem": "Brightwater's Amazon EKS cluster runs in /24 subnets of a VPC that uses 10.16.0.0/20. Each pod receives a VPC IP address, and new pods now fail to start because the subnets are out of free addresses. The cluster must keep running while Jonas Feld adds room for growth. What should the team do?",
+    "explanation": "Pods consume subnet addresses, and a /24 subnet leaves only a few hundred. A VPC can have secondary CIDR blocks added later, so the team can associate a larger range and create new, larger subnets for the nodes or pods without rebuilding the VPC. Recreating the VPC, overlapping peers or NAT do not add addresses.",
+    "options": [
+      {
+        "text": "Delete the VPC and recreate it with a /16 range, then redeploy the cluster and its workloads from scratch",
+        "correct": false,
+        "rationale": "This works but takes the application down and rebuilds everything, although a secondary CIDR block avoids it."
+      },
+      {
+        "text": "Associate a secondary IPv4 CIDR block with the VPC and create larger subnets in it for the pods and nodes",
+        "correct": true,
+        "rationale": "Secondary CIDR blocks can be added to a running VPC, which gives new address space without disrupting the cluster."
+      },
+      {
+        "text": "Create a second VPC with the same 10.16.0.0/20 range and join it to the first with VPC peering",
+        "correct": false,
+        "rationale": "Peering is not possible between VPCs with overlapping CIDR blocks."
+      },
+      {
+        "text": "Add a NAT gateway to each subnet so that the pods can share the gateway's address for outbound traffic",
+        "correct": false,
+        "rationale": "A NAT gateway changes how outbound traffic is addressed and does not free addresses in the subnet."
+      }
+    ]
+  },
+  {
+    "id": "3.4-006",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.2"
+    ],
+    "services": [
+      "vpc",
+      "subnets"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+    ],
+    "stem": "Brightwater's dual-stack VPC has application servers in private subnets that have IPv6 addresses. The servers must download packages from the internet over IPv6, but the internet must not be able to open connections to them. Aiko Tanaka wants the simplest managed component for this. What should Jonas Feld add?",
+    "explanation": "An egress-only internet gateway is the IPv6 equivalent of outbound-only access: instances can start connections and connections started from the internet are blocked. Routing IPv6 traffic to a normal internet gateway would allow inbound connections, and NAT gateways are for IPv4 in this design.",
+    "options": [
+      {
+        "text": "An egress-only internet gateway, with the private route table's ::/0 route pointing to it",
+        "correct": true,
+        "rationale": "It lets IPv6 instances initiate outbound connections while blocking connections that start from the internet."
+      },
+      {
+        "text": "An internet gateway, with the private route table's ::/0 route pointing to it",
+        "correct": false,
+        "rationale": "With a public IPv6 address and an internet gateway route, hosts could also be reached from the internet if rules allowed it."
+      },
+      {
+        "text": "A public NAT gateway in each Availability Zone, with the private route tables pointing ::/0 at it",
+        "correct": false,
+        "rationale": "NAT gateways translate IPv4 addresses, and they are not the component used for outbound-only IPv6 access."
+      },
+      {
+        "text": "A gateway VPC endpoint for the package repository, which is attached to the private route table",
+        "correct": false,
+        "rationale": "Gateway endpoints exist only for Amazon S3 and DynamoDB and cannot reach an internet repository."
+      }
+    ]
+  },
+  {
+    "id": "3.4-007",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.2"
+    ],
+    "services": [
+      "vpc",
+      "transit-gateway",
+      "site-to-site-vpn"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html"
+    ],
+    "stem": "A private subnet's route table contains these routes: 10.20.0.0/16 to local, 0.0.0.0/0 to a NAT gateway, 10.50.0.0/16 to a transit gateway, and 10.50.7.0/24 to a virtual private gateway for a Site-to-Site VPN. An instance in the subnet sends a packet to 10.50.7.25. Where does the packet go?",
+    "explanation": "When several routes match a destination, AWS uses the most specific one, which is the longest prefix. 10.50.7.0/24 is more specific than 10.50.0.0/16 and 0.0.0.0/0, so the packet goes to the virtual private gateway and the VPN. The order of routes in the table does not matter.",
+    "options": [
+      {
+        "text": "To the transit gateway, because it was added before the VPN route and the first match is used",
+        "correct": false,
+        "rationale": "Route order does not matter, and the transit gateway route is less specific than the /24 route."
+      },
+      {
+        "text": "To the NAT gateway, because the default route is used whenever the destination is not in the VPC",
+        "correct": false,
+        "rationale": "The default route is used only when no more specific route matches, and here two routes match."
+      },
+      {
+        "text": "It is dropped, because overlapping routes in one table are not allowed and none is applied",
+        "correct": false,
+        "rationale": "Routes with different prefix lengths may overlap, and the most specific one is chosen."
+      },
+      {
+        "text": "To the virtual private gateway, because the 10.50.7.0/24 route is the most specific match",
+        "correct": true,
+        "rationale": "The longest matching prefix wins, so the VPN route is selected."
+      }
+    ]
+  },
+  {
+    "id": "3.4-008",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.3"
+    ],
+    "services": [
+      "alb",
+      "lambda"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+    ],
+    "stem": "A small Brightwater team handles a low-traffic /webhooks path with a Lambda function and the rest of its site with EC2 instances. Jonas Feld wants a single HTTPS entry point that sends /webhooks requests to the function and everything else to the instances, with no API layer to add. Which load balancer meets this requirement?",
+    "explanation": "An Application Load Balancer routes by path and can use Lambda functions as targets, so one load balancer can serve both back ends through listener rules. A Network Load Balancer works at the transport layer and cannot route by URL path, and a Gateway Load Balancer is for appliances.",
+    "options": [
+      {
+        "text": "A Network Load Balancer with a TCP listener that forwards the /webhooks requests to a Lambda target group",
+        "correct": false,
+        "rationale": "A Network Load Balancer cannot inspect the URL path and does not forward to Lambda targets."
+      },
+      {
+        "text": "A Gateway Load Balancer in front of the instances with a separate endpoint for the Lambda function",
+        "correct": false,
+        "rationale": "Gateway Load Balancer is for transparent traffic inspection by appliances and has no path-based routing."
+      },
+      {
+        "text": "An Application Load Balancer with a listener rule on /webhooks that forwards to a Lambda target group",
+        "correct": true,
+        "rationale": "ALB supports path-based rules and Lambda targets, so one HTTPS entry point serves both back ends."
+      },
+      {
+        "text": "A Classic Load Balancer with two listeners, one port for the instances and one port for the function",
+        "correct": false,
+        "rationale": "Separate ports would expose two entry points, and Classic Load Balancers cannot target a Lambda function."
+      }
+    ]
+  },
+  {
+    "id": "3.4-009",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.3",
+      "3.4.8"
+    ],
+    "services": [
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+    ],
+    "stem": "Brightwater's internal reporting portal runs on EC2 instances behind an Application Load Balancer. Aiko Tanaka wants employees to sign in with the company's corporate identity provider before any request reaches the instances, and the developers do not want to add login code to the application. What should the team do?",
+    "explanation": "An Application Load Balancer can authenticate users with a corporate or social identity provider through a listener rule before forwarding the request to targets, so the application needs no login code. A Network Load Balancer does not understand HTTP, and the other options push the work into the application.",
+    "options": [
+      {
+        "text": "Replace the ALB with a Network Load Balancer and add a TLS listener that checks the user's certificate",
+        "correct": false,
+        "rationale": "A Network Load Balancer works at the transport layer and has no built-in user authentication against an identity provider."
+      },
+      {
+        "text": "Add a login library to the application on every instance and store the session in each instance's memory",
+        "correct": false,
+        "rationale": "This puts authentication code in the application, which the developers do not want, and ties sessions to individual instances."
+      },
+      {
+        "text": "Configure an authenticate action on the ALB listener rule that uses the identity provider",
+        "correct": true,
+        "rationale": "The load balancer handles the sign-in and forwards only authenticated requests to the instances."
+      },
+      {
+        "text": "Put a Gateway Load Balancer in front of the ALB so that an appliance checks credentials on every request",
+        "correct": false,
+        "rationale": "A Gateway Load Balancer directs traffic to inspection appliances and does not integrate with a corporate identity provider."
+      }
+    ]
+  },
+  {
+    "id": "3.4-010",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.8",
+      "3.4.3"
+    ],
+    "services": [
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+    ],
+    "stem": "Behind a Brightwater Application Load Balancer, requests vary widely in cost: some return in 20 ms while report exports take 20 seconds. With the default setting, some targets pile up slow requests while others sit idle, and p99 latency suffers. Jonas Feld wants the load balancer to favor targets that are less busy, without changing the application. What should the team do?",
+    "explanation": "A target group's routing algorithm is round robin by default, which ignores how long each request takes. The least outstanding requests algorithm sends each new request to the target with the fewest in-progress requests, which evens out uneven request durations. More targets or a different load balancer type do not change the choice of target.",
+    "options": [
+      {
+        "text": "Set the target group's routing algorithm to least outstanding requests",
+        "correct": true,
+        "rationale": "Each new request goes to the target with the fewest in-flight requests, which spreads slow and fast requests more evenly."
+      },
+      {
+        "text": "Keep round robin and double the number of targets so that each target gets half as many slow requests",
+        "correct": false,
+        "rationale": "This costs more and still hands requests out in turn regardless of how busy each target is."
+      },
+      {
+        "text": "Replace the Application Load Balancer with a Network Load Balancer that uses a flow hash for each connection",
+        "correct": false,
+        "rationale": "A flow hash pins connections to targets without regard to current load, which can make uneven load worse."
+      },
+      {
+        "text": "Turn on sticky sessions so that each user is always sent to the same target for the whole session",
+        "correct": false,
+        "rationale": "Stickiness ties users to targets, which usually increases imbalance when some users run heavy requests."
+      }
+    ]
+  },
+  {
+    "id": "3.4-011",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.8"
+    ],
+    "services": [
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+    ],
+    "stem": "Brightwater is releasing a new version of its storefront as a separate target group of EC2 instances. Jonas Feld wants to send 5 percent of production requests to the new version, raise the share gradually, and send all traffic back instantly if errors rise, using the existing Application Load Balancer. Which approach meets this?",
+    "explanation": "An ALB listener rule can forward to several target groups with weights, so the team starts the new group at a small weight and adjusts it. Rolling back means setting the weight to zero. DNS-weighted records depend on caching and a new load balancer, and replacing instances in place gives no gradual split.",
+    "options": [
+      {
+        "text": "Create a second ALB and use Route 53 weighted records with a long TTL to split the traffic between the two",
+        "correct": false,
+        "rationale": "DNS caching slows every change in both directions, and a second load balancer adds components to run."
+      },
+      {
+        "text": "Configure the listener rule to forward to both target groups with weights of 95 and 5, then adjust the weights",
+        "correct": true,
+        "rationale": "Weighted forwarding shifts a controlled share of requests and can revert at once by changing the weights."
+      },
+      {
+        "text": "Replace the old instances with new-version instances in the existing target group, five percent at a time",
+        "correct": false,
+        "rationale": "Instances in one group all serve any request, so the team cannot send a chosen share of requests to the new version."
+      },
+      {
+        "text": "Add a listener rule that matches the 'User-Agent' header of one browser and forwards those requests to the new group",
+        "correct": false,
+        "rationale": "This routes a fixed group of clients and not a gradual percentage of production traffic."
+      }
+    ]
+  },
+  {
+    "id": "3.4-012",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.8",
+      "3.4.3"
+    ],
+    "services": [
+      "nlb",
+      "alb",
+      "global-accelerator"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+    ],
+    "stem": "A Brightwater partner API needs two things at once: partners must allow-list fixed IP addresses in their firewalls, and requests must be routed by URL path to different back-end services. The traffic stays inside one Region. Which load balancing design meets both requirements?",
+    "explanation": "A Network Load Balancer provides a static IP address per Availability Zone, and an Application Load Balancer can be registered as a target of an NLB, which adds path routing behind the fixed addresses. An ALB alone has no static IP addresses, and an NLB alone cannot route by path.",
+    "options": [
+      {
+        "text": "An Application Load Balancer with Elastic IP addresses assigned to its nodes, using path-based listener rules",
+        "correct": false,
+        "rationale": "An ALB does not allow assigning fixed Elastic IP addresses, and its addresses change as it scales."
+      },
+      {
+        "text": "A Network Load Balancer with path-based listener rules that send each URL path to its own target group",
+        "correct": false,
+        "rationale": "An NLB works at the transport layer and has no URL-path rules."
+      },
+      {
+        "text": "A Gateway Load Balancer endpoint in front of the services, with a static address for each partner",
+        "correct": false,
+        "rationale": "A Gateway Load Balancer is for inserting inspection appliances and does not provide partner-facing path routing."
+      },
+      {
+        "text": "A Network Load Balancer with Elastic IP addresses that forwards to an Application Load Balancer target with path-based rules",
+        "correct": true,
+        "rationale": "The NLB supplies the fixed addresses and the ALB behind it supplies the path-based routing."
+      }
+    ]
+  },
+  {
+    "id": "3.4-013",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.4"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "direct-connect"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+    ],
+    "stem": "Brightwater acquires a small company whose office network must reach a Brightwater VPC by the end of this week. The traffic is modest, and Aiko Tanaka requires it to be encrypted. A permanent higher-bandwidth link can come later. Which connection option meets the deadline?",
+    "explanation": "A Site-to-Site VPN can be set up in minutes to hours over the internet and encrypts traffic with IPsec, which fits a deadline of days and modest bandwidth. Direct Connect needs physical circuits that take weeks, and PrivateLink exposes one service rather than connecting whole networks.",
+    "options": [
+      {
+        "text": "A new AWS Direct Connect dedicated connection from the office to the nearest Direct Connect location",
+        "correct": false,
+        "rationale": "Ordering and installing the circuit usually takes weeks, which misses the end-of-week deadline."
+      },
+      {
+        "text": "An AWS PrivateLink interface endpoint in the VPC that the office network connects to over the internet",
+        "correct": false,
+        "rationale": "PrivateLink exposes a single service to consumers and does not join the office network to the VPC."
+      },
+      {
+        "text": "An AWS Site-to-Site VPN connection to a virtual private gateway or transit gateway",
+        "correct": true,
+        "rationale": "It is quick to create, runs over the internet with IPsec encryption, and suits modest bandwidth."
+      },
+      {
+        "text": "An AWS Client VPN endpoint that every office employee uses from a laptop to reach the VPC",
+        "correct": false,
+        "rationale": "Client VPN is for individual users and would not connect the office network as a whole."
+      }
+    ]
+  },
+  {
+    "id": "3.4-014",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.4"
+    ],
+    "services": [
+      "direct-connect"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+    ],
+    "stem": "Rafael Ortiz moves tens of terabytes every night from the Brightwater data center to AWS for analytics. The transfers must not compete with internet traffic, and the network team wants consistent, predictable latency and high bandwidth over a private path. The company can wait several weeks for installation. Which option fits?",
+    "explanation": "Steady high bandwidth, predictable latency and a private path that is separate from the internet describe AWS Direct Connect, and the lead time for its physical circuit is acceptable here. A Site-to-Site VPN runs over the internet with variable latency, and the other choices do not connect the whole network.",
+    "options": [
+      {
+        "text": "An AWS Site-to-Site VPN connection over the company's existing internet connection",
+        "correct": false,
+        "rationale": "The tunnels share the internet path, so latency varies and large nightly transfers would compete with other traffic."
+      },
+      {
+        "text": "An AWS Direct Connect connection with a private virtual interface to the VPC",
+        "correct": true,
+        "rationale": "A dedicated private link gives consistent latency and bandwidth that is not shared with internet traffic."
+      },
+      {
+        "text": "An AWS Client VPN endpoint that the data engineers connect to from their workstations",
+        "correct": false,
+        "rationale": "Client VPN serves individual users and is not meant for bulk transfers from a data center."
+      },
+      {
+        "text": "An AWS PrivateLink interface endpoint to the analytics service in the VPC",
+        "correct": false,
+        "rationale": "PrivateLink gives private access to one service and does not provide the dedicated bandwidth between sites."
+      }
+    ]
+  },
+  {
+    "id": "3.4-015",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.4",
+      "3.4.6"
+    ],
+    "services": [
+      "site-to-site-vpn",
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html",
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html"
+    ],
+    "stem": "A Brightwater site connects to AWS over a Site-to-Site VPN, and the tunnel's throughput of about 1.25 Gbps has become a bottleneck. The site now needs around 4 Gbps and cannot wait for a Direct Connect installation. The VPN already terminates on a transit gateway. Which change meets the need with the LEAST effort?",
+    "explanation": "A standard VPN tunnel supports up to 1.25 Gbps, and large bandwidth tunnels on a transit gateway support up to 5 Gbps each, so one large bandwidth tunnel covers 4 Gbps. ECMP across tunnels also works, but only with dynamic routing. Static routing with ECMP, bigger instances or Client VPN do not raise a tunnel's throughput.",
+    "options": [
+      {
+        "text": "Create the VPN connection with large bandwidth tunnels on the transit gateway, which support up to 5 Gbps per tunnel",
+        "correct": true,
+        "rationale": "One large bandwidth tunnel covers the required 4 Gbps and is available for VPN connections attached to a transit gateway."
+      },
+      {
+        "text": "Add three more VPN connections that use static routing and rely on ECMP to spread the traffic over all the tunnels",
+        "correct": false,
+        "rationale": "ECMP is not supported on VPN connections that use static routing, so the extra tunnels would not be used in parallel."
+      },
+      {
+        "text": "Move the on-premises customer gateway device to a larger appliance so that each standard tunnel exceeds its limit",
+        "correct": false,
+        "rationale": "A standard tunnel is limited to about 1.25 Gbps by the service, whatever the customer gateway device can do."
+      },
+      {
+        "text": "Replace the site VPN with an AWS Client VPN endpoint and have the site's servers connect as individual clients",
+        "correct": false,
+        "rationale": "Client VPN is a remote-access service for users, and it is not designed to carry a site's bulk traffic."
+      }
+    ]
+  },
+  {
+    "id": "3.4-016",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.5"
+    ],
+    "services": [
+      "route-53",
+      "vpc",
+      "direct-connect"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+    ],
+    "stem": "Brightwater's VPCs connect to head office over Direct Connect. Servers in head office must resolve the private DNS names of resources in a Route 53 private hosted zone, and AWS workloads must resolve names that only the on-premises DNS servers know. Jonas Feld wants managed, two-way name resolution. What should the team set up?",
+    "explanation": "Route 53 Resolver endpoints provide hybrid DNS: an inbound endpoint lets on-premises resolvers query AWS private names, and an outbound endpoint with forwarding rules sends queries for on-premises domains to the head-office DNS servers. Public records and copied host files do not give two-way private resolution.",
+    "options": [
+      {
+        "text": "Public Route 53 records that map the private names to the instances' public IP addresses",
+        "correct": false,
+        "rationale": "This exposes the names publicly and sends traffic over public addresses, which defeats the private connection."
+      },
+      {
+        "text": "A hosts file that is copied to every on-premises server and every instance and updated by a nightly job",
+        "correct": false,
+        "rationale": "This is a manual copy that breaks whenever an address changes, so it is not managed resolution."
+      },
+      {
+        "text": "A second VPC peered with the first that runs a self-managed DNS server on EC2 instances in each Availability Zone",
+        "correct": false,
+        "rationale": "This works, but the team must build, patch and scale the DNS servers that Resolver endpoints provide as a managed service."
+      },
+      {
+        "text": "Route 53 Resolver inbound and outbound endpoints, with a forwarding rule for the on-premises domain",
+        "correct": true,
+        "rationale": "Inbound endpoints answer on-premises queries for AWS names and outbound rules forward AWS queries to the on-premises DNS servers."
+      }
+    ]
+  },
+  {
+    "id": "3.4-017",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.5",
+      "3.4.6"
+    ],
+    "services": [
+      "transit-gateway",
+      "vpc-peering"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html",
+      "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+    ],
+    "stem": "Brightwater has six VPCs in separate accounts, and head office connects by VPN. Every VPC must reach every other VPC and head office, and more VPCs will follow. Jonas Feld wants central routing control and does not want to manage a growing number of connections. Which design meets this?",
+    "explanation": "A full mesh of peering connections between six VPCs needs fifteen connections and grows quickly, and peering is not transitive, so head office would still need more links. A transit gateway is a hub where each VPC and the VPN attach once, with transitive routing through its route tables.",
+    "options": [
+      {
+        "text": "Create a VPC peering connection between each pair of VPCs and run a VPN from head office to each VPC",
+        "correct": false,
+        "rationale": "Six VPCs need fifteen peerings and six VPNs, and every new VPC multiplies the connections and the route tables to maintain."
+      },
+      {
+        "text": "Attach every VPC and the VPN connection to an AWS Transit Gateway and manage routes in its route tables",
+        "correct": true,
+        "rationale": "Each network needs one attachment, and routing between them is centrally controlled and transitive."
+      },
+      {
+        "text": "Peer every VPC with one central VPC and route traffic from one spoke to another through that central VPC",
+        "correct": false,
+        "rationale": "Peering is not transitive, so spokes cannot reach each other through the hub VPC."
+      },
+      {
+        "text": "Create an AWS PrivateLink interface endpoint in every VPC for each of the other VPCs' services",
+        "correct": false,
+        "rationale": "PrivateLink exposes individual services one way and is not a way to join whole networks together."
+      }
+    ]
+  },
+  {
+    "id": "3.4-018",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.5"
+    ],
+    "services": [
+      "vpc-peering",
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+    ],
+    "stem": "A Brightwater application VPC must be able to reach a shared-services VPC in the same Region. There are no other VPCs, no on-premises network and no plans for more. The CIDR blocks do not overlap. Bea Kowalski wants the simplest, lowest-cost connection with low latency. What should the team use?",
+    "explanation": "For two VPCs with distinct CIDR blocks and no plans to grow, VPC peering is simple, has no hourly charge for the connection itself and adds no extra hop. A transit gateway adds per-attachment and per-GB charges for hub features that are not needed, and the other choices serve different purposes.",
+    "options": [
+      {
+        "text": "A VPC peering connection with routes in both VPCs' route tables",
+        "correct": true,
+        "rationale": "It is a direct connection for two VPCs, with no hourly charge for the connection and low latency."
+      },
+      {
+        "text": "An AWS Transit Gateway with an attachment for each of the two VPCs",
+        "correct": false,
+        "rationale": "A transit gateway is billed per attachment and per GB processed, which is more than a two-VPC design needs."
+      },
+      {
+        "text": "A pair of Site-to-Site VPN connections between virtual private gateways in the two VPCs",
+        "correct": false,
+        "rationale": "This is not a standard VPC-to-VPC design and adds tunnels and an internet path where a direct peering is available."
+      },
+      {
+        "text": "An AWS Direct Connect gateway associated with both VPCs through private virtual interfaces",
+        "correct": false,
+        "rationale": "Direct Connect links on-premises networks to AWS and is not a way to connect two VPCs to each other."
+      }
+    ]
+  },
+  {
+    "id": "3.4-019",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.5",
+      "3.4.2"
+    ],
+    "services": [
+      "vpc-peering",
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+    ],
+    "stem": "VPC A is peered with VPC B, and VPC B is peered with VPC C. All three have distinct CIDR blocks and correct routes to their direct peers. Instances in VPC A cannot reach instances in VPC C. Jonas Feld wants A to reach C. Which solution is correct?",
+    "explanation": "VPC peering does not support transitive routing, so traffic cannot pass from A through B to C. Creating a direct peering between A and C, or attaching the VPCs to a transit gateway, fixes it. Route table entries for B's CIDR or security group edits cannot make B forward traffic between two peers.",
+    "options": [
+      {
+        "text": "Add a route in VPC A's route table that sends VPC C's CIDR block to the peering connection with VPC B",
+        "correct": false,
+        "rationale": "The peering connection will not forward traffic that is destined for another VPC, so the packets are dropped."
+      },
+      {
+        "text": "Add an inbound rule to VPC B's security groups that allows traffic from VPC A to be forwarded to VPC C",
+        "correct": false,
+        "rationale": "Security groups filter traffic and cannot turn a peering into a routing hop."
+      },
+      {
+        "text": "Enable DNS resolution on the peering connections so that VPC A resolves the private names in VPC C",
+        "correct": false,
+        "rationale": "DNS resolution gives names but does not create a network path between A and C."
+      },
+      {
+        "text": "Create a direct peering connection between VPC A and VPC C, or attach all three VPCs to a transit gateway",
+        "correct": true,
+        "rationale": "Peering is not transitive, so a direct connection or a hub is required for A to reach C."
+      }
+    ]
+  },
+  {
+    "id": "3.4-020",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.5",
+      "3.4.6"
+    ],
+    "services": [
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    ],
+    "stem": "Brightwater runs many VPCs in eu-west-1 and many in ap-southeast-1, each Region with its own transit gateway. All CIDR blocks are distinct. Workloads in both Regions must communicate privately over the AWS network, and Noor Haddad wants as few connections as possible to manage. Which design meets this?",
+    "explanation": "Transit gateways in different Regions can be peered, so one peering attachment between the two hubs connects every VPC behind them, with static routes pointing to the peering attachment. Peering every VPC pair across Regions would multiply the connections, and the internet or a VPN adds an unneeded path.",
+    "options": [
+      {
+        "text": "Create a VPC peering connection from each VPC in one Region to each VPC in the other Region",
+        "correct": false,
+        "rationale": "This multiplies the connections with every VPC and gives no central routing control."
+      },
+      {
+        "text": "Connect the Regions with a Site-to-Site VPN between two virtual private gateways over the public internet",
+        "correct": false,
+        "rationale": "This uses the internet path and per-VPC tunnels where a transit gateway peering already provides the link."
+      },
+      {
+        "text": "Create a peering attachment between the two transit gateways and add static routes that point to it",
+        "correct": true,
+        "rationale": "One inter-Region peering connects the two hubs, and every attached VPC reaches the other Region through them."
+      },
+      {
+        "text": "Expose every VPC's services with PrivateLink interface endpoints in the other Region's VPCs",
+        "correct": false,
+        "rationale": "PrivateLink publishes individual services and does not provide general routing between all workloads."
+      }
+    ]
+  },
+  {
+    "id": "3.4-021",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.7"
+    ],
+    "services": [
+      "s3",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+    ],
+    "stem": "A Brightwater analytics job reads about 8 TB from an S3 bucket in eu-west-1 each night. The job runs on EC2 instances in us-east-1, takes hours longer than expected, and Bea Kowalski notices that the data transfer between Regions is billed per GB. The data must remain in the bucket in eu-west-1. Where should the team place the compute?",
+    "explanation": "Traffic between Regions adds latency and cost, so compute should sit in the same Region as the data it processes. Running the job in eu-west-1 removes the inter-Region transfer and lowers latency. CloudFront caches repeated reads of cacheable content, and a bigger instance or more threads do not change the distance.",
+    "options": [
+      {
+        "text": "Keep the job in us-east-1 and put an Amazon CloudFront distribution in front of the S3 bucket for the nightly reads",
+        "correct": false,
+        "rationale": "A nightly read of 8 TB does not repeat, so there is little to cache and the Region distance remains."
+      },
+      {
+        "text": "Keep the job in us-east-1 and move to a larger, network-optimized instance type to speed up the reads",
+        "correct": false,
+        "rationale": "A faster instance cannot shorten the distance between Regions, and the transfer is still billed per GB."
+      },
+      {
+        "text": "Move the job to EC2 instances in eu-west-1, the Region of the bucket, ideally using an S3 gateway endpoint",
+        "correct": true,
+        "rationale": "Compute next to the data avoids inter-Region transfer and shortens the reads."
+      },
+      {
+        "text": "Copy the bucket to us-east-1 with cross-Region replication and delete the eu-west-1 bucket after replication",
+        "correct": false,
+        "rationale": "This violates the requirement that the data stay in eu-west-1."
+      }
+    ]
+  },
+  {
+    "id": "3.4-022",
+    "taskId": "3.4",
+    "kind": "single",
+    "objectives": [
+      "3.4.7"
+    ],
+    "services": [
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/local-zones/latest/ug/what-is-aws-local-zones.html"
+    ],
+    "stem": "A Brightwater post-production partner edits video in a large city that is far from any AWS Region. Editors use GPU workstations on EC2 and need single-digit-millisecond latency to the compute, but the workload does not need to run inside the partner's building. Which placement fits best?",
+    "explanation": "AWS Local Zones put compute, storage and a few other services close to large population and industry centres, which gives low latency to users in a city that has no nearby Region. Outposts would install hardware at the partner's site, which is not required, and Wavelength serves mobile devices on carrier networks.",
+    "options": [
+      {
+        "text": "AWS Outposts racks installed in the partner's building running the GPU instances",
+        "correct": false,
+        "rationale": "This places hardware on site, which the stem says is not needed, and Local Zones deliver the latency without it."
+      },
+      {
+        "text": "AWS Wavelength Zones inside a mobile carrier's 5G network running the GPU instances",
+        "correct": false,
+        "rationale": "Wavelength is for mobile devices on a carrier network, not for workstations on a fixed connection."
+      },
+      {
+        "text": "The AWS Region that is geographically nearest, with a cluster placement group for the GPU instances",
+        "correct": false,
+        "rationale": "A placement group reduces latency between instances, not between the editors and the Region."
+      },
+      {
+        "text": "An AWS Local Zone in or near that city, running the GPU instances there",
+        "correct": true,
+        "rationale": "Local Zones place EC2 and storage near the city, which brings the latency down without any on-site hardware."
+      }
+    ]
+  },
+  {
+    "id": "3.4-023",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.1"
+    ],
+    "services": [
+      "cloudfront",
+      "global-accelerator"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+    ],
+    "stem": "A Brightwater architect is comparing Amazon CloudFront with AWS Global Accelerator for a global application. Which two statements are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "CloudFront is a content delivery network that caches HTTP and HTTPS content at edge locations. Global Accelerator provides static anycast IP addresses and routes TCP and UDP traffic over the AWS network to healthy Regional endpoints, with no caching. They solve different problems, so the cacheability of the response is the first question.",
+    "options": [
+      {
+        "text": "Global Accelerator caches static files at edge locations to reduce the load on the origin.",
+        "correct": false,
+        "rationale": "Global Accelerator does not cache content."
+      },
+      {
+        "text": "Both services require the origin to be an Amazon S3 bucket in the same Region as the users.",
+        "correct": false,
+        "rationale": "Origins and endpoints include load balancers, EC2 instances and custom origins in any Region."
+      },
+      {
+        "text": "CloudFront can serve UDP game traffic on any port that the application chooses.",
+        "correct": false,
+        "rationale": "CloudFront handles HTTP and HTTPS, so UDP traffic is a Global Accelerator or NLB case."
+      },
+      {
+        "text": "CloudFront caches content at edge locations, so repeated requests for the same object need not reach the origin.",
+        "correct": true,
+        "rationale": "Caching at the edge is the defining feature of a content delivery network."
+      },
+      {
+        "text": "Global Accelerator gives the application static anycast IP addresses and supports TCP and UDP traffic to Regional endpoints.",
+        "correct": true,
+        "rationale": "It routes traffic over the AWS network to endpoints such as load balancers and has fixed addresses, with no caching."
+      }
+    ]
+  },
+  {
+    "id": "3.4-024",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.2",
+      "3.4.7"
+    ],
+    "services": [
+      "vpc",
+      "subnets",
+      "alb",
+      "nat-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+    ],
+    "stem": "Brightwater is laying out a three-tier application in a VPC across two Availability Zones. Which two placements follow good practice? (Select TWO.)",
+    "select": 2,
+    "explanation": "Resources that the internet must reach directly, such as load balancers and NAT gateways, go in public subnets, and application servers and databases go in private subnets. Databases need no route to the internet at all. Putting databases in public subnets or the load balancer only in a private subnet breaks the layered design.",
+    "options": [
+      {
+        "text": "Place a single NAT gateway in one zone and point the private subnets of both zones at it for the lowest cost.",
+        "correct": false,
+        "rationale": "A single NAT gateway makes the whole outbound path depend on one zone."
+      },
+      {
+        "text": "Place all tiers in one public subnet and rely on security groups alone to separate them.",
+        "correct": false,
+        "rationale": "A single public subnet removes the network-level separation and gives every tier an internet route."
+      },
+      {
+        "text": "Place the database in private data subnets that have no route to an internet gateway or NAT gateway.",
+        "correct": true,
+        "rationale": "Databases need no internet route, which keeps the data tier isolated."
+      },
+      {
+        "text": "Place the Application Load Balancer and one NAT gateway per zone in public subnets, and the application servers in private subnets.",
+        "correct": true,
+        "rationale": "The entry tier is public, and the servers are reachable only through the load balancer."
+      },
+      {
+        "text": "Place the database in public subnets with public IP addresses so that developers can connect from home.",
+        "correct": false,
+        "rationale": "This exposes the data tier to the internet and removes the layering."
+      }
+    ]
+  },
+  {
+    "id": "3.4-025",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.3",
+      "3.4.8"
+    ],
+    "services": [
+      "gwlb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+    ],
+    "stem": "Aiko Tanaka wants all traffic between Brightwater's VPCs and the internet to pass through a fleet of third-party firewall appliances that scale with demand. Which two statements about the Gateway Load Balancer are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "A Gateway Load Balancer works at layer 3, forwards all IP packets to virtual appliances using the GENEVE protocol, and lets the team deploy, scale and manage the fleet behind one entry and exit point. Traffic from other VPCs reaches it through Gateway Load Balancer endpoints and route table entries. It does not route by URL path or terminate TLS for web applications.",
+    "options": [
+      {
+        "text": "It forwards all IP traffic to virtual appliances using the GENEVE protocol and scales the appliance fleet behind a single entry point.",
+        "correct": true,
+        "rationale": "This is the transparent bump-in-the-wire design that Gateway Load Balancer is built for."
+      },
+      {
+        "text": "It provides one static IP address per Availability Zone for TCP and UDP listeners that partners can allow-list.",
+        "correct": false,
+        "rationale": "That describes a Network Load Balancer."
+      },
+      {
+        "text": "Traffic from other VPCs reaches the appliances through Gateway Load Balancer endpoints that are targeted by route table entries.",
+        "correct": true,
+        "rationale": "Endpoints are VPC endpoints, and routing is controlled with route tables."
+      },
+      {
+        "text": "It routes HTTP requests to different target groups by URL path and host name.",
+        "correct": false,
+        "rationale": "Content-based routing is an Application Load Balancer feature."
+      },
+      {
+        "text": "It terminates HTTPS and authenticates users with a corporate identity provider before forwarding.",
+        "correct": false,
+        "rationale": "User authentication on the listener is an Application Load Balancer feature."
+      }
+    ]
+  },
+  {
+    "id": "3.4-026",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.4"
+    ],
+    "services": [
+      "direct-connect",
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html"
+    ],
+    "stem": "Jonas Feld is reviewing how Brightwater's AWS Direct Connect link works. Which two statements are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "A private virtual interface reaches a VPC, a public one reaches public AWS services such as S3, and a transit one reaches a transit gateway through a Direct Connect gateway. A Direct Connect link is not encrypted by default, so encryption needs MACsec on supported connections or a VPN over Direct Connect.",
+    "options": [
+      {
+        "text": "Direct Connect automatically fails over to a second connection without any additional connections being ordered.",
+        "correct": false,
+        "rationale": "Resiliency requires additional connections, preferably at more than one location."
+      },
+      {
+        "text": "Direct Connect is available within minutes because the circuit is virtual and provisioned over the internet.",
+        "correct": false,
+        "rationale": "It needs a physical circuit to a Direct Connect location, which takes weeks."
+      },
+      {
+        "text": "Direct Connect traffic is not encrypted by default, and encryption can be added with MACsec on supported connections or a VPN over it.",
+        "correct": true,
+        "rationale": "The dedicated link is private but not encrypted until one of these options is applied."
+      },
+      {
+        "text": "A transit virtual interface connects the link to a transit gateway through a Direct Connect gateway, so several VPCs in a Region can share it.",
+        "correct": true,
+        "rationale": "This is the way to reach many VPCs behind a transit gateway from one connection."
+      },
+      {
+        "text": "A private virtual interface reaches public AWS services such as Amazon S3 without any internet gateway.",
+        "correct": false,
+        "rationale": "Public AWS services are reached through a public virtual interface, and a private one reaches a VPC."
+      }
+    ]
+  },
+  {
+    "id": "3.4-027",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.4",
+      "3.4.2"
+    ],
+    "services": [
+      "privatelink"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html"
+    ],
+    "stem": "A Brightwater partner offers a payment API to many customers and plans to publish it through AWS PrivateLink. Which two statements about PrivateLink are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "PrivateLink gives consumers private access to a single service through an interface endpoint, in one direction from the consumer to the service. Because no routes between the networks are needed, overlapping CIDR blocks are not a problem. It does not join whole networks, and the service cannot start connections back to the consumer.",
+    "options": [
+      {
+        "text": "It requires an internet gateway in the consumer VPC so that the endpoint can reach the service.",
+        "correct": false,
+        "rationale": "Traffic stays on the AWS network and no internet gateway is needed."
+      },
+      {
+        "text": "The consumer VPC reaches only the published service through an interface endpoint, and the service cannot start connections back.",
+        "correct": true,
+        "rationale": "Access is one-way and limited to one service."
+      },
+      {
+        "text": "It joins two whole networks so that any instance in one VPC can reach any instance in the other.",
+        "correct": false,
+        "rationale": "That is what peering or a transit gateway does, and PrivateLink exposes one service."
+      },
+      {
+        "text": "It works even when the consumer and provider VPCs use overlapping CIDR blocks, because no routes between them are needed.",
+        "correct": true,
+        "rationale": "This makes it the answer for exposing one service to many customer VPCs."
+      },
+      {
+        "text": "It requires that the two VPCs have different CIDR blocks and a peering connection between them.",
+        "correct": false,
+        "rationale": "No peering or distinct ranges are required."
+      }
+    ]
+  },
+  {
+    "id": "3.4-028",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.7"
+    ],
+    "services": [
+      "cloudfront",
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/local-zones/latest/ug/what-is-aws-local-zones.html",
+      "https://aws.amazon.com/wavelength/"
+    ],
+    "stem": "Brightwater wants to place compute and content closer to different audiences. Which two pairings of need and AWS option are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "Local Zones put compute close to users in a large city that lacks a nearby Region, and Wavelength puts compute inside carrier 5G networks for mobile devices. CloudFront caches content at edge locations but is not an Outposts-style on-premises service, and Outposts does not serve phones across a city.",
+    "options": [
+      {
+        "text": "Editors in one large city need low latency to EC2 compute, so use an AWS Local Zone.",
+        "correct": true,
+        "rationale": "Local Zones are built for low latency to city users without a nearby Region."
+      },
+      {
+        "text": "Players on 5G phones need single-digit-millisecond latency, so use AWS Wavelength Zones.",
+        "correct": true,
+        "rationale": "Wavelength puts AWS compute at the edge of telecom networks for mobile devices."
+      },
+      {
+        "text": "A factory must keep data on its own premises, so use Amazon CloudFront.",
+        "correct": false,
+        "rationale": "CloudFront caches content at edge locations and does not keep data on a customer site; Outposts does."
+      },
+      {
+        "text": "Static images must reach worldwide users, so use AWS Wavelength Zones.",
+        "correct": false,
+        "rationale": "Wavelength is for mobile devices on carrier networks, and global static content is a CloudFront use case."
+      },
+      {
+        "text": "A global TCP application needs fixed IP addresses, so use an AWS Local Zone.",
+        "correct": false,
+        "rationale": "Fixed addresses and fast failover are Global Accelerator features."
+      }
+    ]
+  },
+  {
+    "id": "3.4-029",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.7"
+    ],
+    "services": [
+      "ec2"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+    ],
+    "stem": "Noor Haddad asks which factors should drive the choice of AWS Region for a new Brightwater workload. Which two are valid factors? (Select TWO.)",
+    "select": 2,
+    "explanation": "The Region should be chosen for its distance to users, for data-residency rules, for the services it offers, and for cost. The developers' location and the number of edge locations are not decision factors, and Regions are not interchangeable for latency.",
+    "options": [
+      {
+        "text": "The number of edge locations in the Region, because the workload itself runs on the edge locations.",
+        "correct": false,
+        "rationale": "Workloads run in Regions and Availability Zones, and edge locations only serve cached content and entry points."
+      },
+      {
+        "text": "The proximity of the Region to the majority of the users, to lower latency.",
+        "correct": true,
+        "rationale": "Distance affects latency, so the nearest Region to most users is often best."
+      },
+      {
+        "text": "The location of the development team's office, because deployments from a nearby Region finish faster.",
+        "correct": false,
+        "rationale": "Users' latency, residency and service needs outweigh where the developers sit, so this is not a primary factor."
+      },
+      {
+        "text": "Always us-east-1, because Regions are interchangeable for latency and only the price differs.",
+        "correct": false,
+        "rationale": "Latency depends on distance to users, so Regions are not interchangeable."
+      },
+      {
+        "text": "Laws that require certain data to remain in a specific country or area.",
+        "correct": true,
+        "rationale": "Data residency can fix the Region regardless of cost or latency."
+      }
+    ]
+  },
+  {
+    "id": "3.4-030",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.6",
+      "3.4.2"
+    ],
+    "services": [
+      "vpc",
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html",
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    ],
+    "stem": "Brightwater's network team is reviewing its design so that the network can grow ten times without a rebuild. Which two design choices support that goal? (Select TWO.)",
+    "select": 2,
+    "explanation": "Address space is the one thing that is hard to add later, so a single organization-wide plan with large, non-overlapping ranges prevents collisions as networks are joined. A transit gateway hub avoids a mesh of peering connections as VPCs multiply. Small ranges and a peering mesh become the limits.",
+    "options": [
+      {
+        "text": "Connect every pair of VPCs with its own peering connection so that each route is direct.",
+        "correct": false,
+        "rationale": "The number of peerings grows as a mesh and each new VPC requires many more connections and routes."
+      },
+      {
+        "text": "Give each VPC the smallest CIDR block that fits today's instances so that addresses are not wasted.",
+        "correct": false,
+        "rationale": "Small ranges run out as containers and Auto Scaling groups grow, and cannot easily be reclaimed."
+      },
+      {
+        "text": "Use a transit gateway as the hub so that each new VPC needs only one attachment.",
+        "correct": true,
+        "rationale": "The number of connections grows linearly with the VPCs instead of as a mesh."
+      },
+      {
+        "text": "Keep one organization-wide address plan with large, non-overlapping CIDR blocks, including the on-premises ranges.",
+        "correct": true,
+        "rationale": "Non-overlapping, generous ranges let networks be joined later without renumbering."
+      },
+      {
+        "text": "Reuse 10.0.0.0/16 in every VPC and rely on peering to join them later.",
+        "correct": false,
+        "rationale": "Peering does not work between VPCs with overlapping ranges."
+      }
+    ]
+  },
+  {
+    "id": "3.4-031",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.5",
+      "3.4.6"
+    ],
+    "services": [
+      "transit-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    ],
+    "stem": "Which two statements about AWS Transit Gateway are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "A transit gateway is a regional hub that supports transitive routing between its attachments, which include VPCs, VPN connections, Direct Connect gateways, and peering with other transit gateways. It still needs distinct CIDR blocks, and it is billed per attachment and per GB processed.",
+    "options": [
+      {
+        "text": "It can be attached only to VPCs in the same account, and each VPC needs its own transit gateway.",
+        "correct": false,
+        "rationale": "Transit gateways can be shared across accounts with AWS Resource Access Manager, and many VPCs attach to one gateway."
+      },
+      {
+        "text": "It supports transitive routing between attachments through its route tables, unlike VPC peering.",
+        "correct": true,
+        "rationale": "Spokes reach one another through the hub and its routing, which peering cannot do."
+      },
+      {
+        "text": "It allows VPCs with overlapping CIDR blocks to communicate without any further configuration.",
+        "correct": false,
+        "rationale": "Routing between attachments still requires distinct address ranges."
+      },
+      {
+        "text": "Attachments can be VPCs, Site-to-Site VPN connections, Direct Connect gateways and peering connections with other transit gateways.",
+        "correct": true,
+        "rationale": "This is the range of attachment types that a transit gateway supports."
+      },
+      {
+        "text": "It has no per-attachment or data processing charges because it replaces the internet gateway.",
+        "correct": false,
+        "rationale": "It is billed per attachment per hour and per GB of data processed."
+      }
+    ]
+  },
+  {
+    "id": "3.4-032",
+    "taskId": "3.4",
+    "kind": "multi",
+    "objectives": [
+      "3.4.2"
+    ],
+    "services": [
+      "vpc",
+      "subnets",
+      "vpc-peering"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html",
+      "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+    ],
+    "stem": "A junior engineer asks about IPv4 addressing in a VPC. Which two statements are correct? (Select TWO.)",
+    "select": 2,
+    "explanation": "An IPv4 VPC CIDR block ranges from /16 to /28, and AWS reserves five addresses in every subnet, the first four and the last, so a /28 subnet leaves 11 usable addresses. Peering needs non-overlapping ranges, and secondary CIDR blocks can be added to a VPC later.",
+    "options": [
+      {
+        "text": "A /28 subnet has 16 addresses, of which AWS reserves five, so 11 are usable.",
+        "correct": true,
+        "rationale": "AWS reserves the first four and the last address in each subnet."
+      },
+      {
+        "text": "A VPC may use any prefix length from /8 to /30 for its IPv4 CIDR block.",
+        "correct": false,
+        "rationale": "The allowed range is /16 down to /28."
+      },
+      {
+        "text": "VPC peering works between VPCs whose CIDR blocks overlap, as long as the routes are more specific.",
+        "correct": false,
+        "rationale": "Peering does not work between VPCs with matching or overlapping CIDR blocks."
+      },
+      {
+        "text": "AWS reserves only the network address in each subnet, so a /28 subnet has 15 usable addresses.",
+        "correct": false,
+        "rationale": "Five addresses are reserved in each subnet, so 11 are usable in a /28."
+      },
+      {
+        "text": "Secondary CIDR blocks can be associated with an existing VPC to add address space later.",
+        "correct": true,
+        "rationale": "This allows growth without recreating the VPC."
+      }
+    ]
+  },
+  {
+    "id": "3.4-033",
+    "taskId": "3.4",
+    "kind": "order",
+    "objectives": [
+      "3.4.2",
+      "3.4.5"
+    ],
+    "services": [
+      "vpc",
+      "subnets",
+      "internet-gateway",
+      "nat-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+    ],
+    "stem": "Put the steps in order for building the network of a new three-tier application so that private servers can reach the internet outbound only.",
+    "explanation": "The address plan comes first because CIDR blocks cannot overlap with other networks. Subnets need the VPC, a public subnet needs an internet gateway route before anything in it is reachable, and a public NAT gateway needs that public subnet and gateway before the private route tables can point at it.",
+    "steps": [
+      "Choose a non-overlapping CIDR block and create the VPC",
+      "Create public, application and data subnets in at least two Availability Zones",
+      "Attach an internet gateway and route the public subnets' 0.0.0.0/0 traffic to it",
+      "Create a NAT gateway in a public subnet of each zone and route the private application subnets to it"
+    ]
+  },
+  {
+    "id": "3.4-034",
+    "taskId": "3.4",
+    "kind": "order",
+    "objectives": [
+      "3.4.1"
+    ],
+    "services": [
+      "cloudfront",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+    ],
+    "stem": "Order what happens the first time a viewer requests an image that Amazon CloudFront has not cached yet, and what happens for the next viewer nearby.",
+    "explanation": "CloudFront steers the viewer to a nearby edge location, which checks its cache. On a miss it fetches the object from the origin, stores it, and returns it. The next nearby viewer then gets the stored copy without any request reaching the origin.",
+    "steps": [
+      "DNS routes the first viewer to a nearby edge location",
+      "The edge location checks its cache and does not find the object",
+      "CloudFront fetches the object from the origin",
+      "The edge location caches the object and returns it to the first viewer",
+      "The next nearby viewer receives the cached copy without an origin request"
+    ]
+  },
+  {
+    "id": "3.4-035",
+    "taskId": "3.4",
+    "kind": "match",
+    "objectives": [
+      "3.4.1"
+    ],
+    "services": [
+      "cloudfront",
+      "global-accelerator",
+      "route-53"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html"
+    ],
+    "stem": "Noor Haddad asks Jonas Feld which edge or routing service fits each of four Brightwater needs. Match each need to the service.",
+    "explanation": "Each need has a different deciding word. Caching near viewers is CloudFront, fixed anycast IP addresses with fast Regional failover for TCP and UDP is Global Accelerator, choosing the lowest-latency Regional endpoint at DNS resolution is Route 53 latency routing, and tiny URL or header logic at the edge is CloudFront Functions.",
+    "pairs": [
+      {
+        "prompt": "Product images and video should be cached near viewers worldwide to unload the origin",
+        "answer": "Amazon CloudFront"
+      },
+      {
+        "prompt": "A TCP service needs two static anycast IP addresses and fast failover between Regions",
+        "answer": "AWS Global Accelerator"
+      },
+      {
+        "prompt": "Users should be answered with the Regional load balancer that has the lowest latency for them, at DNS lookup",
+        "answer": "Amazon Route 53 latency routing"
+      },
+      {
+        "prompt": "A redirect or header rewrite must run on every viewer request with sub-millisecond startup",
+        "answer": "CloudFront Functions"
+      }
+    ],
+    "distractors": [
+      "AWS Transit Gateway"
+    ]
+  },
+  {
+    "id": "3.4-036",
+    "taskId": "3.4",
+    "kind": "match",
+    "objectives": [
+      "3.4.4"
+    ],
+    "services": [
+      "client-vpn",
+      "privatelink",
+      "direct-connect",
+      "site-to-site-vpn"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+      "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html"
+    ],
+    "stem": "Brightwater's network team lists four connectivity needs. Match each need to the connection option that fits it.",
+    "explanation": "Remote individual users use Client VPN, a single service for customers with overlapping ranges uses PrivateLink, a dedicated high-bandwidth private link that takes weeks uses Direct Connect, and an encrypted tunnel over the internet that is ready within hours uses Site-to-Site VPN.",
+    "pairs": [
+      {
+        "prompt": "Remote engineers connect from their laptops to resources in private subnets",
+        "answer": "AWS Client VPN"
+      },
+      {
+        "prompt": "One internal API is exposed to customer VPCs, some of which use overlapping CIDR blocks",
+        "answer": "AWS PrivateLink"
+      },
+      {
+        "prompt": "A data center needs consistent latency and high bandwidth over a dedicated private link and can wait weeks",
+        "answer": "AWS Direct Connect"
+      },
+      {
+        "prompt": "A branch office needs IPsec-encrypted connectivity to a VPC over the internet by tomorrow",
+        "answer": "AWS Site-to-Site VPN"
+      }
+    ],
+    "distractors": [
+      "VPC peering"
+    ]
+  },
+  {
+    "id": "3.4-037",
+    "taskId": "3.4",
+    "kind": "match",
+    "objectives": [
+      "3.4.3"
+    ],
+    "services": [
+      "alb",
+      "nlb",
+      "gwlb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html",
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+    ],
+    "stem": "Brightwater's architects are choosing a load balancer type for three different workloads. Match each requirement to the load balancer.",
+    "explanation": "Path-based routing and Lambda targets belong to the Application Load Balancer, a static IP per zone with TCP and UDP at very high throughput belongs to the Network Load Balancer, and sending all traffic through firewall appliances over GENEVE belongs to the Gateway Load Balancer.",
+    "pairs": [
+      {
+        "prompt": "Route /api and /images to different target groups and send a /webhooks path to a Lambda function",
+        "answer": "Application Load Balancer"
+      },
+      {
+        "prompt": "Accept TCP and UDP connections at very high throughput with one static IP address per Availability Zone",
+        "answer": "Network Load Balancer"
+      },
+      {
+        "prompt": "Send every packet through a scalable fleet of third-party firewall appliances using GENEVE",
+        "answer": "Gateway Load Balancer"
+      }
+    ],
+    "distractors": [
+      "Amazon CloudFront"
+    ]
+  },
+  {
+    "id": "3.4-038",
+    "taskId": "3.4",
+    "kind": "case",
+    "services": [
+      "cloudfront",
+      "global-accelerator",
+      "transit-gateway",
+      "direct-connect",
+      "vpc"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+      "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+      "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html",
+      "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+    ],
+    "scenario": "Brightwater Outfitters is expanding its storefront from eu-west-1 to us-east-1 and ap-southeast-1. Each Region will have a shop VPC and a data VPC, and head office keeps its data center, which uses 10.0.0.0/16, with a Direct Connect link. Catalogue images and videos are cacheable and stored in S3. The mobile app's real-time stock socket uses TCP and partners must allow-list fixed IP addresses. Noor Haddad, the CTO, wants performance for users worldwide and a network that can keep growing.",
+    "parts": [
+      {
+        "kind": "multi",
+        "objectives": [
+          "3.4.1"
+        ],
+        "stem": "Which two edge services should Jonas Feld use so that both the cacheable media and the stock socket perform well worldwide? (Select TWO.)",
+        "explanation": "The images and videos are cacheable HTTP content, which is the case for CloudFront with S3 as the origin. The TCP stock socket needs fixed IP addresses and fast routing to a healthy Regional endpoint, which is Global Accelerator in front of the Regional load balancers. Neither service does the other's job.",
+        "options": [
+          {
+            "text": "An Amazon Route 53 weighted record that returns one fixed IP address of an instance in each Region.",
+            "correct": false,
+            "rationale": "DNS alone gives no static anycast addresses or rapid failover, and instance addresses would be a single point of failure."
+          },
+          {
+            "text": "AWS Global Accelerator in front of the Regional load balancers for the stock socket.",
+            "correct": true,
+            "rationale": "It provides static anycast IP addresses for partners and routes TCP traffic to the best healthy Region."
+          },
+          {
+            "text": "Amazon CloudFront for the stock socket, because it terminates TCP connections for any port at the edge.",
+            "correct": false,
+            "rationale": "CloudFront serves HTTP and HTTPS, so it is not the answer for a custom TCP socket with fixed addresses."
+          },
+          {
+            "text": "Amazon CloudFront with the S3 bucket as origin for the catalogue images and videos.",
+            "correct": true,
+            "rationale": "CloudFront caches HTTP content at edge locations and takes load off the origin."
+          },
+          {
+            "text": "AWS Global Accelerator for the images and videos, because it caches content at edge locations.",
+            "correct": false,
+            "rationale": "Global Accelerator does not cache content."
+          }
+        ],
+        "select": 2
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.4.5"
+        ],
+        "stem": "Each Region has several VPCs, and every VPC, plus head office, must communicate privately. Jonas wants as few connections to manage as possible and central routing control. Which design meets this?",
+        "explanation": "A transit gateway in each Region connects that Region's VPCs through single attachments, the transit gateways are peered across Regions, and head office attaches through a Direct Connect gateway. This keeps the number of connections low and the routing central, unlike meshes of peerings or per-VPC VPNs.",
+        "options": [
+          {
+            "text": "A transit gateway in each Region, peered with the others, and head office attached through a Direct Connect gateway",
+            "correct": true,
+            "rationale": "Each VPC needs one attachment, the Regions are joined by peering, and one link serves head office."
+          },
+          {
+            "text": "VPC peering connections between every pair of VPCs in all Regions, plus a VPN from head office to each VPC",
+            "correct": false,
+            "rationale": "The number of peerings and VPNs grows as a mesh, and peering gives no central routing."
+          },
+          {
+            "text": "A shared services VPC in each Region that all other VPCs peer with, and routing through it between the Regions",
+            "correct": false,
+            "rationale": "Peering is not transitive, so traffic cannot pass through a shared VPC between its peers."
+          },
+          {
+            "text": "An AWS PrivateLink endpoint in every VPC for every service that the other VPCs and head office use",
+            "correct": false,
+            "rationale": "PrivateLink publishes one service at a time and does not provide general routing between all workloads."
+          }
+        ]
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.4.2",
+          "3.4.6"
+        ],
+        "stem": "Aiko Tanaka asks how the team should plan IP addresses so that the networks can be joined now and extended later without renumbering. Which approach is correct?",
+        "explanation": "Overlapping ranges break peering and transit routing, and head office already uses 10.0.0.0/16. One organization-wide plan that excludes the on-premises ranges and gives each VPC a non-overlapping block, with room for growth, avoids renumbering. Reusing one range everywhere or letting teams pick freely creates collisions.",
+        "options": [
+          {
+            "text": "Reuse 10.0.0.0/16 for the shop VPC in every Region so that the stacks are identical, and connect them later",
+            "correct": false,
+            "rationale": "The same range collides with head office and with the other Regions, so the networks could not be routed together."
+          },
+          {
+            "text": "Create one organization-wide plan that carves a non-overlapping /16 for each VPC from a range that excludes head office's 10.0.0.0/16",
+            "correct": true,
+            "rationale": "Distinct ranges allow every network to be joined, and large blocks leave room to grow."
+          },
+          {
+            "text": "Let each team choose its own range when it creates a VPC and fix any collisions with VPC peering afterwards",
+            "correct": false,
+            "rationale": "Peering does not work between overlapping ranges, so collisions force a renumbering."
+          },
+          {
+            "text": "Give every VPC a small /24 block to save addresses and add IPv4 ranges only if a VPC runs out",
+            "correct": false,
+            "rationale": "Small blocks are likely to run out as containers and Auto Scaling groups grow, and a plan is still needed to avoid overlap."
+          }
+        ]
+      }
+    ]
+  }
+]
