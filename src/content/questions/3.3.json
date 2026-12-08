@@ -1,0 +1,2708 @@
+[
+  {
+    "id": "3.3-001",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.1"
+    ],
+    "stem": "Brightwater Outfitters runs its product catalogue on an Aurora MySQL-compatible cluster in the Ireland Region. Shoppers in Singapore report slow product pages. Traffic there is almost entirely reads, and Noor Haddad also wants a Regional disaster recovery option for the same data. Which solution meets these requirements with the LEAST application change?",
+    "options": [
+      {
+        "text": "Add more Aurora Replicas in other Availability Zones of the Ireland Region",
+        "correct": false,
+        "rationale": "More replicas in Ireland add read capacity but do nothing about the round trip from Singapore, and they do not protect against a Regional outage."
+      },
+      {
+        "text": "Enable Multi-AZ on the Ireland cluster and point the Singapore users at the standby instance",
+        "correct": false,
+        "rationale": "Multi-AZ is a same-Region availability feature, so it neither shortens the distance to Singapore nor survives a Regional failure."
+      },
+      {
+        "text": "Convert the cluster to an Aurora global database and add a secondary cluster in the Singapore Region for local reads",
+        "correct": true,
+        "rationale": "Reads in Singapore then stay in-Region, and the secondary cluster can be promoted if Ireland fails, so one change covers both needs."
+      },
+      {
+        "text": "Create a CloudFront distribution that uses the Aurora writer endpoint as its origin and caches query results at edge locations",
+        "correct": false,
+        "rationale": "CloudFront caches HTTP content and cannot front a database endpoint, so database reads would still travel to Ireland."
+      }
+    ],
+    "explanation": "The deciding constraints are low latency for distant readers and a second Region for recovery. An Aurora global database places a read-only secondary cluster near users and doubles as a DR target. Extra replicas or Multi-AZ stay in the primary Region, and CloudFront cannot serve database queries.",
+    "services": [
+      "aurora-global-database",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+    ]
+  },
+  {
+    "id": "3.3-002",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.1",
+      "3.3.8"
+    ],
+    "stem": "A media startup stores viewer profiles in a DynamoDB table in us-east-1. Viewers in Europe and Japan now read and update their profiles, and writes from those Regions must complete locally with low latency. The team wants the LEAST operational work. Which solution should the solutions architect recommend?",
+    "options": [
+      {
+        "text": "Convert the table to a global table with replicas in Europe and Japan so each Region accepts local reads and writes",
+        "correct": true,
+        "rationale": "Every replica in a global table is multi-active, so each Region serves reads and writes locally with replication managed by DynamoDB."
+      },
+      {
+        "text": "Keep one table in us-east-1 and add a DAX cluster in each of the other two Regions",
+        "correct": false,
+        "rationale": "DAX caches reads only; writes from Europe and Japan would still cross the ocean to us-east-1, and a DAX cluster cannot point at a remote table without that latency."
+      },
+      {
+        "text": "Create a second table in each Region and copy items between them with a scheduled Lambda function that resolves conflicts",
+        "correct": false,
+        "rationale": "This hand-built replication adds code and conflict handling that global tables already provide, and it leaves data stale between runs."
+      },
+      {
+        "text": "Move the data to an Aurora global database and send writes to the primary Region",
+        "correct": false,
+        "rationale": "Only the primary Region of an Aurora global database accepts native writes, and the move changes the data model and adds migration work."
+      }
+    ],
+    "explanation": "Local writes in several Regions with minimal operations point to DynamoDB global tables, where every replica accepts writes. DAX improves read latency only, hand-copied tables add custom code, and Aurora global database routes writes to one primary Region.",
+    "services": [
+      "dynamodb",
+      "dax"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+    ]
+  },
+  {
+    "id": "3.3-003",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.1",
+      "3.3.7"
+    ],
+    "stem": "A company runs an RDS for PostgreSQL instance in Frankfurt. Analysts in Sao Paulo run heavy reporting queries, and their dashboards are slow because of network distance. Some staleness of a few seconds is acceptable. Which solution improves their query speed MOST cost-effectively?",
+    "options": [
+      {
+        "text": "Create a Multi-AZ standby in a second Frankfurt Availability Zone and run the analyst reports against it",
+        "correct": false,
+        "rationale": "A Multi-AZ instance standby does not serve reads and stays in the same Region as the primary."
+      },
+      {
+        "text": "Increase the primary instance to a larger class in Frankfurt",
+        "correct": false,
+        "rationale": "A bigger instance adds CPU and memory but does not remove the network round trip from Sao Paulo."
+      },
+      {
+        "text": "Run a nightly snapshot copy and restore it in Sao Paulo for the analysts",
+        "correct": false,
+        "rationale": "A restored snapshot is stale until the next restore and adds manual steps, where a replica stays continuously current."
+      },
+      {
+        "text": "Create a cross-Region read replica in Sao Paulo and point the reporting tools at its endpoint",
+        "correct": true,
+        "rationale": "The replica holds a read-only copy near the analysts, so reports run close to them and no longer compete with the primary."
+      }
+    ],
+    "explanation": "Readers on another continent and tolerance for slight staleness point to a cross-Region read replica. Multi-AZ standbys do not take reads, scaling up ignores distance, and snapshot restores are slow to refresh.",
+    "services": [
+      "read-replicas",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "3.3-004",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.2",
+      "3.3.13"
+    ],
+    "stem": "The product pages of Brightwater Outfitters read the same few thousand items from an RDS for MySQL database all day, and CPU on the instance is high. Product data changes a few times a day, and showing data that is a few minutes old is acceptable. Which caching approach fits BEST?",
+    "options": [
+      {
+        "text": "Write-through caching that updates ElastiCache on every database write",
+        "correct": false,
+        "rationale": "Write-through keeps the cache current but caches data nobody reads and doubles every write, which this rarely changing data does not need."
+      },
+      {
+        "text": "Lazy loading into ElastiCache with a TTL of a few minutes",
+        "correct": true,
+        "rationale": "Items are cached only when requested, a miss refills the cache, and the TTL bounds how stale an item can become."
+      },
+      {
+        "text": "Store product data only in application memory on each web server",
+        "correct": false,
+        "rationale": "Per-server memory is not shared, so each server warms its own copy and the database load drops far less."
+      },
+      {
+        "text": "Add a second RDS instance in another Availability Zone as a standby",
+        "correct": false,
+        "rationale": "A Multi-AZ standby adds availability but takes no read traffic, so the CPU problem remains."
+      }
+    ],
+    "explanation": "Repeated reads of rarely changing data with tolerable staleness suit lazy loading plus a TTL. Write-through caches everything written, in-process memory is not shared, and a standby does not serve reads.",
+    "services": [
+      "elasticache",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  },
+  {
+    "id": "3.3-005",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.2"
+    ],
+    "stem": "A gaming company keeps a live leaderboard that must show the latest scores the moment a match ends. Scores are written to a relational database, and the cache must never serve an outdated rank. Which caching strategy meets the requirement?",
+    "options": [
+      {
+        "text": "Lazy loading with a 24-hour TTL on every leaderboard entry, reloaded from the database only after expiry",
+        "correct": false,
+        "rationale": "A long TTL lets stale ranks live in the cache for a long time after scores change."
+      },
+      {
+        "text": "Write-through: update the cache in the same code path that writes the score to the database",
+        "correct": true,
+        "rationale": "Each write refreshes the cached entry, so the cache holds current data and readers never see an old rank."
+      },
+      {
+        "text": "Lazy loading with no TTL so entries are loaded once and kept",
+        "correct": false,
+        "rationale": "Without expiry the cached rank stays unchanged after the first load, which is the opposite of always current."
+      },
+      {
+        "text": "Cache only the player names and read all scores directly from the database",
+        "correct": false,
+        "rationale": "This avoids stale scores but gives up the speed-up the cache was meant to provide for the hot data."
+      }
+    ],
+    "explanation": "The constraint is a cache that is never stale. Write-through updates the cache on every write, while lazy loading can serve old values until they expire. Skipping the cache for scores defeats its purpose.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  },
+  {
+    "id": "3.3-006",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.2",
+      "3.3.13"
+    ],
+    "stem": "A retailer needs an ElastiCache cluster for session data. Sessions must survive the loss of a cache node, and the application uses sorted sets to rank active users. Which engine configuration meets these requirements?",
+    "options": [
+      {
+        "text": "Memcached with several nodes in different Availability Zones",
+        "correct": false,
+        "rationale": "Memcached has no replication or automatic failover and does not offer sorted sets, so a lost node loses its sessions."
+      },
+      {
+        "text": "Memcached with a larger node type and multi-threading enabled",
+        "correct": false,
+        "rationale": "Multi-threading helps throughput on one node but leaves the single point of failure and has no sorted sets."
+      },
+      {
+        "text": "A single-node Valkey cluster with no replicas",
+        "correct": false,
+        "rationale": "A single node supports sorted sets but has no replica to take over, so a failure still loses the sessions."
+      },
+      {
+        "text": "Valkey with replicas and automatic failover enabled",
+        "correct": true,
+        "rationale": "Valkey supports sorted sets and replicas with automatic failover, so a node loss promotes a replica and keeps the sessions."
+      }
+    ],
+    "explanation": "Surviving a node failure needs replication and failover, and sorted sets need a rich data structure. Both point to Valkey (or Redis OSS) with replicas. Memcached lacks both features, and a single node has no failover.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
+    ]
+  },
+  {
+    "id": "3.3-007",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.3"
+    ],
+    "stem": "An order system on a single RDS for MySQL primary struggles during sales because the application performs constant inserts and updates, and write latency is high. Read traffic is light. Which action is MOST likely to fix the bottleneck?",
+    "options": [
+      {
+        "text": "Move to a larger instance class and Provisioned IOPS storage for the primary",
+        "correct": true,
+        "rationale": "The primary takes every write, so more CPU, memory and consistent I/O on that instance addresses the actual bottleneck."
+      },
+      {
+        "text": "Add three read replicas and send all traffic to them",
+        "correct": false,
+        "rationale": "Replicas serve reads only; they do not accept the application writes, so write latency stays the same."
+      },
+      {
+        "text": "Put an ElastiCache cluster in front of the database for all queries",
+        "correct": false,
+        "rationale": "A cache offloads repeated reads and does not make the primary commit writes faster."
+      },
+      {
+        "text": "Enable Multi-AZ so the standby shares the write load",
+        "correct": false,
+        "rationale": "The standby receives synchronous copies for failover and does not take on writes, and it can even add commit latency."
+      }
+    ],
+    "explanation": "The workload is write-intensive, and replicas and caches scale reads, not writes. Scaling the primary up, with faster storage, is the relational answer, while a write-sharding database would be the other route.",
+    "services": [
+      "rds",
+      "read-replicas"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html"
+    ]
+  },
+  {
+    "id": "3.3-008",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.3",
+      "3.3.12"
+    ],
+    "stem": "A retailer launches a flash-sale API that stores shopping baskets by customer ID. Traffic is idle most of the day and bursts to many times the baseline for ten minutes, and nobody can forecast the peak. The team wants no capacity planning. Which design fits BEST?",
+    "options": [
+      {
+        "text": "A DynamoDB table with provisioned capacity set to the expected peak",
+        "correct": false,
+        "rationale": "Provisioning for an unknown peak risks throttling if the guess is low and pays for idle capacity if it is high."
+      },
+      {
+        "text": "An RDS for MySQL Multi-AZ instance sized for the peak",
+        "correct": false,
+        "rationale": "A fixed instance must be sized in advance and cannot follow a bursty key-value pattern without waste."
+      },
+      {
+        "text": "A DynamoDB table in on-demand capacity mode",
+        "correct": true,
+        "rationale": "On-demand absorbs unpredictable bursts and bills per request, so there is nothing to forecast or tune."
+      },
+      {
+        "text": "An RDS for PostgreSQL instance with three read replicas",
+        "correct": false,
+        "rationale": "Replicas add read capacity only, and baskets are written constantly, so the primary remains the limit."
+      }
+    ],
+    "explanation": "Spiky, unpredictable key-value traffic with no desire to plan capacity is the profile of DynamoDB on-demand. Provisioned mode and fixed instances both need a forecast, and replicas do not help writes.",
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+    ]
+  },
+  {
+    "id": "3.3-009",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.3",
+      "3.3.4"
+    ],
+    "stem": "A telemetry application writes 120 items per second to DynamoDB, and each item is 2.5 KB. The load is steady and predictable, and the team uses provisioned mode. How many write capacity units must the table be provisioned for?",
+    "options": [
+      {
+        "text": "120 WCUs",
+        "correct": false,
+        "rationale": "This ignores the item size; each write unit covers a 1 KB write, so a 2.5 KB item costs more than one unit."
+      },
+      {
+        "text": "300 WCUs",
+        "correct": false,
+        "rationale": "This multiplies by 2.5 without rounding up; DynamoDB rounds each item up to the next whole kilobyte."
+      },
+      {
+        "text": "720 WCUs",
+        "correct": false,
+        "rationale": "This doubles the figure as if the writes were transactional, but the stem describes standard writes."
+      },
+      {
+        "text": "360 WCUs",
+        "correct": true,
+        "rationale": "A 2.5 KB item rounds up to 3 KB, which is 3 write units, and 120 writes per second times 3 gives 360."
+      }
+    ],
+    "explanation": "One write unit covers one write of up to 1 KB per second, and item sizes round up. A 2.5 KB item needs 3 units, so 120 writes per second need 360. Skipping the rounding or doubling the cost gives the wrong totals.",
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+    ]
+  },
+  {
+    "id": "3.3-010",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.4"
+    ],
+    "stem": "A table in DynamoDB provisioned mode serves 80 strongly consistent reads per second of items that are 6 KB each. How many read capacity units does it need?",
+    "options": [
+      {
+        "text": "80 RCUs",
+        "correct": false,
+        "rationale": "This treats each read as one unit, but a 6 KB item spans two 4 KB units."
+      },
+      {
+        "text": "160 RCUs",
+        "correct": true,
+        "rationale": "A strongly consistent read covers up to 4 KB per unit, so a 6 KB item rounds up to 8 KB, which is 2 units, and 80 times 2 gives 160."
+      },
+      {
+        "text": "120 RCUs",
+        "correct": false,
+        "rationale": "This multiplies by 1.5 without rounding up to the next 4 KB boundary."
+      },
+      {
+        "text": "320 RCUs",
+        "correct": false,
+        "rationale": "This doubles the correct figure, which would apply only to transactional reads."
+      }
+    ],
+    "explanation": "Reads are counted in 4 KB units, rounded up per item, and strongly consistent reads cost one unit per 4 KB. A 6 KB item takes 2 units, so 80 reads per second need 160 RCUs. Eventually consistent reads would halve that figure.",
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+    ]
+  },
+  {
+    "id": "3.3-011",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.4",
+      "3.3.8"
+    ],
+    "stem": "A company runs a latency-sensitive OLTP database on RDS for PostgreSQL. Users complain about inconsistent response times because disk I/O varies, and the team needs consistent low-latency I/O at a high, predictable rate. Which storage choice fits BEST?",
+    "options": [
+      {
+        "text": "General Purpose SSD storage with the baseline IOPS and throughput settings for its size",
+        "correct": false,
+        "rationale": "General Purpose SSD suits balanced workloads but is not designed for the consistent latency this production database needs."
+      },
+      {
+        "text": "A larger instance class with the same storage type",
+        "correct": false,
+        "rationale": "More memory can help cache hot data but does not guarantee a predictable I/O rate from the storage layer."
+      },
+      {
+        "text": "Provisioned IOPS SSD storage with the IOPS rate set to the workload peak",
+        "correct": true,
+        "rationale": "Provisioned IOPS storage is built for consistent, low-latency I/O on production databases, and the rate is set explicitly."
+      },
+      {
+        "text": "Magnetic storage with a large allocated size",
+        "correct": false,
+        "rationale": "Magnetic storage is deprecated and cannot be selected for new instances, and it is the slowest option."
+      }
+    ],
+    "explanation": "Consistent, predictable I/O for a latency-sensitive production database is the use case for Provisioned IOPS SSD. General Purpose SSD balances cost and speed, a larger class does not fix storage variance, and magnetic storage is no longer offered.",
+    "services": [
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html"
+    ]
+  },
+  {
+    "id": "3.3-012",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.4"
+    ],
+    "stem": "A team moves an I/O-heavy application to Aurora. I/O charges have become a large and unpredictable share of the monthly Aurora bill, although performance is fine. Finance wants steadier costs. Which change addresses this?",
+    "options": [
+      {
+        "text": "Switch the cluster to the Aurora I/O-Optimized storage configuration",
+        "correct": true,
+        "rationale": "I/O-Optimized removes per-request read and write I/O charges, which makes cost predictable for I/O-intensive workloads."
+      },
+      {
+        "text": "Provision a higher IOPS rate on the Aurora cluster volume",
+        "correct": false,
+        "rationale": "Aurora does not use provisioned IOPS volumes; its cluster volume grows by itself, so there is no IOPS setting to raise."
+      },
+      {
+        "text": "Add Aurora Replicas to share the read load",
+        "correct": false,
+        "rationale": "Replicas add instance cost and do not remove the per-I/O billing model."
+      },
+      {
+        "text": "Convert the cluster to RDS for MySQL with gp3 storage",
+        "correct": false,
+        "rationale": "This is a migration with its own cost and effort, and it gives up Aurora features without being required."
+      }
+    ],
+    "explanation": "The constraint is cost predictability when I/O charges dominate, not speed. Aurora I/O-Optimized bills without a per-I/O charge. Provisioned IOPS does not exist for Aurora volumes, and replicas or an engine change do not address the billing model.",
+    "services": [
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+    ]
+  },
+  {
+    "id": "3.3-013",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.5",
+      "3.3.13"
+    ],
+    "stem": "A mobile back end built from Lambda functions connects directly to an Aurora MySQL cluster. During a sale the database rejects connections with \"too many connections\" errors even though queries are light. The team wants a fix with minimal code change. What should the solutions architect do?",
+    "options": [
+      {
+        "text": "Create an RDS Proxy for the cluster and point the functions at the proxy endpoint",
+        "correct": true,
+        "rationale": "The proxy pools and shares connections, so thousands of short-lived functions use a small number of database connections."
+      },
+      {
+        "text": "Add Aurora Replicas and route all function connections to the reader endpoint of the cluster",
+        "correct": false,
+        "rationale": "Replicas add read capacity but each function still opens its own connections, and writes still hit the writer."
+      },
+      {
+        "text": "Put an ElastiCache cluster in front of the database for every query",
+        "correct": false,
+        "rationale": "A cache lowers repeated reads but does not limit how many connections the functions open, and it needs application changes."
+      },
+      {
+        "text": "Raise the memory of the writer instance so it can hold more connections",
+        "correct": false,
+        "rationale": "This only moves the limit higher and costs more, while connection storms from Lambda can exhaust any fixed ceiling."
+      }
+    ],
+    "explanation": "Connection exhaustion from many short-lived clients is what RDS Proxy solves, with little change beyond the endpoint. Replicas and caches address read load, and a larger instance only delays the problem.",
+    "services": [
+      "rds-proxy",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "3.3-014",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.5"
+    ],
+    "stem": "An application connects to an RDS for MySQL Multi-AZ instance. During failovers, applications drop their connections and need a long time to reconnect, which hurts the checkout flow. Which feature reduces the disruption without redesigning the application?",
+    "options": [
+      {
+        "text": "A read replica in a second Availability Zone used as the main endpoint",
+        "correct": false,
+        "rationale": "A replica is read-only and is promoted by hand, so it does not give clients a seamless failover target."
+      },
+      {
+        "text": "A CloudFront distribution in front of the database",
+        "correct": false,
+        "rationale": "CloudFront serves HTTP content and cannot proxy database connections."
+      },
+      {
+        "text": "RDS Proxy in the same VPC, with the application using the proxy endpoint",
+        "correct": true,
+        "rationale": "The proxy keeps client connections open and connects to the new primary during a failover, shortening the outage clients see."
+      },
+      {
+        "text": "A larger DB instance class so failover completes faster",
+        "correct": false,
+        "rationale": "Instance size does not change how long clients take to reconnect after a failover."
+      }
+    ],
+    "explanation": "The constraint is dropped connections and slow reconnection during failover. RDS Proxy preserves application connections and redirects them to the new primary. A replica, a CDN or more compute does not.",
+    "services": [
+      "rds-proxy",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "3.3-015",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.5"
+    ],
+    "stem": "Which statement about Amazon RDS Proxy is correct for a design review?",
+    "options": [
+      {
+        "text": "It spreads read-only queries across replicas by itself in every engine",
+        "correct": false,
+        "rationale": "Read spreading is done by endpoints, such as the Aurora reader endpoint, rather than by the proxy alone."
+      },
+      {
+        "text": "It must run in the same VPC as the database and cannot be publicly accessible",
+        "correct": true,
+        "rationale": "RDS Proxy is a private component: it is placed in the database VPC and clients reach it through that network."
+      },
+      {
+        "text": "It caches query results so repeated reads never reach the database",
+        "correct": false,
+        "rationale": "RDS Proxy pools connections; it is not a query cache, so repeated queries still run on the database."
+      },
+      {
+        "text": "It requires the application code to use a new SDK",
+        "correct": false,
+        "rationale": "Most applications only change the connection endpoint to the proxy."
+      }
+    ],
+    "explanation": "RDS Proxy pools connections, enforces IAM and Secrets Manager credentials and lives in the database VPC without a public endpoint. It does not cache results or spread reads, and it needs little application change.",
+    "services": [
+      "rds-proxy"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "3.3-016",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.6",
+      "3.3.11"
+    ],
+    "stem": "A company runs a self-managed MySQL 8 database on EC2 and wants to move it to Amazon RDS for MySQL with minimal downtime. The application and schema must not change at all. Which approach is the BEST fit?",
+    "options": [
+      {
+        "text": "Use DMS Schema Conversion to rewrite the schema for Aurora PostgreSQL first",
+        "correct": false,
+        "rationale": "Converting to another engine is a heterogeneous project that changes the application and is not required."
+      },
+      {
+        "text": "Export the data to CSV files and import them into RDS during a weekend outage while the application is stopped",
+        "correct": false,
+        "rationale": "A manual export causes long downtime and risks losing changes made while the export runs."
+      },
+      {
+        "text": "Rebuild the data in DynamoDB tables and rewrite the queries",
+        "correct": false,
+        "rationale": "This changes the data model and the application, against the stated constraint."
+      },
+      {
+        "text": "Migrate homogeneously with native tools or DMS and ongoing replication until cutover",
+        "correct": true,
+        "rationale": "The engine stays the same, so the schema carries over and replication keeps both sides in sync until a short cutover."
+      }
+    ],
+    "explanation": "Same engine and minimal downtime is a homogeneous migration: native tools or DMS with ongoing replication, and no schema conversion. Other options change the engine, the model or the downtime window.",
+    "services": [
+      "dms",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/data-migrations.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3.3-017",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.6",
+      "3.3.11"
+    ],
+    "stem": "A company will migrate an on-premises Oracle database that uses PL/SQL stored procedures to Aurora PostgreSQL. Which solution handles BOTH the code and the data MOST completely?",
+    "options": [
+      {
+        "text": "Use DMS full load and change data capture alone, with no schema conversion step",
+        "correct": false,
+        "rationale": "DMS moves data but does not convert stored procedures or schema differences between engines."
+      },
+      {
+        "text": "Restore an Oracle backup directly into an Aurora PostgreSQL cluster using the native Oracle restore tools",
+        "correct": false,
+        "rationale": "A backup from one engine cannot be restored into a different engine."
+      },
+      {
+        "text": "DMS Schema Conversion for schema and procedures, then DMS full load plus change data capture",
+        "correct": true,
+        "rationale": "The engine changes, so structure and code must be converted first, and DMS then moves and syncs the data."
+      },
+      {
+        "text": "Use DataSync to copy the Oracle data files to the Aurora cluster volume over the network",
+        "correct": false,
+        "rationale": "DataSync copies files and has no way to load database files into an Aurora engine."
+      }
+    ],
+    "explanation": "A change of engine is heterogeneous: schema conversion handles structure and code, then DMS moves the data. DMS alone leaves the schema unconverted, and file-level copies or backups cannot cross engines.",
+    "services": [
+      "dms",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3.3-018",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.6",
+      "3.3.8"
+    ],
+    "stem": "A bank wants to detect fraud rings by following relationships between accounts, devices and addresses several hops deep, and the queries must return in milliseconds. Which database type and service fit BEST?",
+    "options": [
+      {
+        "text": "A graph database, using Amazon Neptune",
+        "correct": true,
+        "rationale": "Neptune stores nodes and relationships and is built for queries that traverse many hops quickly."
+      },
+      {
+        "text": "A relational database, using Aurora with self-joins on a relationship table",
+        "correct": false,
+        "rationale": "Many-hop traversal with repeated self-joins becomes slow and complex as the connected data grows."
+      },
+      {
+        "text": "A wide-column database, using Amazon Keyspaces",
+        "correct": false,
+        "rationale": "Keyspaces serves Cassandra-style key lookups, not multi-hop relationship traversals."
+      },
+      {
+        "text": "A key-value database, using DynamoDB with one item per account",
+        "correct": false,
+        "rationale": "DynamoDB fetches items by key quickly but has no native traversal of relationships."
+      }
+    ],
+    "explanation": "Highly connected data and multi-hop queries are the graph model, which Neptune provides. Relational joins, wide-column lookups and key-value access can store the data but do not traverse relationships efficiently.",
+    "services": [
+      "neptune"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html"
+    ]
+  },
+  {
+    "id": "3.3-019",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.6",
+      "3.3.8"
+    ],
+    "stem": "A company runs an Apache Cassandra cluster on EC2 and spends much of its time patching nodes and adding capacity. The application uses CQL, and the team wants to stop managing servers and keep the application code. Which service should they use?",
+    "options": [
+      {
+        "text": "Amazon DocumentDB",
+        "correct": false,
+        "rationale": "DocumentDB is compatible with the MongoDB API and would need the application rewritten."
+      },
+      {
+        "text": "Amazon Neptune",
+        "correct": false,
+        "rationale": "Neptune is a graph database queried with graph languages, not CQL."
+      },
+      {
+        "text": "Amazon RDS for MySQL",
+        "correct": false,
+        "rationale": "This is relational and would need a new data model and new queries."
+      },
+      {
+        "text": "Amazon Keyspaces",
+        "correct": true,
+        "rationale": "Keyspaces runs Cassandra-compatible tables serverlessly, so the CQL application keeps working with no nodes to patch."
+      }
+    ],
+    "explanation": "The application speaks Cassandra and the team wants no servers, so Amazon Keyspaces fits. DocumentDB and Neptune use other models and APIs, and RDS needs a full redesign.",
+    "services": [
+      "keyspaces"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html"
+    ]
+  },
+  {
+    "id": "3.3-020",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.6",
+      "3.3.8"
+    ],
+    "stem": "A startup has an application that stores JSON documents in MongoDB on EC2 and uses the MongoDB driver. The team wants a managed database with the fewest application changes. Which service fits?",
+    "options": [
+      {
+        "text": "Amazon Keyspaces",
+        "correct": false,
+        "rationale": "Keyspaces is for Cassandra workloads and would need the code rewritten for a different query language."
+      },
+      {
+        "text": "Amazon DocumentDB",
+        "correct": true,
+        "rationale": "DocumentDB is a managed document database that works with MongoDB drivers and tools, so code changes stay small."
+      },
+      {
+        "text": "Amazon Aurora PostgreSQL-compatible",
+        "correct": false,
+        "rationale": "A relational engine needs a schema design and queries to be reworked."
+      },
+      {
+        "text": "Amazon ElastiCache for Valkey",
+        "correct": false,
+        "rationale": "An in-memory cache is not a durable document store and would not hold the system of record."
+      }
+    ],
+    "explanation": "MongoDB-compatible, managed and minimal changes is Amazon DocumentDB. The alternatives use different data models or are caches rather than databases.",
+    "services": [
+      "documentdb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.3-021",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.7",
+      "3.3.9"
+    ],
+    "stem": "Aiko Tanaka runs fraud reports on an RDS for MySQL primary that also serves checkout. The reports slow checkout during business hours. The reports tolerate data that is a few seconds old, and the team can change the report connection string. Which solution is MOST appropriate?",
+    "options": [
+      {
+        "text": "Enable Multi-AZ and run the reports on the standby instance",
+        "correct": false,
+        "rationale": "In a Multi-AZ instance deployment the standby does not accept connections, so reports cannot run there."
+      },
+      {
+        "text": "Create a read replica and point the reporting tools at the replica endpoint",
+        "correct": true,
+        "rationale": "The replica copies data from the primary and serves the long-running reads, which keeps the primary free for checkout."
+      },
+      {
+        "text": "Double the storage size of the primary instance",
+        "correct": false,
+        "rationale": "More storage does not remove contention between reports and checkout on the same instance."
+      },
+      {
+        "text": "Schedule the reports on the primary at lunchtime only",
+        "correct": false,
+        "rationale": "This limits when the reports run rather than isolating them, and it still burdens the primary."
+      }
+    ],
+    "explanation": "Isolating long reads from the transactional primary is the job of a read replica, and the report tools can use its own endpoint. A Multi-AZ instance standby does not serve reads, and storage or timing changes leave the contention in place.",
+    "services": [
+      "read-replicas",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+    ]
+  },
+  {
+    "id": "3.3-022",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.7",
+      "3.3.9"
+    ],
+    "stem": "Brightwater Outfitters has an Aurora MySQL cluster with one writer and three replicas. The fraud team wants to run heavy analytics on two larger replicas without affecting shopper reads on the others, and without tracking instance names in code. What should the team configure?",
+    "options": [
+      {
+        "text": "Use the cluster endpoint for the analytics tools so Aurora picks a replica automatically",
+        "correct": false,
+        "rationale": "The cluster endpoint always points to the writer, so analytics would run on the primary."
+      },
+      {
+        "text": "Create a separate RDS for MySQL instance and copy the data to it every night",
+        "correct": false,
+        "rationale": "This adds a second database and stale data, where Aurora already offers a built-in way to isolate readers."
+      },
+      {
+        "text": "Enable Multi-AZ on the writer instance to add dedicated analytics capacity",
+        "correct": false,
+        "rationale": "Aurora is already spread across zones, and a standby is not a separate pool of analytics capacity."
+      },
+      {
+        "text": "A custom endpoint that maps the two larger replicas to the analytics tools",
+        "correct": true,
+        "rationale": "A custom endpoint groups chosen instances behind one name, so analytics use that group and shoppers use the reader endpoint."
+      }
+    ],
+    "explanation": "The need is to dedicate certain replicas to a workload. Aurora custom endpoints do exactly that. The cluster endpoint is the writer, and a nightly copy adds stale data and extra management.",
+    "services": [
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html"
+    ]
+  },
+  {
+    "id": "3.3-023",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.7",
+      "3.3.9"
+    ],
+    "stem": "A team adds an RDS for PostgreSQL read replica, but the read load on the primary does not change. The application still uses the primary endpoint for every query. What must happen for the replica to take load?",
+    "options": [
+      {
+        "text": "The application must send its read-only queries to the replica endpoint",
+        "correct": true,
+        "rationale": "RDS does not route reads for you, so the application or driver has to target the replica endpoint for read traffic."
+      },
+      {
+        "text": "Nothing; RDS automatically spreads reads across the primary and the replica",
+        "correct": false,
+        "rationale": "Plain RDS has no automatic read routing, so all traffic goes where the connection string points."
+      },
+      {
+        "text": "Enable Multi-AZ so the replica becomes the writer",
+        "correct": false,
+        "rationale": "Multi-AZ is a separate failover feature and does not turn a replica into a read target."
+      },
+      {
+        "text": "Stop and start the primary so the replica is picked up",
+        "correct": false,
+        "rationale": "A restart does not change which endpoint the application connects to."
+      }
+    ],
+    "explanation": "Read replicas serve only the traffic sent to their own endpoint, so the application must be pointed there. RDS performs no automatic routing, and Multi-AZ and restarts are unrelated to read distribution.",
+    "services": [
+      "read-replicas",
+      "rds-proxy"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "3.3-024",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.8",
+      "3.3.12"
+    ],
+    "stem": "A SaaS company hosts hundreds of small tenant databases. Each is idle most of the day, and some spike unpredictably when customers log in. The team wants a MySQL-compatible database that scales capacity automatically and does not pay for peak size all day. Which option fits BEST?",
+    "options": [
+      {
+        "text": "Provisioned Aurora instances sized for each tenant peak",
+        "correct": false,
+        "rationale": "Peak-sized instances run all day and waste money for databases that are quiet most of the time."
+      },
+      {
+        "text": "RDS for MySQL with gp3 storage and a fixed instance class",
+        "correct": false,
+        "rationale": "A fixed class cannot change size with demand, so it is either too small at peaks or too large at idle."
+      },
+      {
+        "text": "Aurora Serverless v2 with a minimum and maximum capacity range",
+        "correct": true,
+        "rationale": "Capacity moves in small steps within the set range, so idle databases stay small and busy ones scale up without dropping connections."
+      },
+      {
+        "text": "DynamoDB provisioned mode with auto scaling",
+        "correct": false,
+        "rationale": "This is a different data model that would require rewriting a MySQL application."
+      }
+    ],
+    "explanation": "Intermittent, unpredictable relational load calls for a serverless option that scales within a range. Aurora Serverless v2 does this for MySQL-compatible data. Provisioned instances and fixed RDS classes cannot follow the load, and DynamoDB changes the engine.",
+    "services": [
+      "aurora-serverless",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html"
+    ]
+  },
+  {
+    "id": "3.3-025",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.8",
+      "3.3.12"
+    ],
+    "stem": "A company needs a primary database for a real-time bidding service. The data must live in memory with microsecond reads and single-digit millisecond writes, and it must survive the loss of an Availability Zone without losing acknowledged writes. Which service fits?",
+    "options": [
+      {
+        "text": "Amazon ElastiCache for Memcached with nodes in several Availability Zones",
+        "correct": false,
+        "rationale": "Memcached is a cache without replication or persistence, so it cannot be a durable primary database."
+      },
+      {
+        "text": "Amazon DynamoDB with eventually consistent reads",
+        "correct": false,
+        "rationale": "DynamoDB reads in single-digit milliseconds, which does not meet the microsecond read requirement."
+      },
+      {
+        "text": "Amazon RDS for MySQL with Provisioned IOPS storage",
+        "correct": false,
+        "rationale": "This is a disk-based relational engine with slower reads and writes than an in-memory database."
+      },
+      {
+        "text": "Amazon MemoryDB, which stores data durably across multiple Availability Zones",
+        "correct": true,
+        "rationale": "MemoryDB is a durable in-memory database that can serve as the primary store, with multi-AZ durability for acknowledged writes."
+      }
+    ],
+    "explanation": "A durable, in-memory primary database with microsecond reads is Amazon MemoryDB. ElastiCache is mainly a cache, DynamoDB is millisecond-level, and RDS is disk-based.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+    ]
+  },
+  {
+    "id": "3.3-026",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.8"
+    ],
+    "stem": "A manufacturer ingests millions of timestamped sensor readings every minute and queries them by time range, for example the last hour per machine. Which database type fits BEST?",
+    "options": [
+      {
+        "text": "A graph database such as Amazon Neptune",
+        "correct": false,
+        "rationale": "Graphs model relationships and are not optimized for time-ordered ingestion."
+      },
+      {
+        "text": "A purpose-built time series database such as Amazon Timestream",
+        "correct": true,
+        "rationale": "Time series stores are built for high-volume timestamped writes and time-range queries."
+      },
+      {
+        "text": "A document database such as Amazon DocumentDB",
+        "correct": false,
+        "rationale": "Documents hold nested records and lack time-based storage and query functions."
+      },
+      {
+        "text": "A relational database with one row per reading in a single table",
+        "correct": false,
+        "rationale": "A single growing table with time-range scans becomes slow and costly at this volume."
+      }
+    ],
+    "explanation": "The data is timestamped and queried by time, so a time series store is the right type. The other models can hold it but are not tuned for this pattern.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/timestream/latest/developerguide/what-is-timestream.html"
+    ]
+  },
+  {
+    "id": "3.3-027",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.10"
+    ],
+    "stem": "A company designs a relational tier for a read-heavy catalogue accessed by a Lambda API. It needs high read throughput, no connection exhaustion and low latency for hot items. Which architecture meets all three?",
+    "options": [
+      {
+        "text": "A single large Aurora writer with the Lambda functions connecting directly",
+        "correct": false,
+        "rationale": "One writer carries every read and every connection, so throughput and connection limits remain risks."
+      },
+      {
+        "text": "RDS Multi-AZ instance with a standby and ElastiCache only",
+        "correct": false,
+        "rationale": "The standby does not serve reads and nothing pools the connections from the functions."
+      },
+      {
+        "text": "Aurora with replicas using the reader endpoint, RDS Proxy for connections and ElastiCache for hot items",
+        "correct": true,
+        "rationale": "Replicas add read capacity, the proxy protects connections from Lambda, and the cache answers hot reads in memory."
+      },
+      {
+        "text": "DynamoDB with provisioned capacity and a relational schema copied one to one",
+        "correct": false,
+        "rationale": "This changes the engine and data model, and relational features such as joins are lost."
+      }
+    ],
+    "explanation": "Three requirements map to three components: read scale from replicas, connection control from RDS Proxy, and hot-item latency from a cache. Designs missing one of them leave a bottleneck.",
+    "services": [
+      "aurora",
+      "rds-proxy",
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "3.3-028",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.10",
+      "3.3.12"
+    ],
+    "stem": "A news site stores articles in DynamoDB and reads the same popular items millions of times per hour. Response time must drop to microseconds, and the team wants minimal code change. Eventual consistency is acceptable. Which solution fits?",
+    "options": [
+      {
+        "text": "Add a DAX cluster and use the DAX client in the application",
+        "correct": true,
+        "rationale": "DAX is a DynamoDB-compatible in-memory cache that returns eventually consistent reads in microseconds with few code changes."
+      },
+      {
+        "text": "Add an ElastiCache for Valkey cluster and write cache-aside logic in the application code",
+        "correct": false,
+        "rationale": "This works but needs custom caching code to fill and read the cache, which is more change than DAX."
+      },
+      {
+        "text": "Increase the table read capacity units tenfold",
+        "correct": false,
+        "rationale": "More capacity avoids throttling but leaves read latency in the single-digit millisecond range."
+      },
+      {
+        "text": "Create a global table with a replica in every Region",
+        "correct": false,
+        "rationale": "Replicas place data near users in other Regions but do not bring reads down to microseconds."
+      }
+    ],
+    "explanation": "DynamoDB reads served in microseconds with the least change point to DAX. ElastiCache needs custom cache logic, more capacity does not reduce latency, and global tables address distance.",
+    "services": [
+      "dynamodb",
+      "dax"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html"
+    ]
+  },
+  {
+    "id": "3.3-029",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.12",
+      "3.3.3"
+    ],
+    "stem": "A DynamoDB table partitioned by order date throttles writes on sale day, although consumed capacity is far below the provisioned total. Almost every write that day uses the same date value. What is the BEST fix?",
+    "options": [
+      {
+        "text": "Use a high-cardinality partition key such as order ID, or add a calculated suffix to spread writes",
+        "correct": true,
+        "rationale": "Writes spread across many partitions, so the table can use its full throughput instead of hitting one partition limit."
+      },
+      {
+        "text": "Double the provisioned write capacity of the table",
+        "correct": false,
+        "rationale": "Extra capacity is divided across partitions, and a single hot partition still hits its own per-second ceiling."
+      },
+      {
+        "text": "Switch the table to eventually consistent writes",
+        "correct": false,
+        "rationale": "Writes are always applied once; consistency choice applies to reads, not to write throttling."
+      },
+      {
+        "text": "Add a DAX cluster in front of the table",
+        "correct": false,
+        "rationale": "DAX caches reads and does not absorb writes to a hot partition."
+      }
+    ],
+    "explanation": "Throttling below the total capacity signals a hot partition key. A high-cardinality or sharded key spreads the writes. More capacity, a consistency setting and a read cache do not relieve a single hot partition.",
+    "services": [
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+    ]
+  },
+  {
+    "id": "3.3-030",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.12",
+      "3.3.8"
+    ],
+    "stem": "A company is building a new application that needs multi-row transactions, complex joins and ad hoc SQL reporting, with automatic storage growth and fast replica creation. Which database type and service fit BEST?",
+    "options": [
+      {
+        "text": "Amazon DynamoDB, a key-value store with eventually consistent reads and on-demand capacity",
+        "correct": false,
+        "rationale": "DynamoDB excels at key-based access but has no native joins or ad hoc SQL reporting."
+      },
+      {
+        "text": "Amazon Keyspaces, a wide-column store designed for Cassandra-style access patterns",
+        "correct": false,
+        "rationale": "Keyspaces serves Cassandra-style access patterns without joins."
+      },
+      {
+        "text": "Amazon Aurora, a relational engine with a shared volume",
+        "correct": true,
+        "rationale": "Aurora supports SQL, joins and transactions, grows its storage automatically and adds replicas quickly because they share the volume."
+      },
+      {
+        "text": "Amazon Neptune, a graph database designed for relationship traversal queries",
+        "correct": false,
+        "rationale": "Neptune targets relationship traversal, not general SQL reporting and joins."
+      }
+    ],
+    "explanation": "Joins, transactions and SQL reporting define the relational model, and Aurora adds auto-growing shared storage. The other services use access models without joins.",
+    "services": [
+      "aurora",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+    ]
+  },
+  {
+    "id": "3.3-031",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.12"
+    ],
+    "stem": "A company chooses between RDS for MySQL and Aurora MySQL-compatible for a production system that needs several read replicas with very low replica lag and storage that grows without resizing. Which statement supports choosing Aurora?",
+    "options": [
+      {
+        "text": "Aurora replicas each keep a private copy of the data on their own EBS volume and replicate from the writer",
+        "correct": false,
+        "rationale": "This describes RDS read replicas; Aurora separates compute from a shared storage layer."
+      },
+      {
+        "text": "Aurora replicas share the cluster volume, so lag is low and replicas attach quickly",
+        "correct": true,
+        "rationale": "The shared volume avoids copying data to each replica, which keeps lag small and adds replicas fast."
+      },
+      {
+        "text": "Aurora requires the storage size to be set up front when the cluster is created",
+        "correct": false,
+        "rationale": "Aurora storage grows automatically, so no size is chosen up front."
+      },
+      {
+        "text": "Aurora supports only a single reader instance per cluster, so replicas are limited",
+        "correct": false,
+        "rationale": "An Aurora cluster supports many replicas, which is a reason to choose it for read scaling."
+      }
+    ],
+    "explanation": "Aurora separates compute from a shared cluster volume, which gives low replica lag, fast replica creation and automatic growth. RDS replicas keep private copies, and the other claims are untrue of Aurora.",
+    "services": [
+      "aurora",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+    ]
+  },
+  {
+    "id": "3.3-032",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.11",
+      "3.3.6"
+    ],
+    "stem": "A vendor application is certified only on PostgreSQL and uses PostgreSQL extensions. The company wants a managed relational database and cannot change the application. Which option should the solutions architect choose?",
+    "options": [
+      {
+        "text": "Amazon RDS for MySQL with a schema converted from PostgreSQL",
+        "correct": false,
+        "rationale": "Changing to MySQL breaks the PostgreSQL extensions and adds conversion work."
+      },
+      {
+        "text": "Amazon DynamoDB with a table per entity",
+        "correct": false,
+        "rationale": "A key-value store changes the data model and discards the SQL the application relies on."
+      },
+      {
+        "text": "Amazon DocumentDB with the data stored as documents",
+        "correct": false,
+        "rationale": "DocumentDB speaks the MongoDB API, which the application does not use."
+      },
+      {
+        "text": "Amazon RDS for PostgreSQL, or Aurora PostgreSQL-compatible if the extensions are supported",
+        "correct": true,
+        "rationale": "The engine already matches the application, so no code or query changes are needed."
+      }
+    ],
+    "explanation": "The best engine is the one the application already speaks. Keeping PostgreSQL avoids any rewrite, while MySQL, DynamoDB or DocumentDB each force one.",
+    "services": [
+      "rds",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+    ]
+  },
+  {
+    "id": "3.3-033",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.11",
+      "3.3.9"
+    ],
+    "stem": "A company is moving a licensed SQL Server application with SQL Server-specific features and wants a managed service that keeps those features without rewriting queries. Which choice fits BEST?",
+    "options": [
+      {
+        "text": "Amazon Aurora PostgreSQL-compatible after converting the schema",
+        "correct": false,
+        "rationale": "Aurora is compatible with MySQL and PostgreSQL only, so this needs conversion and a code rewrite."
+      },
+      {
+        "text": "Amazon Aurora MySQL-compatible with the stored procedures rewritten",
+        "correct": false,
+        "rationale": "This also needs a full code rewrite for a different engine."
+      },
+      {
+        "text": "Amazon RDS for SQL Server",
+        "correct": true,
+        "rationale": "It runs the SQL Server engine as a managed service, so the application features and T-SQL code continue to work."
+      },
+      {
+        "text": "Amazon DynamoDB with an application-side join layer",
+        "correct": false,
+        "rationale": "This changes the data model and removes SQL Server features entirely."
+      }
+    ],
+    "explanation": "Keeping SQL Server-specific features with no rewrite means staying on that engine, which RDS for SQL Server offers. Aurora does not run SQL Server.",
+    "services": [
+      "rds",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+    ]
+  },
+  {
+    "id": "3.3-034",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.10",
+      "3.3.13"
+    ],
+    "stem": "Rafael Ortiz designs a shopping-basket store. It must answer repeated reads of the same basket in microseconds while the application uses the DynamoDB API. Baskets are updated often, and the latest update must be visible after a write through the same client. Which design is the BEST fit?",
+    "options": [
+      {
+        "text": "A DAX cluster in front of DynamoDB with the application using the DAX client for reads and writes",
+        "correct": true,
+        "rationale": "Writes pass through DAX to DynamoDB and update the item cache, and repeated eventually consistent reads return in microseconds."
+      },
+      {
+        "text": "An ElastiCache for Memcached cluster filled by the application with lazy loading",
+        "correct": false,
+        "rationale": "Lazy loading can return stale baskets after an update, and the application needs custom cache code."
+      },
+      {
+        "text": "A higher provisioned write capacity on the table",
+        "correct": false,
+        "rationale": "More write capacity does not accelerate repeated reads."
+      },
+      {
+        "text": "An RDS read replica holding a copy of the basket data",
+        "correct": false,
+        "rationale": "The data is in DynamoDB, so a relational replica is not an option."
+      }
+    ],
+    "explanation": "DynamoDB-API baskets that are read repeatedly call for DAX, which is write-through and needs the least change. Memcached needs custom code and may serve stale data, and the other options do not accelerate reads.",
+    "services": [
+      "elasticache",
+      "dax",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html"
+    ]
+  },
+  {
+    "id": "3.3-035",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.2"
+    ],
+    "stem": "A company deployed DAX in front of a DynamoDB table, but a function that issues strongly consistent reads shows no latency improvement. What explains this?",
+    "options": [
+      {
+        "text": "DAX caches only writes, never reads",
+        "correct": false,
+        "rationale": "DAX caches read results and writes through to the table."
+      },
+      {
+        "text": "The DAX cluster must be placed in a different Region from the table",
+        "correct": false,
+        "rationale": "DAX runs in the VPC of the application, in the same Region as the table."
+      },
+      {
+        "text": "DAX works only with tables in provisioned capacity mode",
+        "correct": false,
+        "rationale": "DAX works with either capacity mode."
+      },
+      {
+        "text": "DAX passes strongly consistent reads through to DynamoDB and does not cache them",
+        "correct": true,
+        "rationale": "Only eventually consistent reads are served from the DAX caches, so strongly consistent reads still hit the table."
+      }
+    ],
+    "explanation": "Strongly consistent reads bypass the DAX cache, so a workload built on them gains nothing. The stem rules out other causes, because DAX caches reads and has no capacity-mode restriction.",
+    "services": [
+      "dax",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html"
+    ]
+  },
+  {
+    "id": "3.3-036",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.9",
+      "3.3.7"
+    ],
+    "select": 2,
+    "stem": "An Aurora MySQL-compatible cluster serves a read-heavy storefront. Read demand varies during the day, and the application should not have to track individual replica names. Which actions meet these needs? (Select TWO.)",
+    "options": [
+      {
+        "text": "Configure Aurora Auto Scaling to add and remove replicas based on a metric",
+        "correct": true,
+        "rationale": "Replicas follow the read demand automatically, which plain RDS read replicas do not do."
+      },
+      {
+        "text": "Create RDS read replicas by hand for every busy period",
+        "correct": false,
+        "rationale": "Manual replicas need constant attention and do not follow the changing demand."
+      },
+      {
+        "text": "Send all reads to the cluster endpoint",
+        "correct": false,
+        "rationale": "The cluster endpoint points to the writer and would load it with reads."
+      },
+      {
+        "text": "Enable Multi-AZ on the writer and route reads to the standby",
+        "correct": false,
+        "rationale": "Aurora does not provide a readable standby in this way, and the reader endpoint already covers reads."
+      },
+      {
+        "text": "Send read-only connections to the cluster reader endpoint",
+        "correct": true,
+        "rationale": "The reader endpoint spreads connections across the available Aurora Replicas, so the application tracks no instance names."
+      }
+    ],
+    "explanation": "Read demand that varies calls for replicas that scale automatically, and an endpoint that hides their names. Aurora Auto Scaling and the reader endpoint provide both, while the cluster endpoint targets the writer.",
+    "services": [
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+    ]
+  },
+  {
+    "id": "3.3-037",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.13",
+      "3.3.2"
+    ],
+    "select": 2,
+    "stem": "A catalogue service reads product data from a relational database. Product details change a few times a day, and the team wants lower database load and bounded staleness. Which actions meet these requirements? (Select TWO.)",
+    "options": [
+      {
+        "text": "Disable caching and add a bigger database instance",
+        "correct": false,
+        "rationale": "This does not reduce repeated reads and costs more."
+      },
+      {
+        "text": "Use lazy loading from ElastiCache so only requested products are cached",
+        "correct": true,
+        "rationale": "Items enter the cache on first use, so memory holds only products that are actually read."
+      },
+      {
+        "text": "Set a TTL on each cached product that matches how much staleness is acceptable",
+        "correct": true,
+        "rationale": "The expiry guarantees that an old entry is eventually reloaded from the database."
+      },
+      {
+        "text": "Cache every product with write-through even if it is never read",
+        "correct": false,
+        "rationale": "This fills the cache with unread items and doubles every write for no benefit."
+      },
+      {
+        "text": "Set no TTL so entries stay forever",
+        "correct": false,
+        "rationale": "Entries would never refresh, so staleness would be unbounded."
+      }
+    ],
+    "explanation": "Lazy loading caches what is read, and a TTL puts a ceiling on staleness. Together they cut database load while keeping data fresh enough. Write-through of everything wastes memory, and no TTL removes the bound.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  },
+  {
+    "id": "3.3-038",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.5"
+    ],
+    "select": 2,
+    "stem": "A company puts RDS Proxy in front of an RDS for PostgreSQL database used by a Lambda-based API. Which benefits does the proxy provide? (Select TWO.)",
+    "options": [
+      {
+        "text": "It caches query results so repeated queries skip the database",
+        "correct": false,
+        "rationale": "RDS Proxy does not cache query results; every query still reaches the database."
+      },
+      {
+        "text": "It adds read replicas automatically when load grows",
+        "correct": false,
+        "rationale": "Replicas are created separately; the proxy only manages connections."
+      },
+      {
+        "text": "It makes the database publicly reachable from the internet",
+        "correct": false,
+        "rationale": "The proxy is private and cannot be publicly accessible."
+      },
+      {
+        "text": "It pools and shares database connections among many clients",
+        "correct": true,
+        "rationale": "Many short-lived function connections map onto a small number of database connections."
+      },
+      {
+        "text": "It keeps client connections and connects to the standby during a failover",
+        "correct": true,
+        "rationale": "Failover is shorter for applications because the proxy handles the reconnect."
+      }
+    ],
+    "explanation": "RDS Proxy is about connections: pooling them and shortening failovers. It does not cache results, create replicas or expose the database publicly.",
+    "services": [
+      "rds-proxy",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "3.3-039",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.4",
+      "3.3.3"
+    ],
+    "select": 2,
+    "stem": "A write-heavy order database on RDS for MySQL shows high disk latency and the working set no longer fits in memory. Which actions address the cause? (Select TWO.)",
+    "options": [
+      {
+        "text": "Move the storage to Provisioned IOPS SSD with a rate that matches the peak",
+        "correct": true,
+        "rationale": "Consistent, high I/O capacity addresses the disk latency directly."
+      },
+      {
+        "text": "Move to a memory-optimized instance class",
+        "correct": true,
+        "rationale": "More memory keeps the hot data and indexes cached, so fewer reads go to disk."
+      },
+      {
+        "text": "Add read replicas and send all traffic to them",
+        "correct": false,
+        "rationale": "Replicas do not take the write traffic that drives the latency."
+      },
+      {
+        "text": "Move the database to magnetic storage to reduce cost",
+        "correct": false,
+        "rationale": "Magnetic storage is deprecated and slower."
+      },
+      {
+        "text": "Disable automated backups to free disk bandwidth",
+        "correct": false,
+        "rationale": "This weakens recovery and does not fix an under-sized storage and memory configuration."
+      }
+    ],
+    "explanation": "The symptoms are slow disk I/O and a working set larger than memory. Faster provisioned storage and more memory attack both. Replicas serve reads only, and magnetic storage would be slower still.",
+    "services": [
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html"
+    ]
+  },
+  {
+    "id": "3.3-040",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.6",
+      "3.3.11"
+    ],
+    "select": 2,
+    "stem": "A company migrates a SQL Server database to Aurora MySQL-compatible with minimal downtime. Which steps are required? (Select TWO.)",
+    "options": [
+      {
+        "text": "Use DMS alone and skip schema conversion",
+        "correct": false,
+        "rationale": "DMS does not convert procedures and engine-specific code."
+      },
+      {
+        "text": "Copy the SQL Server data files to the Aurora volume with DataSync",
+        "correct": false,
+        "rationale": "File copies cannot be attached to a different engine."
+      },
+      {
+        "text": "Convert the schema and code with DMS Schema Conversion or the AWS Schema Conversion Tool",
+        "correct": true,
+        "rationale": "The engine changes, so tables, procedures and code must be converted first."
+      },
+      {
+        "text": "Run DMS with a full load and ongoing change data capture until cutover",
+        "correct": true,
+        "rationale": "The task copies existing rows and then replicates changes, so downtime is limited to the cutover."
+      },
+      {
+        "text": "Restore a SQL Server backup file into the Aurora cluster",
+        "correct": false,
+        "rationale": "Backups of one engine cannot be restored into another."
+      }
+    ],
+    "explanation": "A change of engine needs conversion of structure and code, then data movement with replication. DMS alone leaves the schema unconverted, and backups and file copies cannot cross engines.",
+    "services": [
+      "dms",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3.3-041",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.3",
+      "3.3.2"
+    ],
+    "select": 2,
+    "stem": "A news site has about nine reads for every write against RDS for MySQL, and the same articles are requested again and again. Which actions best reduce the load on the primary? (Select TWO.)",
+    "options": [
+      {
+        "text": "Cache frequently requested articles in ElastiCache",
+        "correct": true,
+        "rationale": "Repeated requests are answered from memory, so they never reach the database."
+      },
+      {
+        "text": "Add a second primary that accepts writes in RDS for MySQL",
+        "correct": false,
+        "rationale": "Standard RDS for MySQL has no second writer, and writes are not the problem."
+      },
+      {
+        "text": "Increase the number of write capacity units on the instance",
+        "correct": false,
+        "rationale": "RDS for MySQL has no write capacity units; they belong to DynamoDB."
+      },
+      {
+        "text": "Disable the binary log to speed up writes",
+        "correct": false,
+        "rationale": "The logs are needed for replication and recovery, and writes are not the issue."
+      },
+      {
+        "text": "Add read replicas and send read-only queries to their endpoints",
+        "correct": true,
+        "rationale": "Replicas spread read work across more instances and keep the primary for writes."
+      }
+    ],
+    "explanation": "A read-heavy pattern is relieved by copying reads (replicas) and remembering them (a cache). Write-oriented changes miss the actual problem.",
+    "services": [
+      "read-replicas",
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+    ]
+  },
+  {
+    "id": "3.3-042",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.12",
+      "3.3.4"
+    ],
+    "select": 2,
+    "stem": "A team compares DynamoDB on-demand and provisioned mode for a new table. Which statements are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "A table can never change between modes after creation",
+        "correct": false,
+        "rationale": "A table can be switched between modes, with limits on how often."
+      },
+      {
+        "text": "On-demand needs no capacity planning and bills per request",
+        "correct": true,
+        "rationale": "It follows traffic automatically and charges for the reads and writes performed."
+      },
+      {
+        "text": "Provisioned mode bills for the capacity set, used or not, and throttles above it",
+        "correct": true,
+        "rationale": "It suits steady, forecastable workloads where capacity can be tuned for cost."
+      },
+      {
+        "text": "Provisioned mode scales instantly to any new peak with no limits",
+        "correct": false,
+        "rationale": "It throttles above the set capacity unless auto scaling raises it in time."
+      },
+      {
+        "text": "On-demand mode cannot be used with global tables",
+        "correct": false,
+        "rationale": "On-demand tables can be part of global tables."
+      }
+    ],
+    "explanation": "On-demand is per request with no planning, and provisioned is billed by capacity and throttles above it. The other statements are untrue.",
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+    ]
+  },
+  {
+    "id": "3.3-043",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.2",
+      "3.3.12"
+    ],
+    "select": 2,
+    "stem": "A team evaluates DAX and ElastiCache. Which statements are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "DAX caches strongly consistent reads for microsecond latency",
+        "correct": false,
+        "rationale": "Strongly consistent reads bypass the DAX cache."
+      },
+      {
+        "text": "ElastiCache for Memcached provides automatic failover by default",
+        "correct": false,
+        "rationale": "Memcached has no replication or automatic failover."
+      },
+      {
+        "text": "DAX can cache a relational database through the SQL API",
+        "correct": false,
+        "rationale": "DAX works only with DynamoDB."
+      },
+      {
+        "text": "DAX is DynamoDB-compatible and needs only the DAX client in place of the DynamoDB client",
+        "correct": true,
+        "rationale": "API compatibility means few application changes for DynamoDB reads."
+      },
+      {
+        "text": "ElastiCache can sit in front of any database, with the application filling and reading the cache",
+        "correct": true,
+        "rationale": "It is a general cache, and the cache logic lives in application code."
+      }
+    ],
+    "explanation": "DAX is purpose-built for DynamoDB and API compatible, while ElastiCache is a general cache that the application manages. DAX does not cache strongly consistent reads, and Memcached lacks failover.",
+    "services": [
+      "dax",
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html",
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
+    ]
+  },
+  {
+    "id": "3.3-044",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.8",
+      "3.3.12"
+    ],
+    "select": 3,
+    "stem": "Match data models to services for a new platform. Which THREE pairings are correct? (Select THREE.)",
+    "options": [
+      {
+        "text": "Joins and multi-row transactions with Amazon Neptune",
+        "correct": false,
+        "rationale": "Neptune is a graph database, not a relational SQL engine."
+      },
+      {
+        "text": "A MongoDB application with Amazon MemoryDB",
+        "correct": false,
+        "rationale": "MemoryDB is an in-memory database for Valkey or Redis OSS workloads."
+      },
+      {
+        "text": "Highly connected social relationships with Amazon Neptune",
+        "correct": true,
+        "rationale": "Neptune is the graph database for traversing relationships."
+      },
+      {
+        "text": "An existing Cassandra application with Amazon Keyspaces",
+        "correct": true,
+        "rationale": "Keyspaces is Cassandra-compatible and serverless."
+      },
+      {
+        "text": "JSON documents used through the MongoDB API with Amazon DocumentDB",
+        "correct": true,
+        "rationale": "DocumentDB is MongoDB-compatible."
+      },
+      {
+        "text": "A durable primary key-value store with microsecond writes using Amazon Keyspaces",
+        "correct": false,
+        "rationale": "Keyspaces is disk-based and does not give microsecond writes."
+      }
+    ],
+    "explanation": "Each purpose-built database matches one data model: graph, Cassandra and MongoDB. The other pairings assign a service to a model it does not serve.",
+    "services": [
+      "neptune",
+      "keyspaces",
+      "documentdb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html",
+      "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html",
+      "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.3-045",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.1",
+      "3.3.7"
+    ],
+    "select": 2,
+    "stem": "A global retailer wants low-latency access for users on three continents. One workload is a relational catalogue on Aurora with mostly reads, and another is a key-value basket store with writes from every Region. Which services meet the needs? (Select TWO.)",
+    "options": [
+      {
+        "text": "A DAX cluster in each Region over one DynamoDB table",
+        "correct": false,
+        "rationale": "DAX caches reads only, and writes would still go to the single table Region."
+      },
+      {
+        "text": "A cross-AZ Multi-AZ instance for the basket store",
+        "correct": false,
+        "rationale": "Multi-AZ is within one Region and is a relational feature."
+      },
+      {
+        "text": "An Aurora global database with a secondary cluster in each user Region for the catalogue",
+        "correct": true,
+        "rationale": "Secondary clusters serve local reads from a replicated copy."
+      },
+      {
+        "text": "A DynamoDB global table with a replica in each Region for baskets",
+        "correct": true,
+        "rationale": "Every replica accepts local reads and writes."
+      },
+      {
+        "text": "A single Aurora cluster with replicas in more Availability Zones",
+        "correct": false,
+        "rationale": "Zones within one Region do not shorten the distance to other continents."
+      }
+    ],
+    "explanation": "The relational reads need local copies, which Aurora Global Database gives, and the key-value writes in every Region need multi-active replicas, which global tables give.",
+    "services": [
+      "aurora-global-database",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+    ]
+  },
+  {
+    "id": "3.3-046",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.7",
+      "3.3.9"
+    ],
+    "select": 2,
+    "stem": "A team plans RDS read replicas for reporting. Which statements about RDS read replicas are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "A replica can be promoted to a standalone instance as a manual recovery step",
+        "correct": true,
+        "rationale": "Promotion makes it an independent writable instance."
+      },
+      {
+        "text": "RDS automatically adds and removes replicas as load changes",
+        "correct": false,
+        "rationale": "RDS does not autoscale read replicas; Aurora Auto Scaling does that for Aurora."
+      },
+      {
+        "text": "Replicas always return the latest committed write",
+        "correct": false,
+        "rationale": "Asynchronous replication means a replica may be behind."
+      },
+      {
+        "text": "A replica accepts writes and sends them to the primary",
+        "correct": false,
+        "rationale": "RDS read replicas are read-only."
+      },
+      {
+        "text": "Replication is asynchronous, so a replica can lag slightly behind the primary",
+        "correct": true,
+        "rationale": "Reads from a replica are eventually consistent."
+      }
+    ],
+    "explanation": "RDS replicas are asynchronous and can be promoted by hand, but they are read-only and do not autoscale.",
+    "services": [
+      "read-replicas"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "3.3-047",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.10",
+      "3.3.5",
+      "3.3.13"
+    ],
+    "select": 3,
+    "stem": "Brightwater Outfitters redesigns its sale-day database tier. Product pages are read-heavy, the Lambda API opens many connections, and baskets are written constantly. Which actions form the best design? (Select THREE.)",
+    "options": [
+      {
+        "text": "Place RDS Proxy between the Lambda functions and the database",
+        "correct": true,
+        "rationale": "The proxy pools the connections the function instances open."
+      },
+      {
+        "text": "Keep baskets in DynamoDB on-demand with customer ID as the partition key",
+        "correct": true,
+        "rationale": "Constant writes spread over many keys scale without capacity planning."
+      },
+      {
+        "text": "Put every basket write through one Aurora writer sized for the peak",
+        "correct": false,
+        "rationale": "A single writer remains the write limit and costs more at idle."
+      },
+      {
+        "text": "Use order date as the DynamoDB partition key for baskets",
+        "correct": false,
+        "rationale": "All writes on sale day would hit one hot partition."
+      },
+      {
+        "text": "Add read replicas to take the basket writes",
+        "correct": false,
+        "rationale": "Replicas never accept writes."
+      },
+      {
+        "text": "Add Aurora Replicas and use the reader endpoint for product page reads",
+        "correct": true,
+        "rationale": "Replicas scale the read-heavy product pages."
+      }
+    ],
+    "explanation": "Each tier has its own bottleneck: reads need replicas, connections need a proxy, and constant writes need a database that spreads them. The wrong options keep a write bottleneck or a hot key.",
+    "services": [
+      "aurora",
+      "rds-proxy",
+      "elasticache",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+    ]
+  },
+  {
+    "id": "3.3-048",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.11",
+      "3.3.6"
+    ],
+    "select": 2,
+    "stem": "A company has an application on self-managed PostgreSQL and wants a managed service with the fewest application changes. Which options qualify? (Select TWO.)",
+    "options": [
+      {
+        "text": "Amazon DocumentDB",
+        "correct": false,
+        "rationale": "It uses the MongoDB API and a document model."
+      },
+      {
+        "text": "Amazon Keyspaces",
+        "correct": false,
+        "rationale": "It uses the Cassandra query language and a wide-column model."
+      },
+      {
+        "text": "Amazon Neptune",
+        "correct": false,
+        "rationale": "It is a graph database queried with graph languages."
+      },
+      {
+        "text": "Amazon RDS for PostgreSQL",
+        "correct": true,
+        "rationale": "The engine stays PostgreSQL, so the schema and queries carry over."
+      },
+      {
+        "text": "Amazon Aurora PostgreSQL-compatible",
+        "correct": true,
+        "rationale": "It is compatible with PostgreSQL, so applications connect with their existing drivers."
+      }
+    ],
+    "explanation": "Keeping PostgreSQL means both RDS for PostgreSQL and Aurora PostgreSQL-compatible fit. The other services use different engines and APIs.",
+    "services": [
+      "aurora",
+      "rds",
+      "dms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+    ]
+  },
+  {
+    "id": "3.3-049",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.12",
+      "3.3.4"
+    ],
+    "select": 2,
+    "stem": "A team considers Aurora Serverless v2 for a development database and a steady production database. Which statements are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "Capacity scales in small steps between a minimum and maximum ACU range",
+        "correct": true,
+        "rationale": "The range bounds both cost and capacity, and scaling does not drop connections."
+      },
+      {
+        "text": "Provisioned instances with a commitment are usually cheaper for steady, high, predictable load",
+        "correct": true,
+        "rationale": "Paying for flexibility that steady load does not use is wasted."
+      },
+      {
+        "text": "Serverless v2 requires a new cluster and cannot mix with provisioned instances",
+        "correct": false,
+        "rationale": "Serverless v2 and provisioned instances can coexist in a cluster."
+      },
+      {
+        "text": "Capacity is set in a fixed number of instances and never changes",
+        "correct": false,
+        "rationale": "Scaling within a range is the point of Serverless v2."
+      },
+      {
+        "text": "The 0 ACU option applies to every Aurora version",
+        "correct": false,
+        "rationale": "The scale-to-zero option depends on support in the engine version."
+      }
+    ],
+    "explanation": "Serverless v2 follows variable load within a range, while steady and predictable production load is cheaper on provisioned, committed capacity.",
+    "services": [
+      "aurora-serverless",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html"
+    ]
+  },
+  {
+    "id": "3.3-050",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.9",
+      "3.3.7"
+    ],
+    "select": 2,
+    "stem": "An application reads from an RDS replica just after writing. Users sometimes see old data. Which actions fix this? (Select TWO.)",
+    "options": [
+      {
+        "text": "Convert the replica into a Multi-AZ standby",
+        "correct": false,
+        "rationale": "A standby is not a read target and does not change consistency."
+      },
+      {
+        "text": "Switch the replica to synchronous replication",
+        "correct": false,
+        "rationale": "RDS read replicas replicate asynchronously only."
+      },
+      {
+        "text": "Send reads that must see the latest write to the primary endpoint",
+        "correct": true,
+        "rationale": "The primary always has the newest committed data."
+      },
+      {
+        "text": "Keep replicas for reads that tolerate a small delay, such as reports",
+        "correct": true,
+        "rationale": "Eventual consistency is fine for data that does not have to be fresh."
+      },
+      {
+        "text": "Add more replicas to remove replication lag",
+        "correct": false,
+        "rationale": "More replicas do not make replication synchronous."
+      }
+    ],
+    "explanation": "Replicas are eventually consistent, so reads that need the latest write go to the writer, and the rest can use replicas.",
+    "services": [
+      "read-replicas"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "3.3-051",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.13",
+      "3.3.2"
+    ],
+    "select": 2,
+    "stem": "A team picks an ElastiCache engine for session data that must survive node failure and for a simple object cache. Which statements guide the choice? (Select TWO.)",
+    "options": [
+      {
+        "text": "Memcached suits a simple, multi-threaded object cache without replication needs",
+        "correct": true,
+        "rationale": "It scales by node count and has no durable features."
+      },
+      {
+        "text": "Memcached supports automatic failover with replicas",
+        "correct": false,
+        "rationale": "Memcached has no replication."
+      },
+      {
+        "text": "Valkey cannot store sorted sets or lists",
+        "correct": false,
+        "rationale": "Valkey supports rich data types."
+      },
+      {
+        "text": "ElastiCache requires a relational database as its backing store",
+        "correct": false,
+        "rationale": "It can front any store or run alone."
+      },
+      {
+        "text": "Valkey or Redis OSS supports replicas and automatic failover for sessions",
+        "correct": true,
+        "rationale": "Replication keeps sessions when a node fails."
+      }
+    ],
+    "explanation": "Pick Valkey or Redis OSS for failover and rich types, and Memcached for the simple object cache.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
+    ]
+  },
+  {
+    "id": "3.3-052",
+    "taskId": "3.3",
+    "kind": "order",
+    "objectives": [
+      "3.3.6",
+      "3.3.11"
+    ],
+    "stem": "Arrange the steps of a heterogeneous Oracle to Aurora PostgreSQL migration in the correct order.",
+    "steps": [
+      "Assess the Oracle source and convert the schema and code with DMS Schema Conversion",
+      "Create the Aurora PostgreSQL target and apply the converted schema",
+      "Run a DMS full load with ongoing change data capture",
+      "Validate the data and test the application against the target",
+      "Cut over the application and stop replication"
+    ],
+    "explanation": "Conversion comes first because the engine changes, then the target holds the schema, DMS loads and replicates, and validation precedes the cutover.",
+    "services": [
+      "dms",
+      "aurora"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3.3-053",
+    "taskId": "3.3",
+    "kind": "order",
+    "objectives": [
+      "3.3.2",
+      "3.3.13"
+    ],
+    "stem": "Arrange the read path of a lazy-loading cache in the order it executes.",
+    "steps": [
+      "The application asks the cache for the item",
+      "The cache returns a miss",
+      "The application reads the item from the database",
+      "The application writes the item to the cache with a TTL",
+      "The application returns the item to the caller"
+    ],
+    "explanation": "Lazy loading checks the cache first, falls back to the database on a miss, then fills the cache so the next read hits.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  },
+  {
+    "id": "3.3-054",
+    "taskId": "3.3",
+    "kind": "order",
+    "objectives": [
+      "3.3.9",
+      "3.3.7"
+    ],
+    "stem": "Arrange the steps to offload reports to an RDS read replica.",
+    "steps": [
+      "Create the read replica from the primary instance",
+      "Wait until the replica status is available",
+      "Point the reporting tools at the replica endpoint",
+      "Monitor replica lag and adjust the replica size if needed"
+    ],
+    "explanation": "The replica must exist and be available before tools use its endpoint, and lag is watched once the workload moves.",
+    "services": [
+      "read-replicas"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "3.3-055",
+    "taskId": "3.3",
+    "kind": "match",
+    "objectives": [
+      "3.3.8",
+      "3.3.6"
+    ],
+    "stem": "Match each workload from a platform migration to the AWS database that fits it.",
+    "pairs": [
+      {
+        "prompt": "A fraud team follows account-to-device relationships several hops deep",
+        "answer": "Amazon Neptune"
+      },
+      {
+        "prompt": "An existing application issues CQL against Cassandra tables",
+        "answer": "Amazon Keyspaces"
+      },
+      {
+        "prompt": "A mobile back end uses MongoDB drivers to store JSON documents",
+        "answer": "Amazon DocumentDB"
+      },
+      {
+        "prompt": "A real-time service needs a durable primary store with microsecond reads",
+        "answer": "Amazon MemoryDB"
+      }
+    ],
+    "distractors": [
+      "Amazon Timestream"
+    ],
+    "explanation": "Each model has its own service: graph, Cassandra, MongoDB and durable in-memory. Timestream is for time series and matches none.",
+    "services": [
+      "neptune",
+      "keyspaces",
+      "documentdb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html",
+      "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html",
+      "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html",
+      "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+    ]
+  },
+  {
+    "id": "3.3-056",
+    "taskId": "3.3",
+    "kind": "match",
+    "objectives": [
+      "3.3.3",
+      "3.3.5",
+      "3.3.4"
+    ],
+    "stem": "Match each symptom in the Brightwater sale-day review to the change that addresses it.",
+    "pairs": [
+      {
+        "prompt": "Thousands of Lambda functions exhaust database connections",
+        "answer": "RDS Proxy"
+      },
+      {
+        "prompt": "Fraud reports slow checkout on the RDS primary",
+        "answer": "A read replica for the reports"
+      },
+      {
+        "prompt": "DynamoDB writes throttle on one partition key value",
+        "answer": "A higher-cardinality partition key"
+      },
+      {
+        "prompt": "Aurora I/O charges are large and unpredictable",
+        "answer": "Aurora I/O-Optimized"
+      }
+    ],
+    "distractors": [
+      "A larger DAX cluster"
+    ],
+    "explanation": "Connections, report isolation, hot keys and I/O billing each have one fix. A bigger DAX cluster speeds reads and fits none of these symptoms.",
+    "services": [
+      "rds-proxy",
+      "aurora",
+      "dynamodb",
+      "read-replicas"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+    ]
+  },
+  {
+    "id": "3.3-057",
+    "taskId": "3.3",
+    "kind": "match",
+    "objectives": [
+      "3.3.4",
+      "3.3.12"
+    ],
+    "stem": "Match each provisioned-mode DynamoDB workload to the capacity units it needs.",
+    "pairs": [
+      {
+        "prompt": "100 strongly consistent reads per second of 6 KB items",
+        "answer": "200 RCUs"
+      },
+      {
+        "prompt": "100 eventually consistent reads per second of 6 KB items",
+        "answer": "100 RCUs"
+      },
+      {
+        "prompt": "50 standard writes per second of 2.5 KB items",
+        "answer": "150 WCUs"
+      },
+      {
+        "prompt": "40 transactional writes per second of 1 KB items",
+        "answer": "80 WCUs"
+      }
+    ],
+    "distractors": [
+      "400 WCUs"
+    ],
+    "explanation": "Round each item up, then apply the consistency or transaction factor. The distractor total matches none of the four calculations.",
+    "services": [
+      "dynamodb",
+      "dynamodb-capacity-modes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+    ]
+  },
+  {
+    "id": "3.3-058",
+    "taskId": "3.3",
+    "kind": "match",
+    "objectives": [
+      "3.3.13",
+      "3.3.2"
+    ],
+    "stem": "Match each caching requirement at Brightwater to the service or engine that fits.",
+    "pairs": [
+      {
+        "prompt": "A leaderboard cache needing sorted sets and automatic failover",
+        "answer": "ElastiCache for Valkey"
+      },
+      {
+        "prompt": "A simple multi-threaded object cache with no replication",
+        "answer": "ElastiCache for Memcached"
+      },
+      {
+        "prompt": "Microsecond reads of a DynamoDB table with minimal code change",
+        "answer": "DynamoDB Accelerator (DAX)"
+      },
+      {
+        "prompt": "A durable in-memory primary database across Availability Zones",
+        "answer": "Amazon MemoryDB"
+      }
+    ],
+    "explanation": "Each requirement names one feature: sorted sets and failover, simple multi-threaded caching, DynamoDB API compatibility or durable primary storage.",
+    "services": [
+      "elasticache",
+      "dax"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html",
+      "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+    ]
+  },
+  {
+    "id": "3.3-059",
+    "taskId": "3.3",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters prepares for a flash sale. Product pages read an Aurora MySQL-compatible cluster (one writer, two replicas). The mobile API runs on Lambda and connects to the writer. Baskets are stored in DynamoDB on-demand and the same baskets are read repeatedly. Jonas Feld expects ten times the usual traffic.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "3.3.9",
+          "3.3.7"
+        ],
+        "stem": "Product page reads must use the replicas without the application tracking instance names. What should Jonas configure?",
+        "options": [
+          {
+            "text": "Point the product page reads at the cluster endpoint of Aurora",
+            "correct": false,
+            "rationale": "The cluster endpoint always targets the writer."
+          },
+          {
+            "text": "Point product page reads at the Aurora reader endpoint",
+            "correct": true,
+            "rationale": "The reader endpoint spreads read connections across replicas as they are added or removed."
+          },
+          {
+            "text": "Hard-code each replica instance endpoint in the application configuration files",
+            "correct": false,
+            "rationale": "This tracks instance names and breaks when replicas change."
+          },
+          {
+            "text": "Create a manual RDS snapshot every hour and read from the restored copy",
+            "correct": false,
+            "rationale": "Snapshots are backups and are not a read path."
+          }
+        ],
+        "explanation": "The reader endpoint is the built-in way to spread read-only traffic over replicas. The cluster endpoint is the writer, and hard-coded names create fragile code."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.3.5"
+        ],
+        "stem": "During a load test the Lambda functions open more connections than the writer allows. Which change fixes this with the LEAST code change?",
+        "options": [
+          {
+            "text": "Add ten more Aurora Replicas",
+            "correct": false,
+            "rationale": "Replicas do not reduce connections on the writer from the functions."
+          },
+          {
+            "text": "Create an RDS Proxy for the functions",
+            "correct": true,
+            "rationale": "The proxy pools connections, so many functions share a few database connections."
+          },
+          {
+            "text": "Add DAX in front of Aurora",
+            "correct": false,
+            "rationale": "DAX works only with DynamoDB."
+          },
+          {
+            "text": "Switch Lambda to a smaller memory size",
+            "correct": false,
+            "rationale": "Function memory does not control database connections."
+          }
+        ],
+        "explanation": "Connection storms from many short-lived functions are solved by pooling with RDS Proxy. The other changes miss the connection limit."
+      },
+      {
+        "kind": "multi",
+        "objectives": [
+          "3.3.13",
+          "3.3.12"
+        ],
+        "select": 2,
+        "stem": "The same baskets are read repeatedly, and microsecond latency is wanted with little code change. Which actions help? (Select TWO.)",
+        "options": [
+          {
+            "text": "Add a DAX cluster and use the DAX client",
+            "correct": true,
+            "rationale": "DAX serves repeated eventually consistent reads from memory in microseconds."
+          },
+          {
+            "text": "Use a partition key with many distinct values such as customer ID",
+            "correct": true,
+            "rationale": "Evenly spread keys avoid hot partitions on sale day."
+          },
+          {
+            "text": "Use order date as the partition key",
+            "correct": false,
+            "rationale": "It concentrates sale-day writes on one partition."
+          },
+          {
+            "text": "Switch to provisioned mode at the expected peak",
+            "correct": false,
+            "rationale": "A forecast peak risks throttling, and it does not reduce latency."
+          },
+          {
+            "text": "Use strongly consistent reads for all lookups",
+            "correct": false,
+            "rationale": "These bypass DAX and cost twice as many read units."
+          }
+        ],
+        "explanation": "DAX gives microsecond repeated reads with minimal change, and a high-cardinality key keeps writes spread. The other options create a hot key, risk throttling or bypass the cache."
+      }
+    ],
+    "services": [
+      "rds-proxy",
+      "aurora",
+      "elasticache",
+      "dax",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+    ]
+  },
+  {
+    "id": "3.3-060",
+    "taskId": "3.3",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters acquires a small shop that runs SQL Server on-premises with many T-SQL stored procedures. Rafael Ortiz will move it to Aurora PostgreSQL-compatible. After launch, shoppers in Asia-Pacific need fast catalogue reads, and Noor Haddad wants a second Region for disaster recovery.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "3.3.6",
+          "3.3.11"
+        ],
+        "stem": "Which migration approach covers the stored procedures and the data with minimal downtime?",
+        "options": [
+          {
+            "text": "DMS Schema Conversion for the code, then DMS full load plus change data capture",
+            "correct": true,
+            "rationale": "The engine changes, so code is converted first, and then data is copied and kept in sync until cutover."
+          },
+          {
+            "text": "DMS full load only, then rewrite the stored procedures by hand after cutover",
+            "correct": false,
+            "rationale": "DMS does not convert procedures, and a full load alone misses changes made during the copy."
+          },
+          {
+            "text": "Native SQL Server backup restored into Aurora",
+            "correct": false,
+            "rationale": "A backup cannot be restored into another engine."
+          },
+          {
+            "text": "DataSync copying the database files to Aurora",
+            "correct": false,
+            "rationale": "DataSync copies files and cannot load them into a different engine."
+          }
+        ],
+        "explanation": "A heterogeneous migration needs conversion plus data movement. Skipping conversion or using file-level tools leaves the target unusable."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.3.1",
+          "3.3.7"
+        ],
+        "stem": "Which solution gives Asia-Pacific shoppers local reads and a second Region for recovery?",
+        "options": [
+          {
+            "text": "Add replicas in more Availability Zones of the primary Region",
+            "correct": false,
+            "rationale": "They stay in the primary Region, so distance and Regional risk remain."
+          },
+          {
+            "text": "Take daily snapshots and restore them in Asia-Pacific on demand",
+            "correct": false,
+            "rationale": "Restores are slow and stale, so they are not local reads."
+          },
+          {
+            "text": "Add a secondary Region cluster with Aurora Global Database",
+            "correct": true,
+            "rationale": "A read-only secondary cluster serves local reads and can be promoted after a Regional failure."
+          },
+          {
+            "text": "Place CloudFront in front of the Aurora cluster",
+            "correct": false,
+            "rationale": "CloudFront cannot serve database queries."
+          }
+        ],
+        "explanation": "Reads near users plus a second Region for DR are what Aurora Global Database provides. Same-Region replicas, snapshots and a CDN do not."
+      }
+    ],
+    "services": [
+      "dms",
+      "aurora",
+      "aurora-global-database"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+    ]
+  },
+  {
+    "id": "3.3-061",
+    "taskId": "3.3",
+    "kind": "single",
+    "objectives": [
+      "3.3.2",
+      "3.3.8"
+    ],
+    "stem": "A small team wants a Valkey cache in front of its database. Traffic is unpredictable, and the team does not want to choose node types, count nodes or resize anything as demand changes. Which option meets this with the LEAST operational overhead?",
+    "options": [
+      {
+        "text": "A node-based ElastiCache cluster with Auto Scaling policies written by the team",
+        "correct": false,
+        "rationale": "Node-based clusters need node types and counts chosen and managed by the team."
+      },
+      {
+        "text": "A fleet of Memcached nodes running on self-managed EC2 instances",
+        "correct": false,
+        "rationale": "Self-managed instances add patching and scaling work on top of the node choices."
+      },
+      {
+        "text": "An RDS read replica used as an in-memory read tier for hot rows",
+        "correct": false,
+        "rationale": "A replica is a disk-based database copy and not an in-memory cache."
+      },
+      {
+        "text": "ElastiCache Serverless",
+        "correct": true,
+        "rationale": "It scales memory, compute and network automatically, so there are no nodes to size or resize."
+      }
+    ],
+    "explanation": "The deciding constraint is no capacity management for a cache. ElastiCache Serverless scales itself, while node-based clusters and EC2-hosted caches need sizing and operations, and a replica is not an in-memory cache.",
+    "services": [
+      "elasticache"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+    ]
+  },
+  {
+    "id": "3.3-062",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.1",
+      "3.3.7"
+    ],
+    "select": 2,
+    "stem": "A team compares an RDS Multi-AZ instance deployment with an RDS read replica. Which statements are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "The Multi-AZ standby serves read-only queries to reduce load on the primary",
+        "correct": false,
+        "rationale": "A single-standby deployment does not accept reads."
+      },
+      {
+        "text": "A read replica fails over to automatically without any action when the primary fails",
+        "correct": false,
+        "rationale": "Plain RDS replicas are promoted by hand and are not automatic failover targets."
+      },
+      {
+        "text": "Both features copy data synchronously to guarantee zero lag",
+        "correct": false,
+        "rationale": "Replicas copy asynchronously."
+      },
+      {
+        "text": "The Multi-AZ standby is copied synchronously and exists for failover, not for reads",
+        "correct": true,
+        "rationale": "The standby is not a read target in an instance deployment."
+      },
+      {
+        "text": "A read replica is copied asynchronously and can serve read traffic from its own endpoint",
+        "correct": true,
+        "rationale": "Replicas scale reads, at the price of possible lag."
+      }
+    ],
+    "explanation": "Multi-AZ is for availability and a replica is for read scale; the two differ in copy mode, reads and failover.",
+    "services": [
+      "rds-multi-az",
+      "read-replicas"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    ]
+  },
+  {
+    "id": "3.3-063",
+    "taskId": "3.3",
+    "kind": "multi",
+    "objectives": [
+      "3.3.10",
+      "3.3.12"
+    ],
+    "select": 2,
+    "stem": "A company runs an intermittent reporting application on Lambda that talks to a MySQL-compatible database. Load is quiet most of the day and spikes unpredictably, and the functions open many connections. Which actions form the best design? (Select TWO.)",
+    "options": [
+      {
+        "text": "Use Aurora Serverless v2 so capacity follows the load",
+        "correct": true,
+        "rationale": "Capacity scales within a range, so quiet periods stay small and spikes are served."
+      },
+      {
+        "text": "Place RDS Proxy between the functions and the database",
+        "correct": true,
+        "rationale": "The proxy pools the connections the functions open."
+      },
+      {
+        "text": "Use one very large provisioned instance sized for the peak",
+        "correct": false,
+        "rationale": "It pays for peak capacity all day."
+      },
+      {
+        "text": "Add three read replicas and no proxy",
+        "correct": false,
+        "rationale": "Replicas do not reduce the number of connections from the functions."
+      },
+      {
+        "text": "Move the data to a data warehouse cluster that runs all day",
+        "correct": false,
+        "rationale": "A warehouse is the wrong tool and runs continuously for an intermittent application."
+      }
+    ],
+    "explanation": "Spiky relational load wants serverless capacity, and many short-lived clients want connection pooling.",
+    "services": [
+      "aurora-serverless",
+      "rds-proxy"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  }
+]

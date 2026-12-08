@@ -1,0 +1,2915 @@
+[
+  {
+    "id": "3.5-001",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.7",
+      "3.5.9"
+    ],
+    "stem": "Brightwater Outfitters wants website clickstream events in an S3 data lake. A delay of a minute or two is acceptable. Rafael Ortiz wants no consumer code to write or servers to run, and the events must be delivered to S3 automatically. Which solution meets these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "text": "A Kinesis data stream with an EC2 consumer fleet that writes batches to S3",
+        "correct": false,
+        "rationale": "This works but adds consumer code and instances to run and scale, which the stem rules out."
+      },
+      {
+        "text": "An Amazon MSK cluster with a self-written Kafka consumer application running on AWS Fargate tasks",
+        "correct": false,
+        "rationale": "Nothing in the stem calls for Kafka, and the cluster and consumer add operating work."
+      },
+      {
+        "text": "An Amazon Data Firehose stream with S3 as its destination",
+        "correct": true,
+        "rationale": "Firehose buffers records and delivers them to S3 itself, so there is no consumer code or infrastructure to operate."
+      },
+      {
+        "text": "A Lambda function that writes each event to S3 as its own object",
+        "correct": false,
+        "rationale": "This creates a huge number of tiny objects and needs custom code and retry handling."
+      }
+    ],
+    "explanation": "The qualifiers are near real time delivery and least operational overhead, so a fully managed delivery service fits. Firehose buffers and writes to S3 without consumers, whereas a stream or Kafka cluster needs code and capacity.",
+    "services": [
+      "firehose",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+    ]
+  },
+  {
+    "id": "3.5-002",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.7",
+      "3.5.2"
+    ],
+    "stem": "A company runs a Kafka-based order pipeline on-premises. Its producers and consumers use the Apache Kafka client libraries, and the team wants to move to AWS with no code changes and without managing brokers. Which service should they choose?",
+    "options": [
+      {
+        "text": "Amazon MSK",
+        "correct": true,
+        "rationale": "MSK runs open-source Apache Kafka as a managed service, so existing Kafka clients and tooling keep working."
+      },
+      {
+        "text": "Amazon Kinesis Data Streams",
+        "correct": false,
+        "rationale": "Kinesis uses its own API, so the Kafka client code would need to be rewritten."
+      },
+      {
+        "text": "Amazon Data Firehose",
+        "correct": false,
+        "rationale": "Firehose delivers data to destinations and does not offer Kafka topics or client APIs."
+      },
+      {
+        "text": "Amazon SQS with a standard queue",
+        "correct": false,
+        "rationale": "SQS is a message queue without topics, partitions or the Kafka protocol."
+      }
+    ],
+    "explanation": "Kafka compatibility is the deciding constraint, so Amazon MSK is the answer. Kinesis, Firehose and SQS each need a different API and code.",
+    "services": [
+      "msk"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+    ]
+  },
+  {
+    "id": "3.5-003",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.7",
+      "3.5.9"
+    ],
+    "stem": "An app emits payment events. A fraud engine, an analytics job and an archiver must each read every event in real time, and an engineer must be able to replay the last two days after a bug fix. Which solution fits BEST?",
+    "options": [
+      {
+        "text": "An Amazon Data Firehose stream delivering the payment events to three separate destinations",
+        "correct": false,
+        "rationale": "Firehose delivers to its destinations and does not keep records for several independent consumers to replay."
+      },
+      {
+        "text": "An SQS standard queue that all three consumers poll",
+        "correct": false,
+        "rationale": "Queue messages are removed after one consumer processes them, so each consumer would see only part of the events."
+      },
+      {
+        "text": "An SNS topic with Lambda subscribers and no stored copy",
+        "correct": false,
+        "rationale": "SNS fans out messages but does not store them for later replay."
+      },
+      {
+        "text": "A Kinesis data stream with longer retention and one consumer per workload",
+        "correct": true,
+        "rationale": "Records stay in the stream for the retention period, and each consumer reads them independently and can replay."
+      }
+    ],
+    "explanation": "Several independent consumers plus replay need a durable log with retention, which Kinesis Data Streams provides. Firehose, SQS and SNS do not retain data for replay.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/introduction.html",
+      "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
+    ]
+  },
+  {
+    "id": "3.5-004",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.6",
+      "3.5.7"
+    ],
+    "stem": "An IoT application writes 6 MB per second to a Kinesis data stream in provisioned mode, in 2,500 records per second. Each shard accepts writes of 1 MB per second or 1,000 records per second. What is the MINIMUM number of shards required?",
+    "options": [
+      {
+        "text": "3 shards",
+        "correct": false,
+        "rationale": "This uses only the record limit, but the 6 MB per second of data needs more shards."
+      },
+      {
+        "text": "6 shards",
+        "correct": true,
+        "rationale": "The data rate needs 6 shards at 1 MB each, and the record rate needs only 3, so the larger figure of 6 applies."
+      },
+      {
+        "text": "2 shards",
+        "correct": false,
+        "rationale": "This divides the data rate by the 2 MB read limit, which is a read figure and not the write limit."
+      },
+      {
+        "text": "8 shards",
+        "correct": false,
+        "rationale": "This overshoots the minimum; the two limits give 6 and 3 shards, so 6 is enough."
+      }
+    ],
+    "explanation": "Shards are sized for both limits, and the larger result wins. Six megabytes per second needs 6 shards and 2,500 records per second needs 3, so 6 is the minimum.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+    ]
+  },
+  {
+    "id": "3.5-005",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.6",
+      "3.5.13"
+    ],
+    "stem": "A provisioned Kinesis stream receives small events at 3,200 records per second, about 0.8 MB per second in total. Each shard accepts writes of 1 MB per second or 1,000 records per second. How many shards does the stream need at minimum?",
+    "options": [
+      {
+        "text": "1 shard",
+        "correct": false,
+        "rationale": "This checks only the 0.8 MB per second and ignores the record limit."
+      },
+      {
+        "text": "4 shards",
+        "correct": true,
+        "rationale": "The data rate fits in one shard, but 3,200 records per second at 1,000 per shard needs 4 shards, and the larger figure wins."
+      },
+      {
+        "text": "2 shards",
+        "correct": false,
+        "rationale": "Two shards accept 2,000 records per second, which is less than the 3,200 required."
+      },
+      {
+        "text": "8 shards",
+        "correct": false,
+        "rationale": "This doubles the requirement without a reason; four shards cover the record rate."
+      }
+    ],
+    "explanation": "Both write limits apply per shard, and the stricter one decides. The record limit needs 4 shards while the data rate needs 1, so the answer is 4.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+    ]
+  },
+  {
+    "id": "3.5-006",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.6",
+      "3.5.10"
+    ],
+    "stem": "A company must move 80 TB of archive files from an on-premises NFS server to S3 for a new design. Its link is 1 Gbps and is shared with business traffic. The business wants the transfer to complete reliably within a few weeks, with verified data. Which solution is the BEST fit?",
+    "options": [
+      {
+        "text": "An AWS Snowball Edge device ordered for the migration",
+        "correct": false,
+        "rationale": "Even shared, a 1 Gbps link can move 80 TB within the few weeks allowed, so shipping a device adds ordering, transit and handling time without a benefit."
+      },
+      {
+        "text": "A script using the S3 CLI to copy files over the shared link",
+        "correct": false,
+        "rationale": "A hand-written copy has no built-in verification, scheduling or parallelism, and it will fight the shared traffic."
+      },
+      {
+        "text": "An S3 File Gateway running as a virtual appliance on premises to perform the copy to S3 for the team",
+        "correct": false,
+        "rationale": "A gateway provides ongoing cached access for applications and is not a bulk migration tool."
+      },
+      {
+        "text": "AWS DataSync over the link or Direct Connect, with scheduled tasks and integrity checks",
+        "correct": true,
+        "rationale": "DataSync is built for fast online transfers with encryption and verification, and a faster link can shorten the time."
+      }
+    ],
+    "explanation": "The need is a verified online bulk transfer in a few weeks, so DataSync is the managed answer, with Direct Connect if more bandwidth is needed. Snowball Edge is no longer available to new customers, and scripts or gateways lack the transfer features.",
+    "services": [
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://aws.amazon.com/snowball/"
+    ]
+  },
+  {
+    "id": "3.5-007",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.3",
+      "3.5.10"
+    ],
+    "stem": "Brightwater Outfitters receives daily order files from fifty suppliers who upload them to an SFTP server run on an aging EC2 instance. The files should land in S3, supplier tooling must keep working, and Jonas Feld wants to retire the server. Which solution fits BEST?",
+    "options": [
+      {
+        "text": "An AWS Transfer Family SFTP server that stores uploaded files directly in the S3 bucket",
+        "correct": true,
+        "rationale": "Suppliers keep their SFTP clients, and the managed endpoint writes into S3 without a server to run."
+      },
+      {
+        "text": "An AWS DataSync agent that pulls files from each supplier on a schedule",
+        "correct": false,
+        "rationale": "DataSync copies from storage you can reach and does not offer an SFTP endpoint for suppliers to upload to."
+      },
+      {
+        "text": "An S3 File Gateway that suppliers mount over NFS from their offices",
+        "correct": false,
+        "rationale": "Suppliers use SFTP clients, and mounting a gateway in fifty offices is not their workflow."
+      },
+      {
+        "text": "An Amazon Data Firehose stream with a public endpoint that receives the file contents from suppliers",
+        "correct": false,
+        "rationale": "Firehose ingests records, not file uploads over SFTP."
+      }
+    ],
+    "explanation": "The suppliers already use SFTP and the server should go away, so the managed SFTP endpoint in front of S3 is the match. DataSync, a file gateway and Firehose do not expose SFTP.",
+    "services": [
+      "transfer-family"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+    ]
+  },
+  {
+    "id": "3.5-008",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.3",
+      "3.5.10"
+    ],
+    "stem": "A company needs to replicate files from an on-premises SMB share to S3 every night. The transfer must be scheduled, encrypted and verified for integrity, and the team does not want to build scripts. Which service meets these requirements?",
+    "options": [
+      {
+        "text": "AWS Transfer Family with an FTPS server",
+        "correct": false,
+        "rationale": "Transfer Family receives uploads from clients and does not pull from an SMB share on a schedule."
+      },
+      {
+        "text": "Amazon Kinesis Data Streams with a producer on the file server",
+        "correct": false,
+        "rationale": "Kinesis handles streams of records, not scheduled file copies."
+      },
+      {
+        "text": "AWS DataSync with a scheduled task between the SMB location and S3",
+        "correct": true,
+        "rationale": "DataSync runs scheduled, encrypted transfers and checks data integrity during and after the copy."
+      },
+      {
+        "text": "AWS Glue with a crawler pointed at the SMB share",
+        "correct": false,
+        "rationale": "A crawler catalogues data in stores and does not copy files on a schedule."
+      }
+    ],
+    "explanation": "Scheduled, verified copies from an SMB share are what DataSync does. Transfer Family, Kinesis and Glue crawlers do other jobs.",
+    "services": [
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "3.5-009",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.3",
+      "3.5.10"
+    ],
+    "stem": "An on-premises application writes reports to an SMB share. The company wants the files stored in S3, with recently used files cached locally for fast access, and no change to the application. Which solution fits BEST?",
+    "options": [
+      {
+        "text": "AWS DataSync running once a day to copy the share to S3",
+        "correct": false,
+        "rationale": "DataSync copies on a schedule and gives no ongoing local access to files stored in S3."
+      },
+      {
+        "text": "AWS Transfer Family with the application uploading over SFTP",
+        "correct": false,
+        "rationale": "This needs the application to change protocol and offers no local cache."
+      },
+      {
+        "text": "A Snowball Edge device placed next to the application servers in the data center for ongoing use",
+        "correct": false,
+        "rationale": "This is not a continuing storage access solution, and Snowball Edge is closed to new customers."
+      },
+      {
+        "text": "Amazon S3 File Gateway deployed on premises, with the application using its SMB share",
+        "correct": true,
+        "rationale": "The gateway presents a local SMB share, stores objects in S3 and caches recent data locally."
+      }
+    ],
+    "explanation": "Ongoing local access to S3-backed files with a cache is Storage Gateway, specifically S3 File Gateway. DataSync is a copy tool, and Transfer Family needs protocol changes.",
+    "services": [
+      "storage-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+    ]
+  },
+  {
+    "id": "3.5-010",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.14",
+      "3.5.4"
+    ],
+    "stem": "A data analyst has a one-time need to convert 2 TB of CSV sales files in S3 into partitioned Parquet for later queries. The analyst knows SQL but has no Spark skills, and no ETL infrastructure should be built. Which approach fits BEST?",
+    "options": [
+      {
+        "text": "An EMR cluster running a Spark script that rewrites the files",
+        "correct": false,
+        "rationale": "This needs Spark skills and a cluster to size and operate for a single conversion."
+      },
+      {
+        "text": "An Athena CTAS query that writes Parquet partitioned by date",
+        "correct": true,
+        "rationale": "CTAS reads the CSV table and writes a new table in Parquet with partitions, using SQL and no infrastructure."
+      },
+      {
+        "text": "A Firehose stream that replays the stored CSV files through its format conversion feature",
+        "correct": false,
+        "rationale": "Firehose converts incoming JSON records and is not a tool for transforming files already stored."
+      },
+      {
+        "text": "A Glue interactive session with Python code written for the conversion",
+        "correct": false,
+        "rationale": "It works but means writing and testing code, where SQL alone suffices for this one-off."
+      }
+    ],
+    "explanation": "A one-time conversion with SQL skills and no infrastructure is the case for Athena CTAS. EMR and Glue code add effort, and Firehose converts streaming JSON.",
+    "services": [
+      "athena",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/ctas-examples.html",
+      "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+    ]
+  },
+  {
+    "id": "3.5-011",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.4",
+      "3.5.14"
+    ],
+    "stem": "A nightly pipeline lands new CSV files in an S3 prefix. A scheduled job should convert only the files added since the last run into Parquet, without reprocessing old files, and the team wants serverless ETL. Which solution fits?",
+    "options": [
+      {
+        "text": "A Glue job that reprocesses the full prefix every night",
+        "correct": false,
+        "rationale": "This works but rereads old data on every run, wasting time and cost."
+      },
+      {
+        "text": "An EMR cluster that runs continuously to watch the prefix",
+        "correct": false,
+        "rationale": "A long-running cluster is not serverless and costs more than a scheduled job."
+      },
+      {
+        "text": "A scheduled AWS Glue ETL job with job bookmarks enabled",
+        "correct": true,
+        "rationale": "The job reads and converts only new data, and bookmarks remember what earlier runs already processed."
+      },
+      {
+        "text": "An Athena query that scans the whole CSV table each night",
+        "correct": false,
+        "rationale": "This rescans all data and is not an incremental pipeline."
+      }
+    ],
+    "explanation": "Incremental, serverless ETL is Glue with job bookmarks. The alternatives either reprocess everything or keep a cluster running.",
+    "services": [
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html"
+    ]
+  },
+  {
+    "id": "3.5-012",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.4",
+      "3.5.1"
+    ],
+    "stem": "A team lands new datasets in S3 every week in formats nobody has documented. Athena queries need table definitions, and the team wants them created and updated automatically. Which feature should they use?",
+    "options": [
+      {
+        "text": "An AWS Glue crawler that infers the schema and writes tables to the Data Catalog",
+        "correct": true,
+        "rationale": "The crawler scans the data, detects format and schema, and creates or updates table definitions on a schedule."
+      },
+      {
+        "text": "A Glue ETL job that rewrites all of the data into one very big file for the analysts",
+        "correct": false,
+        "rationale": "A job transforms data and does not discover schemas for the catalog."
+      },
+      {
+        "text": "An Athena workgroup with a query result location",
+        "correct": false,
+        "rationale": "Workgroups manage query settings and cost, not table definitions."
+      },
+      {
+        "text": "A Lake Formation grant on the S3 location",
+        "correct": false,
+        "rationale": "A grant controls access and does not infer schemas."
+      }
+    ],
+    "explanation": "Automatic schema discovery that feeds the Data Catalog is the crawler. Jobs, workgroups and grants do other work.",
+    "services": [
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html"
+    ]
+  },
+  {
+    "id": "3.5-013",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.12",
+      "3.5.4"
+    ],
+    "stem": "Rafael Ortiz has Spark jobs that process hundreds of terabytes weekly. The jobs use open-source libraries that Glue does not support, and the team wants no cluster to configure, secure or operate. Which option has the LEAST operational overhead?",
+    "options": [
+      {
+        "text": "Amazon EMR Serverless running the existing Spark jobs",
+        "correct": true,
+        "rationale": "EMR Serverless runs open-source frameworks and handles resources for each job, with no cluster to manage."
+      },
+      {
+        "text": "Amazon EMR on EC2 with a permanent cluster sized for the peak",
+        "correct": false,
+        "rationale": "A permanent cluster must be sized, patched and operated by the team."
+      },
+      {
+        "text": "AWS Glue ETL jobs with the libraries rewritten as Glue transforms",
+        "correct": false,
+        "rationale": "This means rewriting the jobs, and the stem says the libraries are not supported."
+      },
+      {
+        "text": "Amazon Athena with the Spark logic expressed as SQL views",
+        "correct": false,
+        "rationale": "Athena runs SQL and cannot run the existing Spark libraries."
+      }
+    ],
+    "explanation": "Existing Spark code with no cluster to operate is EMR Serverless. EMR on EC2 keeps cluster operations, while Glue and Athena require code changes.",
+    "services": [
+      "emr"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html"
+    ]
+  },
+  {
+    "id": "3.5-014",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.12"
+    ],
+    "stem": "A company already runs shared Amazon EKS clusters for its applications. A data team wants to run Spark jobs on the same clusters to improve utilization instead of building separate infrastructure. Which option fits?",
+    "options": [
+      {
+        "text": "Amazon EMR on EC2 with a new dedicated cluster",
+        "correct": false,
+        "rationale": "This creates separate infrastructure, which the team wants to avoid."
+      },
+      {
+        "text": "AWS Glue streaming jobs",
+        "correct": false,
+        "rationale": "Glue is a separate serverless service and does not run on the team shared Kubernetes cluster."
+      },
+      {
+        "text": "Amazon EMR on EKS",
+        "correct": true,
+        "rationale": "It runs EMR jobs on an existing Kubernetes cluster that other applications share."
+      },
+      {
+        "text": "Amazon Athena Spark notebooks",
+        "correct": false,
+        "rationale": "Athena notebooks do not use the existing EKS capacity."
+      }
+    ],
+    "explanation": "Sharing an existing Kubernetes cluster with Spark jobs is EMR on EKS. The other choices build separate infrastructure or use a different service.",
+    "services": [
+      "emr"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/EMR-on-EKS-DevelopmentGuide/emr-eks.html"
+    ]
+  },
+  {
+    "id": "3.5-015",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.12"
+    ],
+    "stem": "An EMR on EC2 cluster runs a long nightly Spark job. Bea Kowalski wants to cut cost without risking the job outputs or the data held on the cluster. Which change is the BEST fit?",
+    "options": [
+      {
+        "text": "Run the core nodes on Spot Instances so the HDFS data capacity is bought cheaply",
+        "correct": false,
+        "rationale": "Core nodes store data, and losing them can lose data or fail the job."
+      },
+      {
+        "text": "Run task nodes on Spot Instances, with core and primary nodes On-Demand",
+        "correct": true,
+        "rationale": "Task nodes hold no data, so losing them does not lose data, and Spot capacity is cheaper."
+      },
+      {
+        "text": "Run the primary node on Spot Instances to reduce the cluster cost",
+        "correct": false,
+        "rationale": "Losing the primary node ends the cluster."
+      },
+      {
+        "text": "Move all nodes to a larger instance type so the job finishes sooner",
+        "correct": false,
+        "rationale": "Larger instances usually raise the hourly cost, and nothing guarantees a net saving."
+      }
+    ],
+    "explanation": "Spot belongs on nodes that hold no data, which are the task nodes. Core and primary nodes need reliable capacity.",
+    "services": [
+      "emr"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html"
+    ]
+  },
+  {
+    "id": "3.5-016",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.1",
+      "3.5.4"
+    ],
+    "stem": "Aiko Tanaka needs to run occasional ad hoc SQL queries against log files in S3 and pays only when queries run. Nothing should be provisioned or loaded first. Which service fits BEST?",
+    "options": [
+      {
+        "text": "Amazon Redshift with a provisioned cluster",
+        "correct": false,
+        "rationale": "A warehouse cluster must be provisioned and loaded, and it bills while it runs."
+      },
+      {
+        "text": "Amazon EMR on EC2 with Hive installed",
+        "correct": false,
+        "rationale": "A cluster must be created and operated, which is more than ad hoc queries need."
+      },
+      {
+        "text": "Amazon OpenSearch Service with the logs indexed first",
+        "correct": false,
+        "rationale": "The logs must be ingested and indexed on a domain you size and pay for."
+      },
+      {
+        "text": "Amazon Athena",
+        "correct": true,
+        "rationale": "Athena queries files in S3 directly with SQL, is serverless and charges for the data each query scans."
+      }
+    ],
+    "explanation": "Serverless SQL on files in S3 with nothing to load is Athena. The other choices all require provisioning or ingestion first.",
+    "services": [
+      "athena"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-017",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.1",
+      "3.5.4"
+    ],
+    "stem": "A retailer runs complex joins across years of sales data. Dozens of analysts run the same dashboards all day, and results must come back quickly and consistently. Which analytics service fits BEST?",
+    "options": [
+      {
+        "text": "Amazon Athena run directly on the raw CSV files",
+        "correct": false,
+        "rationale": "Athena suits ad hoc queries, but heavy repeated workloads from many users on raw CSV are slower and scan more data."
+      },
+      {
+        "text": "Amazon Aurora MySQL-compatible with read replicas",
+        "correct": false,
+        "rationale": "An OLTP engine is not built for large columnar analytical scans."
+      },
+      {
+        "text": "Amazon Redshift as the data warehouse",
+        "correct": true,
+        "rationale": "A columnar warehouse is built for repeated complex queries and many concurrent users."
+      },
+      {
+        "text": "Amazon DynamoDB with a global secondary index",
+        "correct": false,
+        "rationale": "DynamoDB is a key-value store and does not run complex joins."
+      }
+    ],
+    "explanation": "Many concurrent BI users and repeated complex joins point to a data warehouse. Athena is best for ad hoc work, and OLTP or key-value databases do not fit.",
+    "services": [
+      "redshift"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html"
+    ]
+  },
+  {
+    "id": "3.5-018",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.1"
+    ],
+    "stem": "A security team wants to search and visualize application logs with full-text queries and dashboards across millions of log lines. Which service is purpose-built for this?",
+    "options": [
+      {
+        "text": "Amazon OpenSearch Service",
+        "correct": true,
+        "rationale": "It provides full-text search, log analytics and dashboards on indexed data."
+      },
+      {
+        "text": "Amazon Redshift",
+        "correct": false,
+        "rationale": "Redshift is a warehouse for structured analytics, not full-text log search."
+      },
+      {
+        "text": "AWS Glue Data Catalog",
+        "correct": false,
+        "rationale": "The catalog holds metadata and runs no queries or dashboards."
+      },
+      {
+        "text": "Amazon Quick Sight",
+        "correct": false,
+        "rationale": "Quick Sight builds dashboards on data sources but does not index logs for search."
+      }
+    ],
+    "explanation": "Full-text search and log analytics with dashboards is OpenSearch Service. The others handle different layers.",
+    "services": [
+      "opensearch"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-019",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.1",
+      "3.5.2"
+    ],
+    "stem": "A marketing team wants to subscribe to a third-party weather dataset and have new revisions delivered into its S3 bucket for analysis, without building download scripts. Which service should it use?",
+    "options": [
+      {
+        "text": "AWS DataSync",
+        "correct": false,
+        "rationale": "DataSync copies data between storage systems you already own or can reach, and has no catalogue of provider subscriptions."
+      },
+      {
+        "text": "Amazon AppFlow",
+        "correct": false,
+        "rationale": "AppFlow moves data between SaaS applications and AWS and is not a marketplace of datasets."
+      },
+      {
+        "text": "AWS Glue crawlers",
+        "correct": false,
+        "rationale": "Crawlers catalogue data you already hold and do not acquire third-party datasets."
+      },
+      {
+        "text": "AWS Data Exchange",
+        "correct": true,
+        "rationale": "It lets customers find and subscribe to third-party datasets and receive updates into their AWS storage."
+      }
+    ],
+    "explanation": "Finding and subscribing to third-party datasets is the purpose of AWS Data Exchange. The other services move or catalogue data you already have.",
+    "services": [
+      "data-exchange"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/data-exchange/latest/userguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-020",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.7"
+    ],
+    "stem": "A security company streams live video from thousands of cameras to AWS, stores it, and plays it back later for analysis. Which service is designed for this data?",
+    "options": [
+      {
+        "text": "Amazon Kinesis Data Streams",
+        "correct": false,
+        "rationale": "It carries records such as events and logs rather than managed video with playback."
+      },
+      {
+        "text": "Amazon Kinesis Video Streams",
+        "correct": true,
+        "rationale": "It ingests, stores and plays back video from devices at scale."
+      },
+      {
+        "text": "Amazon Data Firehose",
+        "correct": false,
+        "rationale": "Firehose delivers record data to destinations and does not handle video playback."
+      },
+      {
+        "text": "AWS Elemental MediaConvert",
+        "correct": false,
+        "rationale": "It transcodes file-based video and does not ingest live camera streams from devices."
+      }
+    ],
+    "explanation": "Live camera video with storage and playback is Kinesis Video Streams, not the record-oriented streaming services.",
+    "services": [
+      "kinesis-video-streams"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kinesisvideostreams/latest/dg/what-is-kinesis-video.html"
+    ]
+  },
+  {
+    "id": "3.5-021",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.4",
+      "3.5.13"
+    ],
+    "stem": "A company needs to build a new scheduled ETL pipeline that cleans files in S3 and loads them into a lake. A colleague proposes AWS Data Pipeline because an old blog post recommended it. Which choice is BEST for a new design?",
+    "options": [
+      {
+        "text": "AWS Data Pipeline with an EC2 resource for each activity",
+        "correct": false,
+        "rationale": "Data Pipeline is closed to new customers, so it should not anchor a new design."
+      },
+      {
+        "text": "AWS Glue jobs, scheduled with a Glue workflow or trigger",
+        "correct": true,
+        "rationale": "Glue is the serverless ETL service for new pipelines and is not closed to new customers."
+      },
+      {
+        "text": "A fleet of self-managed EC2 instances running cron jobs",
+        "correct": false,
+        "rationale": "This reintroduces servers to patch and monitor for work Glue handles serverlessly."
+      },
+      {
+        "text": "Amazon Kinesis Data Streams with a custom consumer for the files",
+        "correct": false,
+        "rationale": "A stream is for continuous records, and a nightly file job does not need one."
+      }
+    ],
+    "explanation": "New ETL should use the current serverless service. AWS Data Pipeline is closed to new customers, and cron on EC2 or a stream adds work or mismatches batch files.",
+    "services": [
+      "glue",
+      "data-pipeline"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html",
+      "https://docs.aws.amazon.com/datapipeline/latest/DeveloperGuide/what-is-datapipeline.html"
+    ]
+  },
+  {
+    "id": "3.5-022",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.8",
+      "3.5.5"
+    ],
+    "stem": "Aiko Tanaka must let the marketing team query a customer table in the lake but hide the email and phone columns. The data is in S3 and catalogued in Glue. Which solution meets this with the LEAST effort?",
+    "options": [
+      {
+        "text": "Write an S3 bucket policy that denies the sensitive columns",
+        "correct": false,
+        "rationale": "Bucket policies work on objects and prefixes and cannot see columns inside files."
+      },
+      {
+        "text": "Copy the table into a second bucket without those columns and maintain the copy by hand every day",
+        "correct": false,
+        "rationale": "This creates a second copy to keep in sync and is more work than a grant."
+      },
+      {
+        "text": "Attach an IAM policy that allows only the first few columns of the table",
+        "correct": false,
+        "rationale": "IAM cannot express column-level rules on catalogue tables; Lake Formation does."
+      },
+      {
+        "text": "Grant marketing column-level SELECT in AWS Lake Formation, without the sensitive columns",
+        "correct": true,
+        "rationale": "Lake Formation grants fine-grained access on tables and columns over S3 data and the catalog."
+      }
+    ],
+    "explanation": "Column-level control over lake data is a Lake Formation grant. Bucket and IAM policies cannot filter columns, and a manual copy adds work.",
+    "services": [
+      "lake-formation"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html"
+    ]
+  },
+  {
+    "id": "3.5-023",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.8"
+    ],
+    "stem": "A central data account holds the lake and the Glue Data Catalog. Three analytics accounts need read access to specific databases without copying data. Which approach is BEST?",
+    "options": [
+      {
+        "text": "Share the databases with the analytics accounts through Lake Formation",
+        "correct": true,
+        "rationale": "Lake Formation shares catalogue resources across accounts while the data stays in S3 in the central account."
+      },
+      {
+        "text": "Replicate the buckets into each of the analytics accounts with S3 Replication rules",
+        "correct": false,
+        "rationale": "Replication creates copies to store and keep in sync, which the stem avoids."
+      },
+      {
+        "text": "Create an IAM user for each analyst in the central account",
+        "correct": false,
+        "rationale": "This is more to administer and cannot scope access per database and column the way Lake Formation grants can."
+      },
+      {
+        "text": "Make the S3 bucket public and rely on query-level filters",
+        "correct": false,
+        "rationale": "A public bucket exposes the data to everyone."
+      }
+    ],
+    "explanation": "Cross-account sharing without copies is a Lake Formation capability. Replication, shared users and public access are heavier or unsafe.",
+    "services": [
+      "lake-formation"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html"
+    ]
+  },
+  {
+    "id": "3.5-024",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.8"
+    ],
+    "stem": "A lake has thousands of tables, and new ones appear daily. Jonas Feld wants permissions that follow a classification such as \"finance\", without granting on each table. Which feature fits BEST?",
+    "options": [
+      {
+        "text": "A separate named-resource grant on each table and on each column in the lake",
+        "correct": false,
+        "rationale": "This works but must be repeated for every new table, which does not scale."
+      },
+      {
+        "text": "One IAM policy per analyst listing every table by name",
+        "correct": false,
+        "rationale": "Policies would need constant edits as tables appear."
+      },
+      {
+        "text": "Lake Formation tag-based access control, with grants made on LF-Tags",
+        "correct": true,
+        "rationale": "Grants on tags apply to every resource carrying the tag, which scales to many tables."
+      },
+      {
+        "text": "A Glue crawler schedule that tags the data in S3 objects",
+        "correct": false,
+        "rationale": "Crawlers catalogue data and do not grant permissions."
+      }
+    ],
+    "explanation": "Many catalogue objects call for tag-based grants. Named grants and IAM lists do not scale, and crawlers do not manage access.",
+    "services": [
+      "lake-formation",
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/tag-based-access-control.html"
+    ]
+  },
+  {
+    "id": "3.5-025",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.5",
+      "3.5.7"
+    ],
+    "stem": "A payment service in private subnets writes to a Kinesis data stream. Aiko Tanaka requires that the traffic not cross the public internet and that records be encrypted at rest. Which combination meets this?",
+    "options": [
+      {
+        "text": "A NAT gateway to the public Kinesis endpoint with TLS only",
+        "correct": false,
+        "rationale": "The traffic still leaves through the NAT gateway to a public endpoint, and nothing here encrypts the stored records."
+      },
+      {
+        "text": "An internet gateway attached to the private subnets with a restrictive security group",
+        "correct": false,
+        "rationale": "This exposes the subnets to the internet and does not encrypt data at rest."
+      },
+      {
+        "text": "An S3 gateway endpoint and bucket encryption",
+        "correct": false,
+        "rationale": "A gateway endpoint is for S3 and DynamoDB, and the data is not in S3."
+      },
+      {
+        "text": "An interface VPC endpoint for Kinesis plus server-side encryption with a KMS key",
+        "correct": true,
+        "rationale": "The endpoint keeps traffic on the AWS network, and KMS encryption protects the stored records."
+      }
+    ],
+    "explanation": "Private ingestion and encryption at rest mean an interface VPC endpoint plus KMS server-side encryption. The other choices use public paths or the wrong endpoint type.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/vpc.html",
+      "https://docs.aws.amazon.com/streams/latest/dev/server-side-encryption.html"
+    ]
+  },
+  {
+    "id": "3.5-026",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.5",
+      "3.5.10"
+    ],
+    "stem": "A Transfer Family SFTP server must be reachable only from a partner fixed set of IP addresses and must not be open to the whole internet. Which configuration meets this?",
+    "options": [
+      {
+        "text": "Use a public endpoint with no network controls and rely on user passwords",
+        "correct": false,
+        "rationale": "Anyone on the internet could attempt to connect."
+      },
+      {
+        "text": "Host the endpoint in a VPC and allow only the partner IP addresses in a security group",
+        "correct": true,
+        "rationale": "A VPC-hosted endpoint with an Elastic IP address and a restrictive security group limits who can connect."
+      },
+      {
+        "text": "Put a CloudFront distribution in front of the SFTP server",
+        "correct": false,
+        "rationale": "CloudFront serves HTTP content and not SFTP sessions."
+      },
+      {
+        "text": "Place the endpoint behind an S3 bucket policy that lists the IP addresses",
+        "correct": false,
+        "rationale": "Bucket policies control S3 access after connection and do not filter who reaches the server."
+      }
+    ],
+    "explanation": "Limiting who can reach the endpoint is a network control: a VPC endpoint with a security group. Public endpoints, CDNs and bucket policies do not do it.",
+    "services": [
+      "transfer-family"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/create-server-in-vpc.html"
+    ]
+  },
+  {
+    "id": "3.5-027",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.5",
+      "3.5.7"
+    ],
+    "stem": "A company runs Amazon MSK for internal event streams. Aiko Tanaka wants producers and consumers authenticated with their IAM roles instead of managing client certificates. Which setting meets this?",
+    "options": [
+      {
+        "text": "Enable mutual TLS and issue a certificate to every client",
+        "correct": false,
+        "rationale": "This works but requires private certificate management, which the stem avoids."
+      },
+      {
+        "text": "Open the broker security group to the VPC and use no authentication",
+        "correct": false,
+        "rationale": "This leaves the cluster unauthenticated to anything in the network."
+      },
+      {
+        "text": "Enable IAM access control as the client authentication method on the cluster",
+        "correct": true,
+        "rationale": "Clients then authenticate with IAM roles and policies that control topic access."
+      },
+      {
+        "text": "Use a public cluster endpoint with a shared password in the code",
+        "correct": false,
+        "rationale": "A shared secret in code is weaker and not role based."
+      }
+    ],
+    "explanation": "IAM-based authentication ties access to roles without certificates. Mutual TLS adds certificate work, and unauthenticated access is insecure.",
+    "services": [
+      "msk"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/msk/latest/developerguide/msk-authentication.html"
+    ]
+  },
+  {
+    "id": "3.5-028",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.11",
+      "3.5.1"
+    ],
+    "stem": "Hundreds of business users will open the same Quick Sight dashboards built on Athena queries over a large lake. Queries are slow and the cost of repeated scans is growing. Which change helps MOST?",
+    "options": [
+      {
+        "text": "Import the datasets into SPICE and refresh them on a schedule",
+        "correct": true,
+        "rationale": "SPICE serves dashboards from an in-memory store, which is fast and takes load off the source."
+      },
+      {
+        "text": "Switch every dataset to direct query so each viewer runs a live query",
+        "correct": false,
+        "rationale": "Direct query runs against Athena each time, which adds the scans and the latency."
+      },
+      {
+        "text": "Give each viewer an Athena workgroup with a higher query limit",
+        "correct": false,
+        "rationale": "A higher limit allows more scanning, not less."
+      },
+      {
+        "text": "Export the data to CSV and email it to the viewers each morning",
+        "correct": false,
+        "rationale": "This removes the dashboard experience and spreads copies of the data."
+      }
+    ],
+    "explanation": "Many viewers of the same dashboards benefit from SPICE, which caches data in memory. Direct query repeats scans, and exports lose governance.",
+    "services": [
+      "quick",
+      "athena"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-029",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.11"
+    ],
+    "stem": "A Quick Sight dashboard of regional sales will be viewed by managers from several regions. Each manager must see only rows for their own region. Which approach meets this?",
+    "options": [
+      {
+        "text": "Apply row-level security to the dataset so each user sees only their region",
+        "correct": true,
+        "rationale": "Dataset rules filter the rows each viewer can see in the same dashboard."
+      },
+      {
+        "text": "Build and publish a separate dashboard for each region by hand and share each one",
+        "correct": false,
+        "rationale": "This multiplies the dashboards to maintain and is error prone as regions change."
+      },
+      {
+        "text": "Hide the region column from every viewer",
+        "correct": false,
+        "rationale": "Hiding the column does not filter rows."
+      },
+      {
+        "text": "Share the dashboard publicly and trust viewers to filter",
+        "correct": false,
+        "rationale": "This exposes all rows to everyone."
+      }
+    ],
+    "explanation": "Different viewers seeing different rows of one dashboard is row-level security on the dataset. Separate dashboards, hidden columns and public sharing do not meet the need.",
+    "services": [
+      "quick"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-030",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.13",
+      "3.5.7"
+    ],
+    "stem": "A Firehose stream writes clickstream events to S3. Athena queries are slow because the bucket holds millions of tiny objects. The business accepts a few minutes of delay. Which configuration change helps MOST?",
+    "options": [
+      {
+        "text": "Reduce the buffer interval to the minimum value",
+        "correct": false,
+        "rationale": "Shorter intervals create more and smaller objects."
+      },
+      {
+        "text": "Switch the destination to a Lambda function that writes each record separately",
+        "correct": false,
+        "rationale": "This makes the small-object problem worse."
+      },
+      {
+        "text": "Increase the buffer size and interval so Firehose writes fewer, larger objects",
+        "correct": true,
+        "rationale": "Firehose delivers when the buffer size or interval is reached, so larger buffers produce larger files."
+      },
+      {
+        "text": "Replace Firehose with a Kinesis stream and one consumer per record",
+        "correct": false,
+        "rationale": "A stream does not combine records into larger objects by itself."
+      }
+    ],
+    "explanation": "Fewer, larger files come from a bigger buffer, at the cost of a little latency. The other choices write more or smaller objects.",
+    "services": [
+      "firehose",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+    ]
+  },
+  {
+    "id": "3.5-031",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.13",
+      "3.5.7"
+    ],
+    "stem": "Brightwater Outfitters has a stream whose traffic is unpredictable and spikes ten times during sales. Rafael Ortiz does not want to manage shard counts or run into throttling. Which capacity mode fits?",
+    "options": [
+      {
+        "text": "Provisioned mode with shards sized for the largest expected peak",
+        "correct": false,
+        "rationale": "This pays for idle shards all year and still fails if the peak is underestimated."
+      },
+      {
+        "text": "On-demand capacity mode for the Kinesis data stream",
+        "correct": true,
+        "rationale": "On-demand adjusts capacity automatically as traffic changes, so there are no shards to split or merge."
+      },
+      {
+        "text": "Provisioned mode with the minimum shard count and manual resizing",
+        "correct": false,
+        "rationale": "This relies on someone resizing in time and risks throttling during the spike."
+      },
+      {
+        "text": "Provisioned mode with a single shard and a larger partition key",
+        "correct": false,
+        "rationale": "One shard has a fixed ceiling, and a partition key does not raise it."
+      }
+    ],
+    "explanation": "Unpredictable spikes without shard management is the use case for on-demand mode. Provisioned modes require sizing or manual changes.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html"
+    ]
+  },
+  {
+    "id": "3.5-032",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.2",
+      "3.5.9"
+    ],
+    "stem": "A finance system exports a few large files once each night. Reports are needed by morning, and nobody needs results within the day. Noor Haddad asks for the simplest, cheapest ingestion design. Which approach fits BEST?",
+    "options": [
+      {
+        "text": "A Kinesis data stream with a consumer that runs all day",
+        "correct": false,
+        "rationale": "Streaming is more expensive and complex than a nightly batch requires."
+      },
+      {
+        "text": "An MSK cluster with brokers in three Availability Zones",
+        "correct": false,
+        "rationale": "Always-on brokers are unnecessary for one nightly file."
+      },
+      {
+        "text": "A Flink application that processes the nightly file as an unbounded continuous stream",
+        "correct": false,
+        "rationale": "A continuous application is built for continuous data, not one nightly export."
+      },
+      {
+        "text": "Batch ingestion: copy the nightly files to S3, then run a scheduled Glue job",
+        "correct": true,
+        "rationale": "The need is nightly, so scheduled batch services handle it without a streaming platform."
+      }
+    ],
+    "explanation": "Nightly means batch, so use batch services. Streaming services cost more and need more design for no benefit.",
+    "services": [
+      "glue",
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+    ]
+  },
+  {
+    "id": "3.5-033",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.2",
+      "3.5.9"
+    ],
+    "stem": "Brightwater Outfitters wants changes in its operational order database to appear in the S3 lake within minutes, without changing the application. Which approach fits BEST?",
+    "options": [
+      {
+        "text": "A nightly full export of the order tables to S3",
+        "correct": false,
+        "rationale": "This delivers data once a day, not within minutes."
+      },
+      {
+        "text": "Application code changes that write every order to both the database and a stream",
+        "correct": false,
+        "rationale": "This changes the application, which the stem rules out."
+      },
+      {
+        "text": "AWS DMS with ongoing replication (change data capture) from the database to S3",
+        "correct": true,
+        "rationale": "DMS reads the database changes and writes them to S3 continuously with no application change."
+      },
+      {
+        "text": "An S3 File Gateway mounted on the database server",
+        "correct": false,
+        "rationale": "A gateway does not read database changes."
+      }
+    ],
+    "explanation": "Capturing database changes continuously is DMS change data capture. A nightly export is too slow, and dual writes need code changes.",
+    "services": [
+      "dms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3.5-034",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.14",
+      "3.5.7"
+    ],
+    "stem": "A Firehose stream receives JSON events and writes them to S3. The data should be stored as Parquet to cut Athena costs. Which additional element does Firehose need for the conversion?",
+    "options": [
+      {
+        "text": "A table schema in the AWS Glue Data Catalog that describes the records",
+        "correct": true,
+        "rationale": "Firehose reads the JSON and uses the catalogue schema to write columnar Parquet."
+      },
+      {
+        "text": "An EMR cluster that rewrites the files after delivery",
+        "correct": false,
+        "rationale": "The conversion can happen during delivery, with no cluster."
+      },
+      {
+        "text": "A Redshift cluster that receives the stream first",
+        "correct": false,
+        "rationale": "A warehouse is not needed for format conversion."
+      },
+      {
+        "text": "A crawler that reads the Parquet files before Firehose has written them to S3",
+        "correct": false,
+        "rationale": "The files do not exist before delivery, and the conversion needs the schema, not a crawl."
+      }
+    ],
+    "explanation": "Firehose format conversion takes its schema from the Glue Data Catalog and converts JSON to Parquet or ORC while delivering. No cluster is needed.",
+    "services": [
+      "firehose",
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html"
+    ]
+  },
+  {
+    "id": "3.5-035",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.9",
+      "3.5.7"
+    ],
+    "stem": "A game company needs per-minute aggregations on a live event stream with real-time alerts, and it must also archive the raw events to S3. It wants managed services without self-run clusters. Which design fits?",
+    "options": [
+      {
+        "text": "Firehose alone writing to S3, with Athena queries every minute",
+        "correct": false,
+        "rationale": "This is near real time at best and has no continuous aggregation or alerting."
+      },
+      {
+        "text": "SQS with a Lambda function that aggregates events from the queue",
+        "correct": false,
+        "rationale": "A queue lacks windowed stateful processing and replay for several consumers."
+      },
+      {
+        "text": "A self-managed Spark Streaming cluster on EC2 instances reading directly from the stream",
+        "correct": false,
+        "rationale": "This does the job but adds cluster operations that the stem excludes."
+      },
+      {
+        "text": "Kinesis Data Streams to Managed Service for Apache Flink, with Firehose as a consumer writing to S3",
+        "correct": true,
+        "rationale": "The stream collects, Flink computes continuous aggregates, and Firehose archives, all managed."
+      }
+    ],
+    "explanation": "Stateful real-time aggregation plus archiving is stream, then Flink, with Firehose delivering to S3. Alternatives are not real time or add operations.",
+    "services": [
+      "kinesis",
+      "managed-flink",
+      "firehose"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html",
+      "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+    ]
+  },
+  {
+    "id": "3.5-036",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.14",
+      "3.5.4"
+    ],
+    "stem": "Athena queries on a large CSV table filter on one day at a time but always scan the whole table, and the cost is rising. Which change reduces scanned data MOST?",
+    "options": [
+      {
+        "text": "Move the CSV files to a Glacier storage class",
+        "correct": false,
+        "rationale": "Archived objects cannot be queried directly and this does not reduce the scan."
+      },
+      {
+        "text": "Convert the data to compressed Parquet partitioned by date",
+        "correct": true,
+        "rationale": "Columnar storage reads only needed columns, and partitions let each query read one day."
+      },
+      {
+        "text": "Increase the size of the Athena workgroup",
+        "correct": false,
+        "rationale": "Athena has no cluster to resize, and cost follows the data scanned."
+      },
+      {
+        "text": "Compress the CSV into a single large zip file",
+        "correct": false,
+        "rationale": "A single archive file cannot be split for parallel reads and still scans everything."
+      }
+    ],
+    "explanation": "Athena cost follows the data scanned, so columnar format, compression and partitions reduce it. The other changes do not shrink the scan.",
+    "services": [
+      "athena",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+      "https://docs.aws.amazon.com/athena/latest/ug/partitions.html"
+    ]
+  },
+  {
+    "id": "3.5-037",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.13",
+      "3.5.7"
+    ],
+    "stem": "Three consumer applications read from the same Kinesis stream. They share the 2 MB per second read limit per shard and slow each other down. Which change gives each consumer its own throughput?",
+    "options": [
+      {
+        "text": "Add more partition keys to the producers",
+        "correct": false,
+        "rationale": "The keys affect write distribution, not the consumer read limit."
+      },
+      {
+        "text": "Register the consumers with enhanced fan-out",
+        "correct": true,
+        "rationale": "Each registered consumer gets dedicated read throughput per shard instead of sharing it."
+      },
+      {
+        "text": "Switch the consumers to poll more often",
+        "correct": false,
+        "rationale": "More polling only competes for the same shared limit."
+      },
+      {
+        "text": "Reduce the retention period of the stream",
+        "correct": false,
+        "rationale": "Retention does not change read throughput."
+      }
+    ],
+    "explanation": "Enhanced fan-out gives every registered consumer dedicated per-shard read throughput. Other changes do not remove the shared limit.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+    ]
+  },
+  {
+    "id": "3.5-038",
+    "taskId": "3.5",
+    "kind": "single",
+    "objectives": [
+      "3.5.8",
+      "3.5.4"
+    ],
+    "stem": "A team stores raw files in S3 and wants a central place where Athena, EMR and Redshift Spectrum all see the same table definitions, without storing a second copy of the data. What should it use?",
+    "options": [
+      {
+        "text": "A Redshift cluster that holds a copy of every table",
+        "correct": false,
+        "rationale": "This stores a second copy and ties the definitions to one engine."
+      },
+      {
+        "text": "An EMR cluster with a local Hive metastore on its nodes",
+        "correct": false,
+        "rationale": "A cluster-local metastore disappears with the cluster and is not shared."
+      },
+      {
+        "text": "A DynamoDB table that lists the S3 paths",
+        "correct": false,
+        "rationale": "This lacks schema, partition information and engine integration."
+      },
+      {
+        "text": "The AWS Glue Data Catalog as the shared metadata store",
+        "correct": true,
+        "rationale": "The catalog holds table definitions and locations that several engines read, and no data copy."
+      }
+    ],
+    "explanation": "One shared catalogue of schemas and locations is the Glue Data Catalog. The alternatives copy data or are not shared.",
+    "services": [
+      "glue",
+      "s3",
+      "lake-formation"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+    ]
+  },
+  {
+    "id": "3.5-039",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.7",
+      "3.5.9"
+    ],
+    "select": 2,
+    "stem": "A team compares Amazon Data Firehose with Kinesis Data Streams for a new ingestion design. Which statements are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "Firehose delivers to S3, Redshift or OpenSearch without consumer code, in near real time because of buffering",
+        "correct": true,
+        "rationale": "It is a managed delivery service with a buffer size and interval."
+      },
+      {
+        "text": "Kinesis Data Streams keeps records for a retention period so several consumers can read and replay them",
+        "correct": true,
+        "rationale": "Retention and independent consumers are core stream features."
+      },
+      {
+        "text": "Firehose stores records for replay so several applications can reread them",
+        "correct": false,
+        "rationale": "Firehose delivers data on and does not hold it for replay."
+      },
+      {
+        "text": "Kinesis Data Streams delivers directly to S3 without any consumer",
+        "correct": false,
+        "rationale": "A stream needs a consumer, such as Firehose, to write to S3."
+      },
+      {
+        "text": "Firehose requires the team to manage shard counts",
+        "correct": false,
+        "rationale": "Firehose scales on its own, and shards belong to Kinesis Data Streams."
+      }
+    ],
+    "explanation": "Firehose delivers without code but not with replay, and Data Streams offers retention and several consumers. The other statements swap those properties.",
+    "services": [
+      "firehose",
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html",
+      "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+    ]
+  },
+  {
+    "id": "3.5-040",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.14",
+      "3.5.4"
+    ],
+    "select": 2,
+    "stem": "Why does converting CSV to Parquet reduce Athena query cost and time? (Select TWO.)",
+    "options": [
+      {
+        "text": "Parquet stores each row as one text line, which is faster to parse",
+        "correct": false,
+        "rationale": "That describes row-based text formats such as CSV."
+      },
+      {
+        "text": "Parquet removes the need for a table definition in the catalog",
+        "correct": false,
+        "rationale": "Athena still needs a table definition."
+      },
+      {
+        "text": "A query reads only the columns it needs, because Parquet stores data by column",
+        "correct": true,
+        "rationale": "Athena cost follows data scanned, so fewer columns read means less cost."
+      },
+      {
+        "text": "Compression and statistics let Athena scan less data and skip blocks that cannot match",
+        "correct": true,
+        "rationale": "Smaller files and predicate pushdown reduce I/O."
+      },
+      {
+        "text": "Parquet files are exempt from per-query data scan charges",
+        "correct": false,
+        "rationale": "Athena charges for data scanned for every format."
+      }
+    ],
+    "explanation": "Columnar storage reads only needed columns and compresses well, so less data is scanned. Parquet is not exempt from scan charges.",
+    "services": [
+      "athena",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+    ]
+  },
+  {
+    "id": "3.5-041",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.14",
+      "3.5.4"
+    ],
+    "select": 2,
+    "stem": "A team must convert data to Parquet in three situations: a one-off job by an analyst who knows SQL, a recurring nightly pipeline over new files, and streaming JSON landing in S3. Which TWO conversion methods are appropriate for two of these? (Select TWO.)",
+    "options": [
+      {
+        "text": "Firehose format conversion for streaming JSON landing in S3",
+        "correct": true,
+        "rationale": "Firehose converts JSON to Parquet or ORC on delivery using a catalogue schema."
+      },
+      {
+        "text": "Firehose format conversion for the nightly batch of CSV files already in S3",
+        "correct": false,
+        "rationale": "Firehose converts incoming records, not files already stored."
+      },
+      {
+        "text": "Athena CTAS for the streaming JSON before it is delivered",
+        "correct": false,
+        "rationale": "CTAS queries tables of stored data and cannot convert in-flight records."
+      },
+      {
+        "text": "A permanent EMR cluster for the one-off SQL conversion",
+        "correct": false,
+        "rationale": "A cluster is much more than a one-off SQL conversion needs."
+      },
+      {
+        "text": "Athena CTAS for the one-off SQL conversion",
+        "correct": true,
+        "rationale": "A single query writes the new Parquet table with no infrastructure."
+      }
+    ],
+    "explanation": "Match each conversion method to where its data sits: CTAS for stored data with SQL, and Firehose for streaming JSON. Using them on the wrong source fails.",
+    "services": [
+      "athena",
+      "glue",
+      "firehose"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/create-table-as.html",
+      "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html"
+    ]
+  },
+  {
+    "id": "3.5-042",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.8",
+      "3.5.5"
+    ],
+    "select": 3,
+    "stem": "Aiko Tanaka reviews the security of the Brightwater data lake. Which controls belong in a layered design? (Select THREE.)",
+    "options": [
+      {
+        "text": "A public S3 bucket protected only by obscure object names",
+        "correct": false,
+        "rationale": "Obscurity is not access control."
+      },
+      {
+        "text": "Disabling CloudTrail to reduce log volume",
+        "correct": false,
+        "rationale": "Audit logs are part of a secure design."
+      },
+      {
+        "text": "Lake Formation permissions for database, table and column access",
+        "correct": true,
+        "rationale": "They govern who can query which data."
+      },
+      {
+        "text": "S3 bucket encryption with AWS KMS keys and Block Public Access",
+        "correct": true,
+        "rationale": "Encryption and blocking public access protect the stored objects."
+      },
+      {
+        "text": "VPC endpoints so analytics traffic stays on the AWS network",
+        "correct": true,
+        "rationale": "The endpoints keep traffic off the public internet."
+      },
+      {
+        "text": "One shared IAM user with administrator access for all analysts",
+        "correct": false,
+        "rationale": "This breaks least privilege and auditability."
+      }
+    ],
+    "explanation": "A secure lake layers fine-grained permissions, encryption with public access blocked, and private network paths. The other choices weaken control.",
+    "services": [
+      "lake-formation",
+      "s3",
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html"
+    ]
+  },
+  {
+    "id": "3.5-043",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.5",
+      "3.5.7"
+    ],
+    "select": 2,
+    "stem": "A healthcare app sends records to Kinesis Data Streams from private subnets. Which actions secure the ingestion point? (Select TWO.)",
+    "options": [
+      {
+        "text": "Give producers administrator access so they never face permission errors",
+        "correct": false,
+        "rationale": "This violates least privilege."
+      },
+      {
+        "text": "Disable encryption to improve throughput",
+        "correct": false,
+        "rationale": "Encryption is required for sensitive data and does not meaningfully limit throughput."
+      },
+      {
+        "text": "Expose the stream through a public endpoint with a shared access key",
+        "correct": false,
+        "rationale": "A shared key on a public path is weaker than IAM and private endpoints."
+      },
+      {
+        "text": "Create an interface VPC endpoint for Kinesis so traffic stays on the AWS network",
+        "correct": true,
+        "rationale": "PrivateLink keeps the traffic off the public internet."
+      },
+      {
+        "text": "Allow producers only the PutRecord actions they need through least-privilege IAM policies",
+        "correct": true,
+        "rationale": "Least privilege limits what a compromised producer can do."
+      }
+    ],
+    "explanation": "Private network paths and least-privilege IAM are the core ingestion controls. Broad permissions, disabled encryption and shared keys weaken them.",
+    "services": [
+      "kinesis",
+      "firehose"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/vpc.html"
+    ]
+  },
+  {
+    "id": "3.5-044",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.6",
+      "3.5.10"
+    ],
+    "select": 2,
+    "stem": "A company must move 100 TB from an on-premises site to S3 in a new design. Its internet link is 100 Mbps and an ideal transfer would take months. Which actions address this? (Select TWO.)",
+    "options": [
+      {
+        "text": "Provision a faster link such as AWS Direct Connect to raise the available bandwidth",
+        "correct": true,
+        "rationale": "More bandwidth directly shortens the transfer time."
+      },
+      {
+        "text": "Use DataSync, which is built for fast transfers with parallelism and integrity checks",
+        "correct": true,
+        "rationale": "DataSync makes better use of the link and verifies the data."
+      },
+      {
+        "text": "Keep the 100 Mbps link and copy with a single-threaded script",
+        "correct": false,
+        "rationale": "The arithmetic shows months at the ideal rate, and a script wastes more of it."
+      },
+      {
+        "text": "Turn on S3 Transfer Acceleration for the destination bucket and keep the existing link",
+        "correct": false,
+        "rationale": "Transfer Acceleration speeds up long-distance paths to S3, but it can’t push data faster than the site’s own 100 Mbps link."
+      },
+      {
+        "text": "Compress nothing and start the transfer with no schedule",
+        "correct": false,
+        "rationale": "This ignores the bandwidth shortfall."
+      }
+    ],
+    "explanation": "At 100 Mbps, 100 TB takes about three months at best, so the fix is more bandwidth plus a purpose-built transfer service. Transfer Acceleration only helps when distance to the Region is the bottleneck, not the site’s own link.",
+    "services": [
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://aws.amazon.com/snowball/"
+    ]
+  },
+  {
+    "id": "3.5-045",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.11",
+      "3.5.1"
+    ],
+    "select": 2,
+    "stem": "Business users want self-service dashboards on lake data without writing SQL. Queries must stay fast and cheap. Which actions meet this? (Select TWO.)",
+    "options": [
+      {
+        "text": "Ask each user to run SQL in the Athena console",
+        "correct": false,
+        "rationale": "This requires SQL skills the users lack."
+      },
+      {
+        "text": "Export reports to spreadsheets weekly",
+        "correct": false,
+        "rationale": "This is manual and spreads copies of the data."
+      },
+      {
+        "text": "Build the dashboards in Quick Sight on top of Athena or Redshift",
+        "correct": true,
+        "rationale": "Quick Sight gives business users interactive dashboards on those sources."
+      },
+      {
+        "text": "Base the datasets on curated, partitioned Parquet tables",
+        "correct": true,
+        "rationale": "Columnar and partitioned data keeps queries fast and cheap."
+      },
+      {
+        "text": "Point the dashboards at the raw CSV landing zone",
+        "correct": false,
+        "rationale": "Raw CSV is slow and costly to query repeatedly."
+      }
+    ],
+    "explanation": "Dashboards on a query engine, over curated columnar data, deliver self-service that stays quick and cheap.",
+    "services": [
+      "quick",
+      "athena"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html",
+      "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+    ]
+  },
+  {
+    "id": "3.5-046",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.12",
+      "3.5.4"
+    ],
+    "select": 2,
+    "stem": "Which statements about Amazon EMR are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "EMR on EKS runs jobs on an existing Kubernetes cluster",
+        "correct": true,
+        "rationale": "It lets data jobs share a cluster with other applications."
+      },
+      {
+        "text": "EMR is a serverless SQL service that charges only per query",
+        "correct": false,
+        "rationale": "That describes Athena."
+      },
+      {
+        "text": "EMR can run only on dedicated hardware in a data center",
+        "correct": false,
+        "rationale": "EMR runs on EC2, EKS or serverless."
+      },
+      {
+        "text": "EMR is used mainly to catalogue schemas",
+        "correct": false,
+        "rationale": "Schema cataloguing is the Glue Data Catalog."
+      },
+      {
+        "text": "EMR runs frameworks such as Spark, Hadoop and Hive, and EMR Serverless removes the cluster to operate",
+        "correct": true,
+        "rationale": "The options range from full control to serverless."
+      }
+    ],
+    "explanation": "EMR spans managed clusters, EKS and serverless for big data frameworks. The other statements describe other services.",
+    "services": [
+      "emr"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+      "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html"
+    ]
+  },
+  {
+    "id": "3.5-047",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.4",
+      "3.5.13"
+    ],
+    "select": 2,
+    "stem": "Which statements about AWS Glue are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "Glue requires a cluster that you size and patch",
+        "correct": false,
+        "rationale": "Glue is serverless."
+      },
+      {
+        "text": "The Data Catalog stores metadata such as schemas and locations, not the data itself",
+        "correct": true,
+        "rationale": "It is a description of data used by several engines."
+      },
+      {
+        "text": "A crawler infers format and schema and creates or updates tables in the catalog",
+        "correct": true,
+        "rationale": "It automates catalogue maintenance."
+      },
+      {
+        "text": "The Data Catalog stores a full copy of each table",
+        "correct": false,
+        "rationale": "It holds metadata only."
+      },
+      {
+        "text": "A job bookmark deletes processed files from S3",
+        "correct": false,
+        "rationale": "Bookmarks only record what a job has processed."
+      }
+    ],
+    "explanation": "The catalogue holds metadata and the crawler populates it. Bookmarks track progress and Glue needs no cluster.",
+    "services": [
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html",
+      "https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html",
+      "https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html"
+    ]
+  },
+  {
+    "id": "3.5-048",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.1",
+      "3.5.4"
+    ],
+    "select": 3,
+    "stem": "Match three analytics needs to services. Which THREE pairings are correct? (Select THREE.)",
+    "options": [
+      {
+        "text": "Serverless SQL on S3 with nothing to run: Amazon EMR on EC2",
+        "correct": false,
+        "rationale": "EMR on EC2 needs a cluster."
+      },
+      {
+        "text": "Dashboards that store and index logs: AWS Glue",
+        "correct": false,
+        "rationale": "Glue integrates data and does not render dashboards."
+      },
+      {
+        "text": "Ad hoc SQL on S3 files with nothing to provision: Amazon Athena",
+        "correct": true,
+        "rationale": "Athena is serverless SQL on S3."
+      },
+      {
+        "text": "A warehouse for many concurrent BI users and repeated complex queries: Amazon Redshift",
+        "correct": true,
+        "rationale": "Redshift suits repeated complex analytics."
+      },
+      {
+        "text": "Full-text search and log analytics: Amazon OpenSearch Service",
+        "correct": true,
+        "rationale": "OpenSearch indexes data for search."
+      },
+      {
+        "text": "Interactive search over logs: Amazon Redshift",
+        "correct": false,
+        "rationale": "Redshift is not built for full-text search."
+      }
+    ],
+    "explanation": "Athena, Redshift and OpenSearch each have a distinct role. The wrong pairings assign a job to a service built for something else.",
+    "services": [
+      "athena",
+      "redshift",
+      "opensearch",
+      "quick"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/what-is.html",
+      "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html",
+      "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-049",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.3",
+      "3.5.10"
+    ],
+    "select": 2,
+    "stem": "Which statements about data transfer services are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "Transfer Family offers SFTP, FTPS and FTP endpoints that store uploads in S3 or EFS",
+        "correct": true,
+        "rationale": "It replaces self-run file transfer servers."
+      },
+      {
+        "text": "DataSync copies file and object data on a schedule and verifies the transfer",
+        "correct": true,
+        "rationale": "It is the managed online bulk transfer tool."
+      },
+      {
+        "text": "Storage Gateway is a streaming ingestion service for clickstream records",
+        "correct": false,
+        "rationale": "It provides cloud-backed storage access for on-premises applications."
+      },
+      {
+        "text": "Transfer Family copies from an on-premises share on a schedule",
+        "correct": false,
+        "rationale": "It receives client uploads and does not pull from shares."
+      },
+      {
+        "text": "DataSync accepts SFTP uploads from partners",
+        "correct": false,
+        "rationale": "DataSync is not an upload endpoint for partners."
+      }
+    ],
+    "explanation": "Transfer Family is the upload endpoint and DataSync is the scheduled copier. Storage Gateway is for ongoing cached access, not streaming.",
+    "services": [
+      "transfer-family",
+      "datasync",
+      "storage-gateway"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "3.5-050",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.9",
+      "3.5.7"
+    ],
+    "select": 2,
+    "stem": "Brightwater Outfitters will use Kafka for an existing producer application and wants events delivered to S3 with minimal custom code. Which actions form the best design? (Select TWO.)",
+    "options": [
+      {
+        "text": "Run Kafka on self-managed EC2 brokers",
+        "correct": false,
+        "rationale": "This adds operations the stem avoids."
+      },
+      {
+        "text": "Use SQS standard queues instead of topics",
+        "correct": false,
+        "rationale": "This does not support the Kafka protocol."
+      },
+      {
+        "text": "Use Amazon MSK so existing Kafka producers run unchanged",
+        "correct": true,
+        "rationale": "MSK keeps the Kafka API."
+      },
+      {
+        "text": "Use MSK Connect with an S3 sink to deliver topic data to S3",
+        "correct": true,
+        "rationale": "A managed connector moves data without custom code."
+      },
+      {
+        "text": "Rewrite the producers to use the Kinesis Producer Library",
+        "correct": false,
+        "rationale": "This changes the application, which the stem avoids."
+      }
+    ],
+    "explanation": "Existing Kafka producers point to MSK, and MSK Connect handles delivery to S3 without code.",
+    "services": [
+      "msk",
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+    ]
+  },
+  {
+    "id": "3.5-051",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.2",
+      "3.5.9"
+    ],
+    "select": 2,
+    "stem": "Which requirements correctly match an ingestion pattern? (Select TWO.)",
+    "options": [
+      {
+        "text": "Results needed in the morning from nightly files: batch ingestion with a scheduled job",
+        "correct": true,
+        "rationale": "Batch avoids paying for streaming."
+      },
+      {
+        "text": "Sub-second processing with several consumers: Firehose alone",
+        "correct": false,
+        "rationale": "Firehose buffers, and it does not support several consumers or sub-second needs."
+      },
+      {
+        "text": "A nightly file export: a Kinesis stream with an always-on consumer",
+        "correct": false,
+        "rationale": "Streaming is more costly and complex than needed."
+      },
+      {
+        "text": "Continuous database changes: a nightly full copy",
+        "correct": false,
+        "rationale": "It cannot deliver continuous changes."
+      },
+      {
+        "text": "Results needed within a minute or two and no code: Firehose",
+        "correct": true,
+        "rationale": "Buffered delivery gives near real time."
+      }
+    ],
+    "explanation": "Match the speed the business needs to the simplest pattern: near real time to Firehose, nightly to batch.",
+    "services": [
+      "firehose",
+      "kinesis",
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+    ]
+  },
+  {
+    "id": "3.5-052",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.13",
+      "3.5.6"
+    ],
+    "select": 2,
+    "stem": "Writes to a provisioned Kinesis stream throttle on one shard while the others sit idle. Which actions fix this? (Select TWO.)",
+    "options": [
+      {
+        "text": "Extend the retention period to 365 days",
+        "correct": false,
+        "rationale": "Retention does not change write throughput."
+      },
+      {
+        "text": "Choose a partition key with many distinct values, such as device ID",
+        "correct": true,
+        "rationale": "Spread keys distribute records over all shards."
+      },
+      {
+        "text": "Switch the stream to on-demand mode if the traffic pattern is unpredictable",
+        "correct": true,
+        "rationale": "On-demand adjusts capacity for the pattern."
+      },
+      {
+        "text": "Use one fixed partition key for all records",
+        "correct": false,
+        "rationale": "All records would land on the same shard."
+      },
+      {
+        "text": "Reduce the number of shards to concentrate the traffic",
+        "correct": false,
+        "rationale": "Fewer shards lower total capacity."
+      }
+    ],
+    "explanation": "A hot shard comes from an uneven key. Spread keys and, where traffic is unpredictable, use on-demand mode.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+      "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+    ]
+  },
+  {
+    "id": "3.5-053",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.8",
+      "3.5.14"
+    ],
+    "select": 3,
+    "stem": "Rafael Ortiz builds a new data lake on S3. Which steps are part of a good build? (Select THREE.)",
+    "options": [
+      {
+        "text": "Catalogue datasets with Glue crawlers so they become tables",
+        "correct": true,
+        "rationale": "The catalogue makes data discoverable by engines."
+      },
+      {
+        "text": "Convert curated data to partitioned columnar formats and govern it with Lake Formation",
+        "correct": true,
+        "rationale": "Format and governance make queries fast and access controlled."
+      },
+      {
+        "text": "Delete the raw data after the first transformation",
+        "correct": false,
+        "rationale": "Raw data is needed for reprocessing."
+      },
+      {
+        "text": "Store everything in one bucket prefix in CSV with public read access",
+        "correct": false,
+        "rationale": "This is slow, hard to govern and insecure."
+      },
+      {
+        "text": "Grant every analyst direct write access to all buckets",
+        "correct": false,
+        "rationale": "This breaks least privilege."
+      },
+      {
+        "text": "Keep raw data as it arrived and organize zones such as raw, cleaned and curated",
+        "correct": true,
+        "rationale": "Zones keep a clear flow from source to analysis-ready data."
+      }
+    ],
+    "explanation": "A good lake has zones, a catalogue, columnar partitioned data and governance. The wrong choices lose data or weaken access.",
+    "services": [
+      "s3",
+      "glue",
+      "lake-formation",
+      "athena"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html",
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+    ]
+  },
+  {
+    "id": "3.5-054",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.7",
+      "3.5.5"
+    ],
+    "select": 2,
+    "stem": "Which statements about Amazon MSK are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "MSK Serverless runs Kafka without managing or scaling cluster capacity",
+        "correct": true,
+        "rationale": "It provisions and scales automatically."
+      },
+      {
+        "text": "MSK supports IAM and mutual TLS client authentication",
+        "correct": true,
+        "rationale": "Authentication options include IAM and certificates."
+      },
+      {
+        "text": "MSK is Kinesis Data Streams with a different name",
+        "correct": false,
+        "rationale": "It is managed Apache Kafka, a separate service."
+      },
+      {
+        "text": "MSK requires clients to be rewritten with a proprietary API",
+        "correct": false,
+        "rationale": "MSK keeps the Kafka API."
+      },
+      {
+        "text": "MSK clusters are always public on the internet",
+        "correct": false,
+        "rationale": "Clusters run in your VPC."
+      }
+    ],
+    "explanation": "MSK is managed Kafka with a serverless option and authentication choices. It keeps the Kafka API.",
+    "services": [
+      "msk"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html",
+      "https://docs.aws.amazon.com/msk/latest/developerguide/msk-authentication.html"
+    ]
+  },
+  {
+    "id": "3.5-055",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.10",
+      "3.5.3"
+    ],
+    "select": 2,
+    "stem": "Brightwater Outfitters has partners who upload files by SFTP and an internal NFS archive that must be copied to S3 on a schedule. Which services form the best design? (Select TWO.)",
+    "options": [
+      {
+        "text": "Amazon MSK for the NFS copy",
+        "correct": false,
+        "rationale": "MSK is for event streams, not file copies."
+      },
+      {
+        "text": "AWS Glue crawlers for the NFS copy",
+        "correct": false,
+        "rationale": "Crawlers catalogue data and do not copy it."
+      },
+      {
+        "text": "AWS Transfer Family for the partner SFTP uploads",
+        "correct": true,
+        "rationale": "It offers managed SFTP endpoints into S3."
+      },
+      {
+        "text": "AWS DataSync for the scheduled NFS copy",
+        "correct": true,
+        "rationale": "It copies and verifies file data on a schedule."
+      },
+      {
+        "text": "Kinesis Data Streams for the partner uploads",
+        "correct": false,
+        "rationale": "A stream is not a file upload endpoint."
+      }
+    ],
+    "explanation": "Partners uploading by SFTP point to Transfer Family, and scheduled copying from NFS points to DataSync.",
+    "services": [
+      "transfer-family",
+      "datasync"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    ]
+  },
+  {
+    "id": "3.5-056",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.11"
+    ],
+    "select": 2,
+    "stem": "Which statements about Quick Sight are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "A dataset can instead use direct query so visuals reflect the source at query time",
+        "correct": true,
+        "rationale": "Direct query keeps data current at the cost of source load."
+      },
+      {
+        "text": "SPICE data is stored without encryption",
+        "correct": false,
+        "rationale": "SPICE is encrypted at rest."
+      },
+      {
+        "text": "Quick Sight can only connect to data in S3",
+        "correct": false,
+        "rationale": "It connects to many sources, including Athena and Redshift."
+      },
+      {
+        "text": "Quick Sight requires dashboards to be built with SQL only",
+        "correct": false,
+        "rationale": "It offers visual authoring for business users."
+      },
+      {
+        "text": "SPICE imports data into an in-memory engine for fast dashboards and less load on the source",
+        "correct": true,
+        "rationale": "It is chosen per dataset."
+      }
+    ],
+    "explanation": "Quick Sight gives a choice of SPICE or direct query. The other statements are untrue.",
+    "services": [
+      "quick"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html"
+    ]
+  },
+  {
+    "id": "3.5-057",
+    "taskId": "3.5",
+    "kind": "multi",
+    "objectives": [
+      "3.5.6",
+      "3.5.13"
+    ],
+    "select": 2,
+    "stem": "A stream must carry 4 MB per second of writes in provisioned mode. Which statements help size it? (Select TWO.)",
+    "options": [
+      {
+        "text": "Round down to 3 shards",
+        "correct": false,
+        "rationale": "Sizing rounds up."
+      },
+      {
+        "text": "Each shard accepts 1 MB per second of writes, so at least 4 shards are needed",
+        "correct": true,
+        "rationale": "Divide the rate by the per-shard write limit."
+      },
+      {
+        "text": "The record-count limit of 1,000 per shard must also be checked, and the larger shard count used",
+        "correct": true,
+        "rationale": "Both limits apply."
+      },
+      {
+        "text": "A single shard carries 4 MB per second",
+        "correct": false,
+        "rationale": "One shard accepts 1 MB per second."
+      },
+      {
+        "text": "Only the read limit of 2 MB per shard matters for writes",
+        "correct": false,
+        "rationale": "The read limit applies to consumers."
+      }
+    ],
+    "explanation": "Compute shards from the write data rate and record count, and take the larger, rounding up.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+    ]
+  },
+  {
+    "id": "3.5-058",
+    "taskId": "3.5",
+    "kind": "order",
+    "objectives": [
+      "3.5.8",
+      "3.5.14"
+    ],
+    "stem": "Arrange the steps of building and using a secured data lake in order.",
+    "steps": [
+      "Ingest raw files into S3 and keep them as they arrived",
+      "Catalogue the datasets with a Glue crawler",
+      "Transform the data into partitioned Parquet in a curated zone",
+      "Grant column-level permissions with Lake Formation",
+      "Query the curated tables with Athena"
+    ],
+    "explanation": "Data arrives first, then is catalogued, transformed and governed before analysts query it.",
+    "services": [
+      "s3",
+      "glue",
+      "lake-formation",
+      "athena"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html",
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+    ]
+  },
+  {
+    "id": "3.5-059",
+    "taskId": "3.5",
+    "kind": "order",
+    "objectives": [
+      "3.5.14",
+      "3.5.4"
+    ],
+    "stem": "Arrange the steps of converting CSV data to partitioned Parquet with Athena.",
+    "steps": [
+      "Define a table over the CSV files in S3",
+      "Run a CTAS query with Parquet format and a partition column",
+      "Check that the new table and partitions exist",
+      "Point dashboards and queries at the Parquet table"
+    ],
+    "explanation": "The source table must exist before CTAS, and the result is checked before consumers switch.",
+    "services": [
+      "athena"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/ctas-examples.html"
+    ]
+  },
+  {
+    "id": "3.5-060",
+    "taskId": "3.5",
+    "kind": "order",
+    "objectives": [
+      "3.5.5",
+      "3.5.7"
+    ],
+    "stem": "Arrange the steps to make Kinesis ingestion private and encrypted.",
+    "steps": [
+      "Create the stream with server-side encryption using a KMS key",
+      "Create an interface VPC endpoint for Kinesis in the producer VPC",
+      "Grant the producer role least-privilege access to write to the stream",
+      "Test that producers write to the stream without internet access"
+    ],
+    "explanation": "The stream is created first, then the private path and permissions are added, and the setup is tested.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/vpc.html",
+      "https://docs.aws.amazon.com/streams/latest/dev/server-side-encryption.html"
+    ]
+  },
+  {
+    "id": "3.5-061",
+    "taskId": "3.5",
+    "kind": "match",
+    "objectives": [
+      "3.5.2",
+      "3.5.3",
+      "3.5.10"
+    ],
+    "stem": "Match each Brightwater ingestion need to the service that fits.",
+    "pairs": [
+      {
+        "prompt": "Partners upload order files by SFTP",
+        "answer": "AWS Transfer Family"
+      },
+      {
+        "prompt": "Nightly verified copy of an NFS archive to S3",
+        "answer": "AWS DataSync"
+      },
+      {
+        "prompt": "Warehouse apps keep using an SMB share backed by S3 with a local cache",
+        "answer": "Amazon S3 File Gateway"
+      },
+      {
+        "prompt": "Order database changes flow continuously into the lake",
+        "answer": "AWS DMS with ongoing replication"
+      }
+    ],
+    "distractors": [
+      "Amazon Data Firehose"
+    ],
+    "explanation": "Each prompt contains a verb that picks the service: upload, copy, keep using, or capture changes.",
+    "services": [
+      "datasync",
+      "transfer-family",
+      "storage-gateway",
+      "dms",
+      "firehose"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html",
+      "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3.5-062",
+    "taskId": "3.5",
+    "kind": "match",
+    "objectives": [
+      "3.5.1",
+      "3.5.7"
+    ],
+    "stem": "Match each need to the AWS service that fits.",
+    "pairs": [
+      {
+        "prompt": "Ad hoc SQL on S3 files with nothing to provision",
+        "answer": "Amazon Athena"
+      },
+      {
+        "prompt": "A warehouse for many BI users running repeated complex joins",
+        "answer": "Amazon Redshift"
+      },
+      {
+        "prompt": "Full-text search over application logs",
+        "answer": "Amazon OpenSearch Service"
+      },
+      {
+        "prompt": "Subscribing to a third-party dataset",
+        "answer": "AWS Data Exchange"
+      },
+      {
+        "prompt": "Live camera video with playback",
+        "answer": "Amazon Kinesis Video Streams"
+      }
+    ],
+    "explanation": "Each need names a distinct capability: SQL on S3, warehousing, search, dataset subscription, and video ingestion.",
+    "services": [
+      "athena",
+      "redshift",
+      "opensearch",
+      "data-exchange",
+      "kinesis-video-streams"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/athena/latest/ug/what-is.html",
+      "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html",
+      "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html",
+      "https://docs.aws.amazon.com/data-exchange/latest/userguide/what-is.html",
+      "https://docs.aws.amazon.com/kinesisvideostreams/latest/dg/what-is-kinesis-video.html"
+    ]
+  },
+  {
+    "id": "3.5-063",
+    "taskId": "3.5",
+    "kind": "match",
+    "objectives": [
+      "3.5.4",
+      "3.5.13"
+    ],
+    "stem": "Match each AWS Glue feature to its role.",
+    "pairs": [
+      {
+        "prompt": "Infers the schema of data in S3 and creates table definitions",
+        "answer": "Crawler"
+      },
+      {
+        "prompt": "Stores table definitions and locations that Athena and EMR read",
+        "answer": "Data Catalog"
+      },
+      {
+        "prompt": "Runs code that transforms and loads data",
+        "answer": "ETL job"
+      },
+      {
+        "prompt": "Remembers which data earlier runs already processed",
+        "answer": "Job bookmark"
+      }
+    ],
+    "distractors": [
+      "Workgroup"
+    ],
+    "explanation": "The four features differ: discovering, describing, transforming and remembering progress.",
+    "services": [
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html",
+      "https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html",
+      "https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html"
+    ]
+  },
+  {
+    "id": "3.5-064",
+    "taskId": "3.5",
+    "kind": "match",
+    "objectives": [
+      "3.5.12"
+    ],
+    "stem": "Match each situation to the EMR option or practice that fits.",
+    "pairs": [
+      {
+        "prompt": "The team wants Spark with no cluster to configure or operate",
+        "answer": "EMR Serverless"
+      },
+      {
+        "prompt": "Spark jobs should share an existing Kubernetes cluster",
+        "answer": "EMR on EKS"
+      },
+      {
+        "prompt": "Full control over instance types and long-running clusters",
+        "answer": "EMR on EC2"
+      },
+      {
+        "prompt": "Cheap capacity for nodes that hold no data",
+        "answer": "Spot Instances for task nodes"
+      }
+    ],
+    "distractors": [
+      "AWS Glue streaming job"
+    ],
+    "explanation": "The options differ by operating model, with Spot suited to data-free task nodes.",
+    "services": [
+      "emr"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+      "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html",
+      "https://docs.aws.amazon.com/emr/latest/EMR-on-EKS-DevelopmentGuide/emr-eks.html"
+    ]
+  },
+  {
+    "id": "3.5-065",
+    "taskId": "3.5",
+    "kind": "match",
+    "objectives": [
+      "3.5.6",
+      "3.5.13"
+    ],
+    "stem": "Match each write load to the minimum provisioned shards, with each shard accepting 1 MB per second or 1,000 records per second.",
+    "pairs": [
+      {
+        "prompt": "2 MB per second in 800 records per second",
+        "answer": "2 shards"
+      },
+      {
+        "prompt": "0.5 MB per second in 4,000 records per second",
+        "answer": "4 shards"
+      },
+      {
+        "prompt": "5 MB per second in 2,000 records per second",
+        "answer": "5 shards"
+      },
+      {
+        "prompt": "3 MB per second in 6,000 records per second",
+        "answer": "6 shards"
+      }
+    ],
+    "distractors": [
+      "3 shards"
+    ],
+    "explanation": "For each load, compute shards for data rate and record rate and take the larger, rounding up. The distractor equals no result.",
+    "services": [
+      "kinesis"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+    ]
+  },
+  {
+    "id": "3.5-066",
+    "taskId": "3.5",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters streams web clickstream events into an S3 lake. Rafael Ortiz wants cheap Athena queries by day, no consumer code, and Aiko Tanaka needs the marketing team to see only non-sensitive columns.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "3.5.7",
+          "3.5.13"
+        ],
+        "stem": "Which service delivers the clickstream to S3 with the LEAST operational overhead?",
+        "options": [
+          {
+            "text": "A Kinesis data stream with an EC2 consumer fleet",
+            "correct": false,
+            "rationale": "It adds consumer code and instances."
+          },
+          {
+            "text": "Amazon Data Firehose with S3 as the destination",
+            "correct": true,
+            "rationale": "It buffers and delivers records to S3 without consumers."
+          },
+          {
+            "text": "An MSK cluster with a custom consumer",
+            "correct": false,
+            "rationale": "It adds brokers and consumer code and nothing needs Kafka."
+          },
+          {
+            "text": "A Lambda function writing each event as an object",
+            "correct": false,
+            "rationale": "It creates tiny objects and needs custom code."
+          }
+        ],
+        "explanation": "A no-code, managed delivery to S3 is Firehose. The alternatives add consumers or infrastructure."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.5.14"
+        ],
+        "stem": "How should the data be stored in S3 so Athena queries by day scan the least data?",
+        "options": [
+          {
+            "text": "Store compressed JSON in a single prefix",
+            "correct": false,
+            "rationale": "Queries would still scan every file."
+          },
+          {
+            "text": "Store CSV files named by date but in one folder",
+            "correct": false,
+            "rationale": "CSV reads whole rows, and a single folder is not partitioned."
+          },
+          {
+            "text": "Convert JSON to Parquet during delivery and partition by date",
+            "correct": true,
+            "rationale": "Columnar format and partitions let each query read only the needed columns and day."
+          },
+          {
+            "text": "Store one large Parquet file per month in a Glacier class",
+            "correct": false,
+            "rationale": "Archived objects cannot be queried directly."
+          }
+        ],
+        "explanation": "Parquet plus date partitions minimizes scanned data. Firehose can convert and partition on delivery."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.5.8"
+        ],
+        "stem": "How should marketing be limited to non-sensitive columns?",
+        "options": [
+          {
+            "text": "Grant column-level permissions on the table in Lake Formation",
+            "correct": true,
+            "rationale": "It enforces fine-grained access over S3 data in the catalog."
+          },
+          {
+            "text": "Use an S3 bucket policy that hides some columns",
+            "correct": false,
+            "rationale": "Bucket policies cannot see columns."
+          },
+          {
+            "text": "Copy the table to a second bucket by hand for marketing",
+            "correct": false,
+            "rationale": "This creates a copy to keep in sync."
+          },
+          {
+            "text": "Give marketing a shared administrator role",
+            "correct": false,
+            "rationale": "This grants more than needed."
+          }
+        ],
+        "explanation": "Column-level access to lake tables is a Lake Formation grant."
+      }
+    ],
+    "services": [
+      "firehose",
+      "s3",
+      "glue",
+      "athena",
+      "lake-formation"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html",
+      "https://docs.aws.amazon.com/athena/latest/ug/partitions.html",
+      "https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html"
+    ]
+  },
+  {
+    "id": "3.5-067",
+    "taskId": "3.5",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters receives daily supplier files by SFTP, keeps an on-premises NFS archive that must be copied to S3, and wants dashboards for the buying team without SQL. Noor Haddad wants managed services and no new servers.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "3.5.3",
+          "3.5.10"
+        ],
+        "stem": "Which service replaces the supplier SFTP server?",
+        "options": [
+          {
+            "text": "AWS Transfer Family with an SFTP endpoint storing files in S3",
+            "correct": true,
+            "rationale": "Suppliers keep their SFTP clients and no server is run."
+          },
+          {
+            "text": "AWS DataSync with an agent at each supplier",
+            "correct": false,
+            "rationale": "DataSync is not an upload endpoint for suppliers."
+          },
+          {
+            "text": "Amazon Kinesis Data Streams",
+            "correct": false,
+            "rationale": "It handles record streams, not file uploads."
+          },
+          {
+            "text": "An S3 File Gateway in each supplier office",
+            "correct": false,
+            "rationale": "Suppliers upload by SFTP, not by mounting a gateway."
+          }
+        ],
+        "explanation": "Managed SFTP in front of S3 is Transfer Family."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "3.5.10",
+          "3.5.6"
+        ],
+        "stem": "Which service copies the NFS archive to S3 on a schedule with integrity checks?",
+        "options": [
+          {
+            "text": "AWS Transfer Family",
+            "correct": false,
+            "rationale": "It receives uploads and does not pull from NFS."
+          },
+          {
+            "text": "Amazon Data Firehose",
+            "correct": false,
+            "rationale": "It delivers streaming records, not files."
+          },
+          {
+            "text": "AWS DataSync with a scheduled task",
+            "correct": true,
+            "rationale": "It copies files and verifies the transfer."
+          },
+          {
+            "text": "AWS Glue crawler",
+            "correct": false,
+            "rationale": "It catalogues data and does not copy it."
+          }
+        ],
+        "explanation": "Scheduled, verified copies from NFS to S3 are DataSync."
+      },
+      {
+        "kind": "multi",
+        "objectives": [
+          "3.5.11",
+          "3.5.1"
+        ],
+        "select": 2,
+        "stem": "Which actions give the buying team fast dashboards without SQL? (Select TWO.)",
+        "options": [
+          {
+            "text": "Ask the team to write Athena SQL",
+            "correct": false,
+            "rationale": "They lack SQL skills."
+          },
+          {
+            "text": "Query raw CSV on every dashboard load",
+            "correct": false,
+            "rationale": "It is slow and costly."
+          },
+          {
+            "text": "Email weekly exports",
+            "correct": false,
+            "rationale": "This is manual and loses interactivity."
+          },
+          {
+            "text": "Build Quick Sight dashboards on Athena over curated Parquet",
+            "correct": true,
+            "rationale": "Quick Sight serves business users and Parquet keeps queries cheap."
+          },
+          {
+            "text": "Import the datasets into SPICE",
+            "correct": true,
+            "rationale": "SPICE gives fast in-memory dashboards."
+          }
+        ],
+        "explanation": "Dashboards on a query engine over columnar data with SPICE meet the need."
+      }
+    ],
+    "services": [
+      "transfer-family",
+      "datasync",
+      "quick",
+      "athena",
+      "glue"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+      "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+      "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html"
+    ]
+  }
+]
