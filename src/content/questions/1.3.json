@@ -3,8 +3,13 @@
     "id": "1.3-001",
     "taskId": "1.3",
     "kind": "order",
-    "objectives": ["1.3.6"],
-    "services": ["rds", "kms"],
+    "objectives": [
+      "1.3.6"
+    ],
+    "services": [
+      "rds",
+      "kms"
+    ],
     "stem": "An audit finds that the Brightwater orders database, an Amazon RDS DB instance, was created without encryption at rest. Put the steps for moving it to encrypted storage in order.",
     "steps": [
       "Take a snapshot of the unencrypted DB instance",
@@ -13,6 +18,4358 @@
       "Point the application at the new, encrypted DB instance"
     ],
     "explanation": "Encryption can't be turned on for an existing unencrypted RDS DB instance. Instead you snapshot it, make an encrypted copy of the snapshot with a KMS key, restore a new DB instance from that copy, and then switch the application over to it.",
-    "sourceLinks": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"]
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-002",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "Aiko Tanaka must show an auditor that only the security team can disable the key protecting the Brightwater order exports, that a custom policy limits use to two named roles, and that every use of the key is logged. Which key meets these requirements?",
+    "options": [
+      {
+        "text": "A customer managed KMS key in the Brightwater account, with a key policy written by the security team",
+        "correct": true,
+        "rationale": "A customer managed key has a policy you write, can be disabled by the security team and logs each use in CloudTrail."
+      },
+      {
+        "text": "The AWS managed key aws/s3, with IAM policies that restrict which roles can read the exports through the bucket",
+        "correct": false,
+        "rationale": "You cannot edit or disable the policy of an AWS managed key, so IAM policies alone cannot meet the key-level control the auditor wants."
+      },
+      {
+        "text": "The AWS owned key that S3 uses for default encryption, with CloudTrail data events turned on",
+        "correct": false,
+        "rationale": "AWS owned keys are invisible to you, so you cannot set a policy, disable them or audit their use."
+      },
+      {
+        "text": "SSE-S3 keys managed by Amazon S3, with a bucket policy that names the two roles",
+        "correct": false,
+        "rationale": "SSE-S3 gives you no key policy or per-key audit trail; the bucket policy controls object access, not key use."
+      }
+    ],
+    "explanation": "Custom key policy, the ability to disable the key and an audit trail of key use all point to a customer managed key. AWS managed keys have a fixed policy, and AWS owned or SSE-S3 keys are not under your control.",
+    "services": [
+      "kms",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-003",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4",
+      "1.3.8"
+    ],
+    "stem": "Rafael Ortiz's analytics team works in a separate AWS account and must read order exports that the Brightwater production account stores in S3 with SSE-KMS. Aiko Tanaka requires that key-level control and audit stay with the production account. Which design meets this with the LEAST change to the data?",
+    "options": [
+      {
+        "text": "Add the analytics account to the key policy of the AWS managed key aws/s3 and give the analytics role an IAM policy that allows decrypt",
+        "correct": false,
+        "rationale": "The policy of an AWS managed key cannot be edited, and the key can only be used by principals in the owning account through the service."
+      },
+      {
+        "text": "Encrypt the exports with a customer managed key whose key policy allows the analytics account, and give the analytics role an IAM policy that allows decrypt on that key",
+        "correct": true,
+        "rationale": "Only a customer managed key policy can name another account, and the analytics role's own IAM allow completes the cross-account permission without changing the data."
+      },
+      {
+        "text": "Switch the bucket to SSE-S3 so the analytics account needs no key permissions, and rely on the bucket policy alone",
+        "correct": false,
+        "rationale": "This works technically but drops key-level control and the key-use audit trail that Aiko requires."
+      },
+      {
+        "text": "Create a second bucket in the analytics account and copy the data using the AWS owned key of S3",
+        "correct": false,
+        "rationale": "An AWS owned key gives no control or audit, and copying the data creates a second dataset to govern."
+      }
+    ],
+    "explanation": "Cross-account use of an encrypted object needs a customer managed key, because only its key policy can name another account. The caller's account then adds an IAM allow of its own. AWS managed keys can't be shared, and SSE-S3 would give up the control Aiko asked for.",
+    "services": [
+      "kms",
+      "s3",
+      "iam"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-004",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.8"
+    ],
+    "stem": "A Brightwater analyst's role has full S3 read permissions on the reports bucket, which uses SSE-KMS with a customer managed key. Downloads fail with AccessDenied, while object listing works. What is the MOST likely cause?",
+    "options": [
+      {
+        "text": "The bucket needs S3 Bucket Keys turned on before any role can download SSE-KMS objects",
+        "correct": false,
+        "rationale": "Bucket Keys only reduce KMS request volume; downloads work without them."
+      },
+      {
+        "text": "Block Public Access is blocking the role, because the objects are encrypted",
+        "correct": false,
+        "rationale": "Block Public Access affects public access through ACLs and policies, not authorized roles reading encrypted objects."
+      },
+      {
+        "text": "The role has no permission to use the KMS key for kms:Decrypt, in either the key policy or an IAM policy the key policy allows",
+        "correct": true,
+        "rationale": "The caller needs kms:Decrypt on the key, because reading an SSE-KMS object decrypts its data key; without it S3 permissions alone are not enough."
+      },
+      {
+        "text": "The role must call GetObjectVersion rather than GetObject for SSE-KMS objects",
+        "correct": false,
+        "rationale": "SSE-KMS objects are read with GetObject; the missing piece is key permission, not a different API."
+      }
+    ],
+    "explanation": "Listing needs only S3 permissions, but reading an SSE-KMS object also requires the caller to decrypt the data key with the KMS key. Without kms:Decrypt on that key, S3 permissions alone give AccessDenied.",
+    "services": [
+      "kms",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+    ]
+  },
+  {
+    "id": "1.3-005",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.8"
+    ],
+    "stem": "Jonas Feld created a customer managed key with the CLI and supplied a key policy that lists only the security administrator role. Developers' roles carry IAM policies that allow kms:Encrypt and kms:Decrypt on the key's ARN, yet their calls are denied. What is the BEST fix?",
+    "options": [
+      {
+        "text": "Attach the AdministratorAccess managed policy to the developer roles so IAM overrides the key policy and let the roles call KMS directly",
+        "correct": false,
+        "rationale": "IAM permissions cannot override a key policy that does not allow them; no IAM policy works without a matching key policy statement."
+      },
+      {
+        "text": "Enable automatic rotation on the key so new key material is available to developers",
+        "correct": false,
+        "rationale": "Rotation changes key material, not who is allowed to use the key."
+      },
+      {
+        "text": "Add a bucket policy that allows the developer roles to use the key",
+        "correct": false,
+        "rationale": "A bucket policy governs S3 access; it cannot give permission to use a KMS key."
+      },
+      {
+        "text": "Edit the key policy to allow the developer roles, or to trust the account so that IAM policies can grant access to the key",
+        "correct": true,
+        "rationale": "A key policy that allows the roles, or the account so IAM policies can take effect, is the missing piece; IAM policies cannot work without it."
+      }
+    ],
+    "explanation": "A KMS key has no implicit access for the account. The key policy must allow the principals, or contain the statement that lets IAM policies in the account grant access. Since the policy lists only the administrator, the IAM allows have no effect until the key policy changes.",
+    "services": [
+      "kms",
+      "iam"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+    ]
+  },
+  {
+    "id": "1.3-006",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.8",
+      "1.3.1"
+    ],
+    "stem": "Aiko Tanaka's compliance rule says the people who manage the order-data key must not be able to use it to decrypt order data, and the order service must be able to use it but not change it. Which key policy design meets this with the LEAST privilege?",
+    "options": [
+      {
+        "text": "Separate statements: key administrators get management actions only, and the order service role gets cryptographic operations only",
+        "correct": true,
+        "rationale": "Separate administrator and user statements let managers manage the key without decrypting and let the service use it without managing it."
+      },
+      {
+        "text": "One statement that grants kms:* on the key to the security team and the order service role together, then rely on CloudTrail to detect misuse afterward",
+        "correct": false,
+        "rationale": "kms:* gives administrators decryption and gives the service role management rights, breaking the separation of duties."
+      },
+      {
+        "text": "Leave the default key policy and give both groups AdministratorAccess in IAM",
+        "correct": false,
+        "rationale": "Full admin rights let both groups manage and use the key, which is the opposite of separation."
+      },
+      {
+        "text": "Give key administrators the cryptographic actions and the service role the management actions",
+        "correct": false,
+        "rationale": "The roles are reversed: administrators would decrypt data and the service could change the key."
+      }
+    ],
+    "explanation": "Separating key administrators from key users is the standard least-privilege pattern: managers can create, disable and change the policy but have no cryptographic rights, while users can encrypt and decrypt but cannot manage the key.",
+    "services": [
+      "kms",
+      "iam"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+    ]
+  },
+  {
+    "id": "1.3-007",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.8"
+    ],
+    "stem": "A security team wants a customer managed key to be usable by the export-writer role only when the request comes through Amazon S3 in the company's primary Region, so the role cannot call the key directly with the SDK. Which element of the key policy achieves this?",
+    "options": [
+      {
+        "text": "A deny statement that blocks all principals outside the VPC using aws:SourceVpc",
+        "correct": false,
+        "rationale": "A network condition limits where calls come from; it does not restrict which AWS service makes the call on the role's behalf."
+      },
+      {
+        "text": "A condition on the allow statement using kms:ViaService with the Regional S3 service endpoint",
+        "correct": true,
+        "rationale": "kms:ViaService restricts use of the key to requests made through the named service in the named Region, so direct SDK calls with the role fail."
+      },
+      {
+        "text": "A key grant that gives the role the Encrypt operation for a limited time",
+        "correct": false,
+        "rationale": "Grants delegate permissions but do not restrict use to calls made through a specific service."
+      },
+      {
+        "text": "An S3 bucket policy that denies the role any action without an encryption header set by the uploading client",
+        "correct": false,
+        "rationale": "The bucket policy controls S3 requests; it cannot stop the role from calling KMS directly."
+      }
+    ],
+    "explanation": "The kms:ViaService condition key limits a key to requests made through a named AWS service in a named Region. The role's direct SDK calls to KMS then fail, while S3 can still use the key on its behalf.",
+    "services": [
+      "kms",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+    ]
+  },
+  {
+    "id": "1.3-008",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "Jonas Feld wants to permanently remove an unused customer managed key. A teammate suggests calling an API that deletes it right away. What does AWS KMS actually require?",
+    "options": [
+      {
+        "text": "Disable the key, which removes it permanently once no more requests arrive for a week",
+        "correct": false,
+        "rationale": "Disabling is reversible and never deletes the key; it keeps existing until you schedule deletion."
+      },
+      {
+        "text": "Delete the key immediately with a force option after removing its aliases",
+        "correct": false,
+        "rationale": "KMS has no immediate delete; deleting a key is deliberately delayed to catch mistakes."
+      },
+      {
+        "text": "Schedule the key for deletion, then wait out the mandatory waiting period, during which the key is unusable and deletion can be cancelled",
+        "correct": true,
+        "rationale": "KMS requires scheduled deletion with a waiting period of 7 to 30 days, during which the key is unusable and the deletion can be cancelled."
+      },
+      {
+        "text": "Ask AWS Support to purge the key, because customer managed keys cannot be deleted by customers",
+        "correct": false,
+        "rationale": "Customers can schedule deletion of their own customer managed keys without involving support."
+      }
+    ],
+    "explanation": "KMS deletion is always scheduled, with a waiting period of 7 to 30 days. During the wait the key cannot be used, and you can cancel. Disabling is the safe, reversible alternative, but it does not delete anything.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html"
+    ]
+  },
+  {
+    "id": "1.3-009",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "A company keeps encrypted order data in two Regions for disaster recovery. Data encrypted in one Region must be decryptable in the other Region without sending the ciphertext back to the first Region's KMS endpoint. Which key design meets this?",
+    "options": [
+      {
+        "text": "A single-Region customer managed key with a grant to services in the second Region",
+        "correct": false,
+        "rationale": "A single-Region key lives in one Region, so decryption would still call KMS in the first Region."
+      },
+      {
+        "text": "The AWS managed key of each service in each Region, with the data copied between them",
+        "correct": false,
+        "rationale": "AWS managed keys are separate per Region and cannot decrypt ciphertext produced under a different key."
+      },
+      {
+        "text": "Two unrelated customer managed keys, one per Region, with a script that decrypts and re-encrypts every copy",
+        "correct": false,
+        "rationale": "Re-encrypting every copy is operational overhead, and unrelated keys cannot decrypt each other's ciphertext."
+      },
+      {
+        "text": "A KMS multi-Region key with a replica key in the second Region",
+        "correct": true,
+        "rationale": "A multi-Region key has the same key material and ID in each Region, so a replica decrypts locally without a call back to the original Region."
+      }
+    ],
+    "explanation": "Multi-Region keys share key material and key ID across Regions, so ciphertext made in one Region decrypts in the other with a local call. Unrelated or single-Region keys need cross-Region calls or re-encryption.",
+    "services": [
+      "kms",
+      "dynamodb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-010",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4",
+      "1.3.5"
+    ],
+    "stem": "A payments partner contractually requires that Brightwater generate and hold its signing keys in single-tenant hardware security modules that Brightwater alone administers, and that AWS staff cannot see the keys. Which service meets this?",
+    "options": [
+      {
+        "text": "AWS CloudHSM, running a cluster of HSMs in the Brightwater VPC",
+        "correct": true,
+        "rationale": "CloudHSM provides single-tenant HSMs that the customer administers, and AWS cannot see the keys."
+      },
+      {
+        "text": "AWS KMS with a customer managed key and imported key material",
+        "correct": false,
+        "rationale": "KMS keys sit in AWS-operated multi-tenant HSMs; importing material shows origin but does not give a single-tenant module you administer."
+      },
+      {
+        "text": "The AWS managed key for the service, with CloudTrail logging every use",
+        "correct": false,
+        "rationale": "An AWS managed key is created and controlled by the service, and it is not dedicated hardware."
+      },
+      {
+        "text": "AWS Secrets Manager encrypted with an AWS owned key",
+        "correct": false,
+        "rationale": "Secrets Manager stores secrets and does not provide dedicated HSMs for key generation."
+      }
+    ],
+    "explanation": "The wording single-tenant and administered only by the customer is the CloudHSM signal. KMS is the default answer for managed keys, but it is multi-tenant, so the contract rules it out.",
+    "services": [
+      "cloudhsm",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html"
+    ]
+  },
+  {
+    "id": "1.3-011",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "A company's regulation requires key material to stay in an HSM cluster it owns, yet the team wants S3 and EBS to keep using the normal KMS API and key policies without application changes. Which approach fits?",
+    "options": [
+      {
+        "text": "Use CloudHSM directly and write PKCS#11 code into each service that needs encryption and manage its HSM users",
+        "correct": false,
+        "rationale": "S3 and EBS cannot be modified to call PKCS#11; they integrate with KMS, not with raw HSMs."
+      },
+      {
+        "text": "Create a KMS custom key store backed by the company's CloudHSM cluster and create keys in it",
+        "correct": true,
+        "rationale": "A custom key store keeps the key material in your CloudHSM cluster while KMS-integrated services keep using KMS APIs and key policies."
+      },
+      {
+        "text": "Create a multi-Region key and import key material generated by the team",
+        "correct": false,
+        "rationale": "Imported material shows origin, but the key still lives in KMS, not in the company's own HSM cluster."
+      },
+      {
+        "text": "Use the AWS managed key and restrict the key policy to the compliance team",
+        "correct": false,
+        "rationale": "AWS managed key policies cannot be changed, and the key material stays in KMS."
+      }
+    ],
+    "explanation": "A custom key store lets KMS-integrated services use KMS APIs while the key material sits in the customer's own CloudHSM cluster. Direct CloudHSM use would require application-level integration that those services do not offer.",
+    "services": [
+      "kms",
+      "cloudhsm"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-012",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "An application must encrypt 40 GB database export files with a customer managed KMS key. A developer tries to pass each file to the Encrypt operation and it fails. What is the correct approach?",
+    "options": [
+      {
+        "text": "Split every file into chunks that the Encrypt operation accepts and encrypt each chunk with the KMS key, then reassemble them in order on download",
+        "correct": false,
+        "rationale": "This sends all the data to KMS in thousands of calls, which is slow and costly; it is not how large data is meant to be encrypted."
+      },
+      {
+        "text": "Switch to an asymmetric KMS key, which accepts larger plaintext than a symmetric key",
+        "correct": false,
+        "rationale": "Asymmetric keys have even smaller plaintext limits, and this does not solve large files."
+      },
+      {
+        "text": "Call GenerateDataKey, encrypt each file locally with the plaintext data key, then store the encrypted data key with the file",
+        "correct": true,
+        "rationale": "GenerateDataKey with local encryption is envelope encryption: only the small data key goes to KMS, so file size does not matter."
+      },
+      {
+        "text": "Move the files into S3 and set the bucket to SSE-C so KMS is not needed",
+        "correct": false,
+        "rationale": "SSE-C means you supply and manage the key outside KMS, which doesn't use the customer managed key at all."
+      }
+    ],
+    "explanation": "The KMS Encrypt operation accepts only a few kilobytes, so large data uses envelope encryption: KMS creates a data key, the data is encrypted locally and the encrypted data key is stored alongside it.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html",
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-013",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.11",
+      "1.3.4"
+    ],
+    "stem": "Security policy at Brightwater says every symmetric customer managed key must have its key material replaced on a regular schedule. Dozens of applications reference the key by ARN and no application may be changed. What should Aiko Tanaka do?",
+    "options": [
+      {
+        "text": "Create a new key each cycle and update every application to the new key ARN",
+        "correct": false,
+        "rationale": "This produces a new key ID and forces changes in all the applications, which the stem rules out."
+      },
+      {
+        "text": "Re-encrypt all existing data with a new data key each cycle and discard the old KMS key",
+        "correct": false,
+        "rationale": "Deleting the old key breaks any data still encrypted under it, and this is far more work than rotation."
+      },
+      {
+        "text": "Switch to AWS owned keys, which rotate on their own",
+        "correct": false,
+        "rationale": "AWS owned keys are controlled by the service, so Aiko loses the control and audit the policy assumes."
+      },
+      {
+        "text": "Turn on automatic key rotation for each customer managed key",
+        "correct": true,
+        "rationale": "Automatic rotation keeps the key ID, ARN and aliases, so no application changes while KMS creates new key material on a schedule."
+      }
+    ],
+    "explanation": "Automatic rotation on a symmetric customer managed key keeps the same key ID, ARN, aliases and policy, so applications need no change, and KMS keeps old key material so existing ciphertext still decrypts.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+    ]
+  },
+  {
+    "id": "1.3-014",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.11"
+    ],
+    "stem": "A Brightwater document-signing service uses an asymmetric KMS key. A policy requires rotation of signing keys. How can the team rotate it?",
+    "options": [
+      {
+        "text": "Create a new asymmetric key and repoint the alias the service uses, keeping the old key for verifying earlier signatures",
+        "correct": true,
+        "rationale": "Asymmetric keys cannot rotate automatically; a new key plus an alias switch is the manual rotation, and the old key still verifies old signatures."
+      },
+      {
+        "text": "Turn on automatic rotation for the asymmetric key and let KMS replace the material",
+        "correct": false,
+        "rationale": "Automatic rotation applies to symmetric encryption keys only; asymmetric keys are not supported."
+      },
+      {
+        "text": "Run on-demand rotation on the asymmetric key to get new material under the same key ID",
+        "correct": false,
+        "rationale": "On-demand rotation is also limited to symmetric encryption keys."
+      },
+      {
+        "text": "Schedule deletion of the asymmetric key and let KMS create a replacement automatically",
+        "correct": false,
+        "rationale": "Deletion does not create a replacement, and it would stop verification of existing signatures."
+      }
+    ],
+    "explanation": "Asymmetric, HMAC and custom key store keys rotate manually: create a new key and move the alias or application reference to it. Automatic and on-demand rotation cover symmetric encryption keys.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+    ]
+  },
+  {
+    "id": "1.3-015",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.11"
+    ],
+    "stem": "After Aiko Tanaka enables automatic rotation on a customer managed key that protects existing S3 objects, a colleague asks what happens to the objects already encrypted. What is the correct answer?",
+    "options": [
+      {
+        "text": "They are re-encrypted by KMS in the background and then only new key material can read them, while the old key material is deleted",
+        "correct": false,
+        "rationale": "Rotation never re-encrypts existing data; old ciphertext keeps using the earlier key material."
+      },
+      {
+        "text": "They stay encrypted and remain readable, because KMS keeps older key material to decrypt them and does not re-encrypt them",
+        "correct": true,
+        "rationale": "Rotation affects new encryption only, and KMS keeps old key material so existing objects still decrypt without re-encryption."
+      },
+      {
+        "text": "They become unreadable until each application is updated with the new key ID",
+        "correct": false,
+        "rationale": "The key ID and ARN do not change on rotation, so applications need no update."
+      },
+      {
+        "text": "They are decrypted and left unencrypted until the next upload overwrites them",
+        "correct": false,
+        "rationale": "Rotation does not decrypt data, and nothing is left in plaintext."
+      }
+    ],
+    "explanation": "Rotation affects the key material used for new encryption operations only. KMS retains the earlier material so existing ciphertext still decrypts, and data is not re-encrypted.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+    ]
+  },
+  {
+    "id": "1.3-016",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.11",
+      "1.3.4"
+    ],
+    "stem": "Bea Kowalski's team wants EBS volumes to be encrypted with a key that rotates on a custom schedule that the security team chooses, instead of the fixed schedule of the AWS managed key aws/ebs. What should they use?",
+    "options": [
+      {
+        "text": "The AWS managed key aws/ebs, after raising a request to change its rotation period with AWS Support so it matches the policy",
+        "correct": false,
+        "rationale": "The rotation period of an AWS managed key is fixed by AWS and cannot be changed."
+      },
+      {
+        "text": "An AWS owned key for EBS, with the schedule set in the EC2 console",
+        "correct": false,
+        "rationale": "AWS owned keys are controlled by the service, and you cannot set any schedule for them."
+      },
+      {
+        "text": "A customer managed KMS key with a custom rotation period, selected as the encryption key for the volumes",
+        "correct": true,
+        "rationale": "A customer managed key allows a custom rotation period and is a normal choice for EBS encryption, which is the control the stem asks for."
+      },
+      {
+        "text": "A CloudHSM cluster that rotates the keys, attached to each instance",
+        "correct": false,
+        "rationale": "CloudHSM is not needed for a custom rotation period and cannot be attached to EBS volumes like this."
+      }
+    ],
+    "explanation": "AWS managed keys rotate on a fixed schedule you cannot change. When the stem asks for a chosen rotation period, a customer managed key is the answer.",
+    "services": [
+      "kms",
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html",
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-017",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.8"
+    ],
+    "select": 2,
+    "stem": "Rafael Ortiz's role in a second AWS account must decrypt data protected by a customer managed key in the production account. Which two permissions must exist? (Select TWO.)",
+    "options": [
+      {
+        "text": "The key policy in the production account allows the second account's principals to use the key",
+        "correct": true,
+        "rationale": "Without an allow in the key's own policy, no outside principal can use it."
+      },
+      {
+        "text": "A bucket ACL on the production bucket that grants the second account read access",
+        "correct": false,
+        "rationale": "ACLs control S3 object access and cannot give permission to use a KMS key."
+      },
+      {
+        "text": "A service control policy in the production account that allows kms:Decrypt",
+        "correct": false,
+        "rationale": "SCPs only limit the maximum permissions of a member account; they do not grant access to another account."
+      },
+      {
+        "text": "An IAM policy in the second account allows the role to use the key",
+        "correct": true,
+        "rationale": "The caller's account must also grant its principal the permission, because cross-account access needs both sides."
+      },
+      {
+        "text": "Automatic key rotation enabled on the key",
+        "correct": false,
+        "rationale": "Rotation has no effect on who may use the key."
+      }
+    ],
+    "explanation": "Cross-account key use needs the key policy to name the other account and an IAM policy in that account to allow the role. ACLs, SCPs and rotation do not grant key permissions.",
+    "services": [
+      "kms",
+      "iam"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+    ]
+  },
+  {
+    "id": "1.3-018",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.4"
+    ],
+    "select": 2,
+    "stem": "A security team needs capabilities that an AWS managed KMS key cannot offer. Which two requirements can be met only by moving to a customer managed key? (Select TWO.)",
+    "options": [
+      {
+        "text": "Encrypting EBS volumes and snapshots at rest",
+        "correct": false,
+        "rationale": "AWS managed keys already encrypt EBS volumes and snapshots."
+      },
+      {
+        "text": "Recording each use of the key in CloudTrail",
+        "correct": false,
+        "rationale": "Key use of AWS managed keys is logged in CloudTrail too."
+      },
+      {
+        "text": "Allowing a principal in another AWS account to use the key",
+        "correct": true,
+        "rationale": "AWS managed keys cannot be used across accounts; a customer managed key policy can name another account."
+      },
+      {
+        "text": "Rotating the key material automatically every year",
+        "correct": false,
+        "rationale": "AWS managed keys already rotate automatically every year."
+      },
+      {
+        "text": "Disabling the key on demand to cut off access to the data",
+        "correct": true,
+        "rationale": "Only a customer managed key lets you disable it or schedule its deletion."
+      }
+    ],
+    "explanation": "Cross-account sharing, disabling and deleting, and editing the policy belong to customer managed keys. Encryption, CloudTrail logging and yearly rotation are already provided by AWS managed keys.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-019",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.11"
+    ],
+    "select": 2,
+    "stem": "Which two statements about automatic rotation of a symmetric customer managed KMS key are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "Existing data is re-encrypted under the new key material",
+        "correct": false,
+        "rationale": "Rotation never re-encrypts existing data."
+      },
+      {
+        "text": "It also rotates the plaintext data keys that services cached",
+        "correct": false,
+        "rationale": "Data keys are not rotated; only the KMS key material changes."
+      },
+      {
+        "text": "The key ID, ARN and aliases stay the same, so applications need no change",
+        "correct": true,
+        "rationale": "Rotation replaces key material, not the key identity."
+      },
+      {
+        "text": "It works the same way for asymmetric keys and keys in custom key stores",
+        "correct": false,
+        "rationale": "Those key types are rotated manually."
+      },
+      {
+        "text": "Ciphertext created under earlier key material can still be decrypted",
+        "correct": true,
+        "rationale": "KMS keeps old key material to decrypt data it already protected."
+      }
+    ],
+    "explanation": "Rotation is transparent: same key identity, old material retained. It does not re-encrypt data or rotate data keys, and it does not cover asymmetric or custom key store keys.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+    ]
+  },
+  {
+    "id": "1.3-020",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.4"
+    ],
+    "select": 2,
+    "stem": "Which two statements correctly describe envelope encryption with AWS KMS? (Select TWO.)",
+    "options": [
+      {
+        "text": "The plaintext data key is stored beside the data so decryption needs no KMS call",
+        "correct": false,
+        "rationale": "Storing a plaintext key would defeat the encryption; only the encrypted data key is stored."
+      },
+      {
+        "text": "The data is encrypted locally with a data key, so large data never travels to KMS",
+        "correct": true,
+        "rationale": "Only the small data key request goes to KMS, so data size is not limited by the KMS Encrypt operation."
+      },
+      {
+        "text": "The KMS key itself is exported to the service so it can encrypt the data",
+        "correct": false,
+        "rationale": "A KMS key never leaves KMS unencrypted."
+      },
+      {
+        "text": "The encrypted data key is stored next to the encrypted data and sent to KMS for decryption when needed",
+        "correct": true,
+        "rationale": "KMS decrypts the data key if the caller is allowed, and the data is decrypted locally."
+      },
+      {
+        "text": "Rotating the KMS key re-encrypts every data key in the envelope",
+        "correct": false,
+        "rationale": "Rotation does not re-encrypt existing data keys or data."
+      }
+    ],
+    "explanation": "Envelope encryption keeps the KMS key inside KMS and uses a data key to encrypt the data locally. Only the encrypted data key is stored with the data. A plaintext key is discarded, and rotation does not touch existing envelopes.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-021",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.8",
+      "1.3.1"
+    ],
+    "select": 2,
+    "stem": "Aiko Tanaka is hardening the policy on a customer managed key that protects regulated data. Which two actions follow least-privilege practice? (Select TWO.)",
+    "options": [
+      {
+        "text": "Grant kms:* on the key to every role in the account that needs encryption",
+        "correct": false,
+        "rationale": "kms:* gives management rights to roles that only need to use the key."
+      },
+      {
+        "text": "Give key administrators management actions only, without cryptographic operations",
+        "correct": true,
+        "rationale": "Managers of the key do not need to decrypt data, and removing the right limits misuse."
+      },
+      {
+        "text": "Remove the account root statement from the key policy and keep only the administrators",
+        "correct": false,
+        "rationale": "This risks locking out IAM-based access, and it does not add least privilege for users."
+      },
+      {
+        "text": "Limit the key users' statement with kms:ViaService so use is only through the intended service",
+        "correct": true,
+        "rationale": "Restricting the service path prevents direct calls with the same role credentials."
+      },
+      {
+        "text": "Attach AdministratorAccess to the key users so they never hit AccessDenied",
+        "correct": false,
+        "rationale": "Full admin rights are the opposite of least privilege."
+      }
+    ],
+    "explanation": "Least privilege on a key means separating administration from use and narrowing use with conditions such as kms:ViaService. Wildcard grants and administrator policies widen access.",
+    "services": [
+      "kms",
+      "iam"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+    ]
+  },
+  {
+    "id": "1.3-022",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.4",
+      "1.3.5"
+    ],
+    "select": 2,
+    "stem": "A bank must justify using AWS CloudHSM instead of AWS KMS for its signing keys. Which two statements are valid reasons? (Select TWO.)",
+    "options": [
+      {
+        "text": "The HSMs are single-tenant and dedicated to the bank's own cluster",
+        "correct": true,
+        "rationale": "Dedicated hardware is the main reason to choose CloudHSM over KMS."
+      },
+      {
+        "text": "It integrates natively with S3 SSE-KMS and EBS encryption with no extra work",
+        "correct": false,
+        "rationale": "Native service integration is the strength of KMS, not CloudHSM."
+      },
+      {
+        "text": "The bank manages HSM users and keys itself, outside IAM, and AWS cannot see the keys",
+        "correct": true,
+        "rationale": "Full control and separation from AWS administrators is a core CloudHSM property."
+      },
+      {
+        "text": "It requires the least operational effort of the two services",
+        "correct": false,
+        "rationale": "CloudHSM needs more effort: clusters, users and availability are your job."
+      },
+      {
+        "text": "It rotates keys automatically every year without configuration",
+        "correct": false,
+        "rationale": "Automatic yearly rotation is a KMS feature, not a CloudHSM feature."
+      }
+    ],
+    "explanation": "Choose CloudHSM when the requirement is dedicated, customer-controlled hardware. The cost is more operational work and less native integration, which are reasons to prefer KMS otherwise.",
+    "services": [
+      "cloudhsm",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html"
+    ]
+  },
+  {
+    "id": "1.3-023",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "Aiko Tanaka is cataloguing the kinds of encryption keys used at Brightwater. Match each key description to the correct type.",
+    "pairs": [
+      {
+        "prompt": "Created by S3 in an account owned by the service and never visible to Brightwater",
+        "answer": "AWS owned key"
+      },
+      {
+        "prompt": "Appears in the account with an alias such as aws/ebs, and its policy cannot be changed",
+        "answer": "AWS managed key"
+      },
+      {
+        "prompt": "Created by Brightwater, with a key policy that can name another account and a deletion option",
+        "answer": "Customer managed key"
+      },
+      {
+        "prompt": "Generated and stored in single-tenant modules that only Brightwater administers",
+        "answer": "CloudHSM cluster key"
+      }
+    ],
+    "distractors": [
+      "Client-side key held by the application"
+    ],
+    "explanation": "AWS owned keys are invisible; AWS managed keys are visible but fixed; customer managed keys are fully controlled by you; CloudHSM keys live in your own dedicated hardware.",
+    "services": [
+      "kms",
+      "cloudhsm"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html",
+      "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html"
+    ]
+  },
+  {
+    "id": "1.3-024",
+    "taskId": "1.3",
+    "kind": "order",
+    "objectives": [
+      "1.3.4"
+    ],
+    "stem": "An application decrypts an object that S3 encrypted with SSE-KMS under a customer managed key. Put the envelope decryption steps in order.",
+    "steps": [
+      "The service reads the encrypted data key stored with the object",
+      "The service sends the encrypted data key to AWS KMS to be decrypted",
+      "KMS checks the caller's permission and returns the plaintext data key",
+      "The service decrypts the object locally and discards the plaintext data key"
+    ],
+    "explanation": "Only the small data key goes to KMS. KMS checks the key policy and the caller's permissions, returns the plaintext key and the object is decrypted locally.",
+    "services": [
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    ]
+  },
+  {
+    "id": "1.3-025",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "Rafael Ortiz's nightly job reads and writes millions of small objects in an S3 bucket encrypted with SSE-KMS and a customer managed key. Bea Kowalski reports that KMS request charges dominate the bill. Which change reduces them with NO change to the application?",
+    "options": [
+      {
+        "text": "Switch the bucket to SSE-C and have the job supply its own key on every request",
+        "correct": false,
+        "rationale": "SSE-C removes KMS from the picture but forces the application to manage and send keys, which is a code change."
+      },
+      {
+        "text": "Switch the bucket to DSSE-KMS so each object gets two layers of encryption",
+        "correct": false,
+        "rationale": "DSSE-KMS adds a second layer and does not support Bucket Keys, so it would not lower KMS request volume."
+      },
+      {
+        "text": "Create a replacement customer managed key with rotation turned off",
+        "correct": false,
+        "rationale": "Rotation does not drive request volume; every object would still call KMS."
+      },
+      {
+        "text": "Turn on S3 Bucket Keys for the bucket, so S3 creates data keys from a bucket-level key instead of calling KMS for every object",
+        "correct": true,
+        "rationale": "Bucket Keys cut the number of KMS requests substantially and are transparent to clients."
+      }
+    ],
+    "explanation": "The deciding constraint is high SSE-KMS request cost with no application change. A bucket-level key lets S3 derive object data keys without a KMS call per object. SSE-C needs client changes, and DSSE-KMS does not support Bucket Keys.",
+    "services": [
+      "s3",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+    ]
+  },
+  {
+    "id": "1.3-026",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "A Brightwater compliance standard requires that data stored in S3 be protected by two separate, independent layers of encryption, with AWS KMS keys controlling access. Which option meets the requirement?",
+    "options": [
+      {
+        "text": "Server-side encryption with dual-layer encryption using KMS keys (DSSE-KMS)",
+        "correct": true,
+        "rationale": "DSSE-KMS applies two independent layers of AES-256 encryption, one with a KMS-derived key, which is exactly the multilayer requirement."
+      },
+      {
+        "text": "SSE-KMS with a customer managed key and S3 Bucket Keys enabled",
+        "correct": false,
+        "rationale": "SSE-KMS gives one layer of object encryption and Bucket Keys only reduce request volume."
+      },
+      {
+        "text": "SSE-S3, which is applied to every new object by default",
+        "correct": false,
+        "rationale": "SSE-S3 is a single layer managed by S3, with no KMS key control."
+      },
+      {
+        "text": "Client-side encryption before upload, with the default bucket encryption left on",
+        "correct": false,
+        "rationale": "This is two layers only in a loose sense, and the second layer is not under KMS control as the standard asks."
+      }
+    ],
+    "explanation": "A rule that names two independent layers of encryption is DSSE-KMS. The other options provide one layer or do not keep KMS in control.",
+    "services": [
+      "s3",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html"
+    ]
+  },
+  {
+    "id": "1.3-027",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "A new general purpose S3 bucket created for a partner integration rejects uploads that use SSE-C headers, although the same code worked years ago on an older bucket. Jonas Feld confirms the code is unchanged. What is the explanation and fix?",
+    "options": [
+      {
+        "text": "The bucket needs versioning enabled before it accepts SSE-C uploads",
+        "correct": false,
+        "rationale": "Versioning is not a prerequisite for SSE-C."
+      },
+      {
+        "text": "SSE-C is disabled by default on new buckets, so the team must explicitly enable it in the bucket's encryption settings or move to a supported option",
+        "correct": true,
+        "rationale": "SSE-C is disabled by default on new general purpose buckets, and it can be turned on in the bucket's encryption configuration."
+      },
+      {
+        "text": "S3 requires the customer-provided key to be registered in AWS KMS first",
+        "correct": false,
+        "rationale": "SSE-C keys are never stored in KMS or S3; the client sends them with each request."
+      },
+      {
+        "text": "Block Public Access blocks encrypted uploads from outside the account",
+        "correct": false,
+        "rationale": "Block Public Access does not block authorized uploads based on the encryption method."
+      }
+    ],
+    "explanation": "New general purpose buckets now disable SSE-C unless you turn it on. Treat SSE-C as a niche choice; SSE-KMS or client-side encryption are better fits when you need control over keys.",
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-028",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "A health-data startup must guarantee that no plaintext and no encryption key ever reach AWS, not even in memory, when its application stores records in S3. Which approach meets this?",
+    "options": [
+      {
+        "text": "Use SSE-KMS with a customer managed key and a strict key policy that only the data owner's role may use",
+        "correct": false,
+        "rationale": "With SSE-KMS the service sees plaintext while it encrypts the data, so AWS handles the data."
+      },
+      {
+        "text": "Use SSE-C and send the key in the request header",
+        "correct": false,
+        "rationale": "S3 receives the key and the plaintext for each request, even though it does not store the key."
+      },
+      {
+        "text": "Encrypt the records in the application with client-side encryption before uploading them",
+        "correct": true,
+        "rationale": "S3 only receives ciphertext, and the keys stay with the application, so AWS never sees plaintext or the key."
+      },
+      {
+        "text": "Use DSSE-KMS so two layers of encryption are applied",
+        "correct": false,
+        "rationale": "Both layers are applied by S3 after it receives the plaintext."
+      }
+    ],
+    "explanation": "If AWS must never see the plaintext or the key, encryption has to happen before the data reaches S3, which is client-side encryption. Every server-side option processes plaintext in AWS.",
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html"
+    ]
+  },
+  {
+    "id": "1.3-029",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "An auditor asks whether objects in a bucket that Brightwater created today are encrypted at rest. There are no requirements for key control, audit of key use or multilayer encryption, and Noor Haddad wants the LEAST effort. What should the team do?",
+    "options": [
+      {
+        "text": "Create a customer managed KMS key and set it as the default bucket encryption",
+        "correct": false,
+        "rationale": "This adds key management work for a requirement that has no key-control need."
+      },
+      {
+        "text": "Add a bucket policy that denies uploads without an encryption header",
+        "correct": false,
+        "rationale": "The default already encrypts uploads, so a deny rule adds work and can reject valid uploads."
+      },
+      {
+        "text": "Re-upload each object through a client library that encrypts it first",
+        "correct": false,
+        "rationale": "Client-side encryption is needed only when AWS must never see plaintext."
+      },
+      {
+        "text": "Nothing, because S3 encrypts every new object with SSE-S3 by default",
+        "correct": true,
+        "rationale": "Every new object is encrypted with S3-managed keys at no cost, so the default already meets a requirement with no extra control."
+      }
+    ],
+    "explanation": "Since encryption at rest is applied to all new S3 objects by default with SSE-S3, a plain at-rest requirement needs no action. Extra work is justified only by stated control, audit or layering needs.",
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-030",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "Aiko Tanaka wants every new EBS volume and every copied snapshot in the eu-west-1 Region of the production account to be encrypted, without relying on engineers to tick a box. What is the MOST direct way?",
+    "options": [
+      {
+        "text": "Turn on EBS encryption by default for the account in eu-west-1",
+        "correct": true,
+        "rationale": "The setting is made per Region and per account, and it makes every new volume and copied snapshot encrypted."
+      },
+      {
+        "text": "Add a runbook step asking engineers to choose Encrypted when creating volumes",
+        "correct": false,
+        "rationale": "A manual step depends on people and does not enforce anything."
+      },
+      {
+        "text": "Turn on EBS encryption by default once in us-east-1, which then covers all Regions",
+        "correct": false,
+        "rationale": "The setting is Regional, so each Region in use must be enabled."
+      },
+      {
+        "text": "Create a customer managed key and attach it to the AMIs used by all instances",
+        "correct": false,
+        "rationale": "A key on AMIs does not enforce encryption for volumes created by other means."
+      }
+    ],
+    "explanation": "EBS encryption by default is the account-level setting that enforces encryption of new volumes and copied snapshots, but it applies Region by Region and does not change existing volumes.",
+    "services": [
+      "ebs",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
+    ]
+  },
+  {
+    "id": "1.3-031",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "A Brightwater EC2 instance in production uses an unencrypted EBS data volume. Security wants the data encrypted with a customer managed key and accepts a short cutover window. Which procedure meets this?",
+    "options": [
+      {
+        "text": "Run ModifyVolume on the attached volume and choose the customer managed key",
+        "correct": false,
+        "rationale": "ModifyVolume changes size, type and performance; it cannot turn encryption on for an existing volume."
+      },
+      {
+        "text": "Snapshot the volume, copy the snapshot with encryption and the customer managed key, create a volume from the copy and attach it in place of the original",
+        "correct": true,
+        "rationale": "An encrypted snapshot copy is the supported way to get an encrypted volume from an unencrypted one."
+      },
+      {
+        "text": "Turn on encryption by default for the Region and wait for the volume to be encrypted",
+        "correct": false,
+        "rationale": "The default applies to new volumes and copied snapshots only; existing volumes stay as they are."
+      },
+      {
+        "text": "Detach the volume and re-attach it with the key ARN specified on the attachment",
+        "correct": false,
+        "rationale": "Attachment does not take a key; encryption is a property of the volume."
+      }
+    ],
+    "explanation": "An existing unencrypted EBS volume cannot be encrypted in place. You snapshot it, copy the snapshot with encryption on, and make a new volume from that copy.",
+    "services": [
+      "ebs",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-032",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.7",
+      "1.3.10"
+    ],
+    "stem": "Brightwater wants to guarantee that nothing can read or write the exports bucket over plain HTTP, even by roles that have full S3 permissions. Which control enforces this?",
+    "options": [
+      {
+        "text": "An IAM policy on each role that allows s3:* only for HTTPS endpoints and denies calls to other endpoints",
+        "correct": false,
+        "rationale": "Each new role would need the policy, and a role without it would still work over HTTP."
+      },
+      {
+        "text": "Default encryption with an SSE-KMS key on the bucket",
+        "correct": false,
+        "rationale": "Encryption at rest does not control the transport protocol of requests."
+      },
+      {
+        "text": "A bucket policy statement that denies all requests when aws:SecureTransport is false",
+        "correct": true,
+        "rationale": "An explicit deny in the bucket policy overrides any allow, so only HTTPS requests succeed."
+      },
+      {
+        "text": "Block Public Access turned on for the account",
+        "correct": false,
+        "rationale": "Block Public Access limits public exposure, not whether authorized requests use TLS."
+      }
+    ],
+    "explanation": "A deny on aws:SecureTransport in the bucket policy applies to every principal, so it enforces TLS at the resource. IAM policies on individual roles are easy to miss, and at-rest settings do not govern transport.",
+    "services": [
+      "s3",
+      "resource-policies"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+    ]
+  },
+  {
+    "id": "1.3-033",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.7"
+    ],
+    "stem": "Brightwater serves its storefront at shop.brightwater.example through Amazon CloudFront, with the application in eu-west-1. Jonas Feld wants an ACM certificate for HTTPS at the edge. Where must the certificate be requested?",
+    "options": [
+      {
+        "text": "In eu-west-1, next to the application, and then copied to CloudFront",
+        "correct": false,
+        "rationale": "ACM certificates are Regional, and CloudFront does not read them from eu-west-1."
+      },
+      {
+        "text": "In any Region, because ACM certificates are global resources",
+        "correct": false,
+        "rationale": "ACM certificates are Regional, not global."
+      },
+      {
+        "text": "Installed on the origin instances only, since CloudFront passes TLS through unchanged in each Region",
+        "correct": false,
+        "rationale": "CloudFront terminates viewer TLS at the edge and needs its own certificate for the domain."
+      },
+      {
+        "text": "In the US East (N. Virginia) Region, because CloudFront uses ACM certificates only from there",
+        "correct": true,
+        "rationale": "CloudFront reads its certificates from us-east-1 regardless of where the origin runs."
+      }
+    ],
+    "explanation": "For CloudFront the deciding fact is that the certificate must live in us-east-1. Certificates are Regional and can't be copied elsewhere.",
+    "services": [
+      "acm",
+      "cloudfront"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-034",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.7",
+      "1.3.11"
+    ],
+    "stem": "Noor Haddad wants the HTTPS certificate on the storefront's Application Load Balancer to renew without any human action, and the domain is hosted in Amazon Route 53. Which certificate setup meets this?",
+    "options": [
+      {
+        "text": "A public ACM certificate validated by DNS and attached to the ALB listener",
+        "correct": true,
+        "rationale": "DNS validation lets ACM renew automatically while the certificate is in use and the validation record exists."
+      },
+      {
+        "text": "A public ACM certificate validated by email to the domain contact",
+        "correct": false,
+        "rationale": "Email validation needs someone to respond, so it does not renew automatically."
+      },
+      {
+        "text": "A certificate bought from an outside CA and imported into ACM",
+        "correct": false,
+        "rationale": "Imported certificates are not renewed by ACM; someone must obtain and reimport a new one."
+      },
+      {
+        "text": "A self-signed certificate installed on each instance behind the ALB with a long validity period",
+        "correct": false,
+        "rationale": "Self-signed certificates are not trusted by browsers and give no automatic renewal."
+      }
+    ],
+    "explanation": "Automatic renewal belongs to ACM-issued certificates validated by DNS and in use by an integrated service. Email-validated certificates need action, and imported ones are never renewed by ACM.",
+    "services": [
+      "acm",
+      "elb",
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
+      "https://docs.aws.amazon.com/acm/latest/userguide/dns-renewal-validation.html"
+    ]
+  },
+  {
+    "id": "1.3-035",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.11",
+      "1.3.7"
+    ],
+    "stem": "A partner's legacy endpoint at Brightwater uses a certificate imported into ACM and attached to a load balancer. Jonas Feld wants to avoid an expiry outage. What is the correct approach?",
+    "options": [
+      {
+        "text": "Wait for ACM managed renewal to replace it automatically before expiry, which starts well ahead of the expiry date and needs no action",
+        "correct": false,
+        "rationale": "Imported certificates are not eligible for ACM managed renewal."
+      },
+      {
+        "text": "Monitor the expiry with EventBridge events and reimport a renewed certificate from the issuer before it expires",
+        "correct": true,
+        "rationale": "ACM cannot renew imported certificates, so the team must watch the date and reimport, which keeps the ARN and associations."
+      },
+      {
+        "text": "Add a DNS validation record so ACM renews the imported certificate",
+        "correct": false,
+        "rationale": "DNS validation applies to ACM-issued certificates, not imported ones."
+      },
+      {
+        "text": "Copy the certificate to another Region so ACM keeps a fresh replica",
+        "correct": false,
+        "rationale": "ACM does not copy or refresh certificates across Regions."
+      }
+    ],
+    "explanation": "Managed renewal is for ACM-issued certificates, so an imported certificate needs a human process: watch expiry and reimport a new one, which keeps the ARN.",
+    "services": [
+      "acm",
+      "eventbridge"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html",
+      "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html"
+    ]
+  },
+  {
+    "id": "1.3-036",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.7"
+    ],
+    "stem": "Brightwater runs Application Load Balancers for the same domain in eu-west-1 and us-east-1. An engineer has a validated ACM certificate in eu-west-1 and cannot select it in us-east-1. What should the team do?",
+    "options": [
+      {
+        "text": "Export the certificate from eu-west-1 into an S3 bucket in us-east-1 for the ALB",
+        "correct": false,
+        "rationale": "ALBs use ACM or IAM certificates, not certificate files read from S3."
+      },
+      {
+        "text": "Change the Region of the existing certificate with the ACM console",
+        "correct": false,
+        "rationale": "ACM provides no way to move a certificate between Regions."
+      },
+      {
+        "text": "Request or import a certificate for the domain in us-east-1 as well",
+        "correct": true,
+        "rationale": "ACM certificates are Regional, so each Region needs its own certificate."
+      },
+      {
+        "text": "Enable cross-Region certificate sharing in the ACM settings",
+        "correct": false,
+        "rationale": "There is no such ACM setting."
+      }
+    ],
+    "explanation": "ACM certificates cannot be copied between Regions. A load balancer in each Region needs a certificate requested or imported there.",
+    "services": [
+      "acm",
+      "elb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-037",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.7"
+    ],
+    "stem": "A web tier must serve HTTPS to browsers, and Aiko Tanaka does not want the certificate's private key stored on any EC2 instance. Which design meets this with the LEAST operational overhead?",
+    "options": [
+      {
+        "text": "Install a purchased certificate on each instance through user data scripts",
+        "correct": false,
+        "rationale": "The private key would be on every instance, and renewals would be manual."
+      },
+      {
+        "text": "Use a Network Load Balancer with TCP passthrough and certificates on the instances, renewed by a script",
+        "correct": false,
+        "rationale": "Passthrough leaves TLS and the private key on the instances."
+      },
+      {
+        "text": "Store the private key in Systems Manager Parameter Store and fetch it at boot",
+        "correct": false,
+        "rationale": "The key would still end up on each instance, and the team would manage renewal."
+      },
+      {
+        "text": "Terminate TLS on an Application Load Balancer with an ACM certificate on the HTTPS listener",
+        "correct": true,
+        "rationale": "ACM deploys the certificate to the ALB, so private keys never sit on instances, and renewal is handled for you."
+      }
+    ],
+    "explanation": "Terminating TLS at an integrated service with an ACM certificate keeps the private key off instances and handles renewal. Alternatives leave the key on the instances.",
+    "services": [
+      "acm",
+      "alb",
+      "elb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-038",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.6",
+      "1.3.10"
+    ],
+    "stem": "Aiko Tanaka sets the default bucket encryption of the records bucket to SSE-KMS with a customer managed key. Objects uploaded last year still show SSE-S3 encryption. How can they be re-encrypted with the key?",
+    "options": [
+      {
+        "text": "Run an S3 Batch Operations copy job that rewrites the objects in place with the customer managed key",
+        "correct": true,
+        "rationale": "Copying objects over themselves applies the bucket's new encryption setting to existing data."
+      },
+      {
+        "text": "Nothing is needed, because changing the default encryption re-encrypts existing objects in the bucket automatically",
+        "correct": false,
+        "rationale": "Default encryption applies only to objects uploaded after the change."
+      },
+      {
+        "text": "Enable S3 Bucket Keys, which re-encrypts old objects under the bucket key",
+        "correct": false,
+        "rationale": "Bucket Keys reduce KMS calls and don't touch existing objects."
+      },
+      {
+        "text": "Turn on automatic rotation of the customer managed key",
+        "correct": false,
+        "rationale": "Rotation changes key material for new operations and does not re-encrypt existing objects."
+      }
+    ],
+    "explanation": "A new default encryption setting changes only future uploads. To move existing objects under the key you rewrite them, and Batch Operations does that at scale.",
+    "services": [
+      "s3",
+      "kms",
+      "s3-lifecycle"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-039",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.6",
+      "1.3.8"
+    ],
+    "select": 2,
+    "stem": "An application role must upload new objects to a bucket with SSE-KMS and later download them. Which two KMS permissions does the role need on the key? (Select TWO.)",
+    "options": [
+      {
+        "text": "kms:ScheduleKeyDeletion",
+        "correct": false,
+        "rationale": "This is an administrative action and has nothing to do with reading or writing objects."
+      },
+      {
+        "text": "kms:PutKeyPolicy",
+        "correct": false,
+        "rationale": "This changes the key policy, which a normal application role should not do."
+      },
+      {
+        "text": "kms:GenerateDataKey",
+        "correct": true,
+        "rationale": "The upload needs a data key to encrypt the object."
+      },
+      {
+        "text": "kms:EnableKeyRotation",
+        "correct": false,
+        "rationale": "This is a key management action and is not needed to read or write data."
+      },
+      {
+        "text": "kms:Decrypt",
+        "correct": true,
+        "rationale": "The download needs the encrypted data key decrypted."
+      }
+    ],
+    "explanation": "With SSE-KMS the caller needs GenerateDataKey to write and Decrypt to read. Management actions on the key are not needed by applications.",
+    "services": [
+      "s3",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+    ]
+  },
+  {
+    "id": "1.3-040",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.7"
+    ],
+    "select": 2,
+    "stem": "Brightwater wants to enforce encryption in transit for customer exports stored in S3 and for the storefront behind an Application Load Balancer. Which two actions do this? (Select TWO.)",
+    "options": [
+      {
+        "text": "Enable SSE-KMS as the default bucket encryption",
+        "correct": false,
+        "rationale": "This protects stored data, not data in transit."
+      },
+      {
+        "text": "Add a bucket policy that denies requests when aws:SecureTransport is false",
+        "correct": true,
+        "rationale": "This rejects any S3 request that is not made over TLS."
+      },
+      {
+        "text": "Allow only port 80 in the load balancer's security group",
+        "correct": false,
+        "rationale": "Port 80 is plain HTTP, which is the opposite of what is needed."
+      },
+      {
+        "text": "Add a listener rule on the ALB that redirects HTTP requests to HTTPS",
+        "correct": true,
+        "rationale": "Browsers using HTTP are sent to the HTTPS listener, so traffic is encrypted."
+      },
+      {
+        "text": "Turn on Block Public Access for the account",
+        "correct": false,
+        "rationale": "This stops public exposure and does not enforce TLS."
+      }
+    ],
+    "explanation": "Encryption in transit is enforced with a TLS-only bucket policy and an HTTP to HTTPS redirect. At-rest encryption, plain-HTTP ports and public access blocks do not secure transport.",
+    "services": [
+      "s3",
+      "alb",
+      "elb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+    ]
+  },
+  {
+    "id": "1.3-041",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.7"
+    ],
+    "select": 2,
+    "stem": "Which two statements about AWS Certificate Manager certificates are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "The same certificate can be copied to any Region from the console",
+        "correct": false,
+        "rationale": "ACM offers no cross-Region copy."
+      },
+      {
+        "text": "A certificate is a Regional resource, so each Region needs its own certificate",
+        "correct": true,
+        "rationale": "Certificates cannot be copied across Regions."
+      },
+      {
+        "text": "Imported certificates are renewed by ACM like issued ones",
+        "correct": false,
+        "rationale": "Imported certificates are not eligible for managed renewal."
+      },
+      {
+        "text": "A certificate for CloudFront must be in the US East (N. Virginia) Region",
+        "correct": true,
+        "rationale": "CloudFront reads ACM certificates only from us-east-1."
+      },
+      {
+        "text": "Email-validated certificates renew without any action",
+        "correct": false,
+        "rationale": "Email validation needs a person to act on notices."
+      }
+    ],
+    "explanation": "ACM certificates are Regional and CloudFront needs its own in us-east-1. Only DNS-validated issued certificates renew automatically.",
+    "services": [
+      "acm",
+      "cloudfront"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-042",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.6"
+    ],
+    "select": 2,
+    "stem": "Which two statements about enabling EBS encryption by default are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "It is a setting for one Region in an account",
+        "correct": true,
+        "rationale": "It must be enabled in each Region that you use."
+      },
+      {
+        "text": "It applies to every Region of the account automatically",
+        "correct": false,
+        "rationale": "The setting is Regional."
+      },
+      {
+        "text": "It does not change volumes that already exist",
+        "correct": true,
+        "rationale": "Existing unencrypted volumes keep their state."
+      },
+      {
+        "text": "It lets individual volumes be created unencrypted when needed",
+        "correct": false,
+        "rationale": "In a Region with the setting on, new volumes cannot be unencrypted."
+      },
+      {
+        "text": "It encrypts all existing volumes during the next snapshot",
+        "correct": false,
+        "rationale": "Existing volumes are not changed."
+      }
+    ],
+    "explanation": "Encryption by default is Regional and prospective: new volumes and copied snapshots are encrypted, existing volumes are untouched, and you can't opt single volumes out.",
+    "services": [
+      "ebs",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
+    ]
+  },
+  {
+    "id": "1.3-043",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.6"
+    ],
+    "select": 2,
+    "stem": "Which two statements about SSE-KMS and DSSE-KMS in Amazon S3 are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "DSSE-KMS applies two independent layers of encryption to each object",
+        "correct": true,
+        "rationale": "This is the point of DSSE-KMS, for multilayer compliance rules."
+      },
+      {
+        "text": "DSSE-KMS lets you supply the key on every request",
+        "correct": false,
+        "rationale": "That describes SSE-C, not DSSE-KMS."
+      },
+      {
+        "text": "S3 Bucket Keys can reduce KMS requests for SSE-KMS but are not supported for DSSE-KMS",
+        "correct": true,
+        "rationale": "Bucket Keys work with SSE-KMS only."
+      },
+      {
+        "text": "SSE-KMS gives no audit trail of key use",
+        "correct": false,
+        "rationale": "Key use under SSE-KMS is logged in CloudTrail."
+      },
+      {
+        "text": "Both options work with S3 only if the KMS key is in a different Region",
+        "correct": false,
+        "rationale": "The KMS key must be in the same Region as the bucket."
+      }
+    ],
+    "explanation": "DSSE-KMS adds a second layer and does not support Bucket Keys. SSE-KMS is auditable through CloudTrail, and the key must be in the bucket's Region.",
+    "services": [
+      "s3",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+    ]
+  },
+  {
+    "id": "1.3-044",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.6"
+    ],
+    "select": 2,
+    "stem": "Brightwater must replace an unencrypted EBS volume with an encrypted one. Which two steps are part of the procedure? (Select TWO.)",
+    "options": [
+      {
+        "text": "Modify the existing volume with ModifyVolume to encrypt it in place",
+        "correct": false,
+        "rationale": "ModifyVolume cannot add encryption."
+      },
+      {
+        "text": "Copy a snapshot of the volume with encryption turned on and a KMS key",
+        "correct": true,
+        "rationale": "A copy can be encrypted even if the source snapshot is not."
+      },
+      {
+        "text": "Turn on encryption by default and wait for the volume to convert",
+        "correct": false,
+        "rationale": "The default affects new volumes only."
+      },
+      {
+        "text": "Re-attach the same volume with a KMS key on the attachment",
+        "correct": false,
+        "rationale": "Attachment has no key option."
+      },
+      {
+        "text": "Create a new volume from the encrypted snapshot copy and attach it in place of the old volume",
+        "correct": true,
+        "rationale": "The new volume is encrypted, and the application moves to it."
+      }
+    ],
+    "explanation": "Existing unencrypted volumes are replaced via an encrypted snapshot copy and a new volume. In-place conversions and the default setting do not apply to existing volumes.",
+    "services": [
+      "ebs",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-045",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.11",
+      "1.3.7"
+    ],
+    "select": 2,
+    "stem": "Which two conditions let ACM renew a public certificate automatically? (Select TWO.)",
+    "options": [
+      {
+        "text": "The certificate was imported into ACM from an external CA",
+        "correct": false,
+        "rationale": "Imported certificates are not renewed by ACM."
+      },
+      {
+        "text": "The certificate is validated by DNS and the validation CNAME record is still in public DNS",
+        "correct": true,
+        "rationale": "ACM re-checks the record at renewal time."
+      },
+      {
+        "text": "An administrator replies to an email approval each time",
+        "correct": false,
+        "rationale": "That describes email validation, which needs manual action."
+      },
+      {
+        "text": "The certificate is exported and installed on EC2 instances",
+        "correct": false,
+        "rationale": "Exported certificates installed elsewhere are not renewed in place by ACM."
+      },
+      {
+        "text": "The certificate is in use by an AWS service that integrates with ACM",
+        "correct": true,
+        "rationale": "Only certificates in use are eligible for managed renewal."
+      }
+    ],
+    "explanation": "Managed renewal needs a DNS-validated ACM-issued certificate that is in use by an integrated service. Imported, email-validated and externally installed certificates do not qualify.",
+    "services": [
+      "acm",
+      "route-53"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/dns-renewal-validation.html",
+      "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html"
+    ]
+  },
+  {
+    "id": "1.3-046",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "Match each way of protecting S3 objects at rest to the description a Brightwater security review would give for it.",
+    "pairs": [
+      {
+        "prompt": "Applied to every new object by default, with keys managed by S3 and no key policy you control",
+        "answer": "SSE-S3"
+      },
+      {
+        "prompt": "Key policy and CloudTrail records of key use that the security team controls",
+        "answer": "SSE-KMS"
+      },
+      {
+        "prompt": "Two independent layers of AES-256 encryption applied by S3",
+        "answer": "DSSE-KMS"
+      },
+      {
+        "prompt": "The client sends its own key with every request and S3 does not store it",
+        "answer": "SSE-C"
+      },
+      {
+        "prompt": "Data is encrypted by the application before upload, so S3 only receives ciphertext",
+        "answer": "Client-side encryption"
+      }
+    ],
+    "explanation": "SSE-S3 is the default; SSE-KMS adds control and audit; DSSE-KMS adds a second layer; SSE-C means the key travels with each request; client-side encryption happens before S3 sees any data.",
+    "services": [
+      "s3",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html"
+    ]
+  },
+  {
+    "id": "1.3-047",
+    "taskId": "1.3",
+    "kind": "order",
+    "objectives": [
+      "1.3.6"
+    ],
+    "stem": "Jonas Feld must move an unencrypted production EBS data volume to an encrypted volume. Put the steps in order.",
+    "steps": [
+      "Create a snapshot of the unencrypted volume",
+      "Copy the snapshot with encryption turned on and a KMS key",
+      "Create a new volume from the encrypted snapshot copy",
+      "Detach the old volume and attach the new encrypted volume to the instance"
+    ],
+    "explanation": "Encryption cannot be added to a volume in place, so the data moves via a snapshot, an encrypted copy and a new volume that replaces the old one.",
+    "services": [
+      "ebs",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html"
+    ]
+  },
+  {
+    "id": "1.3-048",
+    "taskId": "1.3",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters serves its storefront at shop.brightwater.example through Amazon CloudFront, with an Application Load Balancer in eu-west-1 as the origin. The domain is hosted in Amazon Route 53. A partner portal at partner.brightwater.example sits behind a second load balancer and uses a certificate that Aiko Tanaka bought from an external CA and imported into ACM.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "1.3.7"
+        ],
+        "stem": "Where should Jonas Feld request the ACM certificate that CloudFront presents to shoppers?",
+        "options": [
+          {
+            "text": "In eu-west-1, next to the origin load balancer",
+            "correct": false,
+            "rationale": "The edge reads certificates from us-east-1, not from the origin's Region."
+          },
+          {
+            "text": "In the US East (N. Virginia) Region",
+            "correct": true,
+            "rationale": "CloudFront takes its ACM certificates from us-east-1, whatever Region the origin is in."
+          },
+          {
+            "text": "In every Region at once, so CloudFront can pick the nearest",
+            "correct": false,
+            "rationale": "ACM certificates are Regional, and CloudFront uses only the us-east-1 one."
+          },
+          {
+            "text": "On the origin instances only, because CloudFront cannot hold certificates",
+            "correct": false,
+            "rationale": "CloudFront needs its own certificate to terminate viewer TLS."
+          }
+        ],
+        "explanation": "For CloudFront the certificate must be in us-east-1, regardless of the origin's Region."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "1.3.11"
+        ],
+        "stem": "The team wants the origin load balancer's certificate for the shop domain to renew with no human action. Which setup meets this?",
+        "options": [
+          {
+            "text": "Request a public ACM certificate and validate it by email to the domain contact",
+            "correct": false,
+            "rationale": "Email validation needs someone to act when renewal comes up."
+          },
+          {
+            "text": "Import a certificate from an outside CA for the shop domain",
+            "correct": false,
+            "rationale": "Imported certificates are not renewed by ACM."
+          },
+          {
+            "text": "Request a public ACM certificate in eu-west-1, validate it by DNS in Route 53 and attach it to the load balancer",
+            "correct": true,
+            "rationale": "DNS validation with the CNAME in Route 53 lets ACM renew a certificate that is in use."
+          },
+          {
+            "text": "Reuse the us-east-1 CloudFront certificate on the load balancer",
+            "correct": false,
+            "rationale": "Certificates are Regional, so the us-east-1 certificate can't be attached in eu-west-1."
+          }
+        ],
+        "explanation": "DNS validation lets ACM renew an in-use certificate automatically. Email validation and imported certificates need manual effort, and certificates do not cross Regions."
+      },
+      {
+        "kind": "multi",
+        "objectives": [
+          "1.3.11",
+          "1.3.7"
+        ],
+        "select": 2,
+        "stem": "Which two actions prevent the partner portal's imported certificate from expiring unnoticed? (Select TWO.)",
+        "options": [
+          {
+            "text": "Wait for ACM to start managed renewal 45 days before expiry",
+            "correct": false,
+            "rationale": "ACM does not renew imported certificates."
+          },
+          {
+            "text": "Add a DNS validation CNAME record for the portal domain in Route 53",
+            "correct": false,
+            "rationale": "Validation records apply to ACM-issued certificates, not imported ones."
+          },
+          {
+            "text": "Create an EventBridge rule on ACM certificate expiry events that notifies the platform team",
+            "correct": true,
+            "rationale": "Imported certificates need active watching, and ACM publishes expiry events."
+          },
+          {
+            "text": "Copy the certificate to us-east-1 so ACM can keep a spare",
+            "correct": false,
+            "rationale": "ACM does not manage spares, and certificates are Regional."
+          },
+          {
+            "text": "Obtain a renewed certificate from the external CA and reimport it, keeping the same ARN",
+            "correct": true,
+            "rationale": "Reimport keeps the ARN and its load balancer association."
+          }
+        ],
+        "explanation": "Imported certificates are the team's job to watch and reimport. EventBridge events help watch, and reimporting a renewed certificate keeps the ARN."
+      }
+    ],
+    "services": [
+      "acm",
+      "cloudfront",
+      "eventbridge",
+      "alb"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
+      "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
+      "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
+    ]
+  },
+  {
+    "id": "1.3-049",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.2"
+    ],
+    "stem": "Engineers at a media startup sometimes overwrite or delete finished video exports in an S3 bucket by mistake. The team needs to bring back an earlier version of any object, with the LEAST operational overhead. What should they do?",
+    "options": [
+      {
+        "text": "Replicate the bucket to a second bucket in the same Region with S3 replication and keep the replica as the backup",
+        "correct": false,
+        "rationale": "Replication copies the overwrite to the second bucket too, and does not keep earlier versions on its own."
+      },
+      {
+        "text": "Add a lifecycle rule that moves every object to S3 Glacier after one day",
+        "correct": false,
+        "rationale": "Archiving changes the storage class but gives no previous versions after an overwrite."
+      },
+      {
+        "text": "Schedule a Lambda function that copies the bucket to another bucket each night",
+        "correct": false,
+        "rationale": "This adds code to maintain and only recovers to the last nightly copy."
+      },
+      {
+        "text": "Enable S3 Versioning on the bucket so overwrites create new versions and deletes add delete markers",
+        "correct": true,
+        "rationale": "Versioning keeps every earlier version, so a mistake is undone by restoring or removing a marker, with no extra tooling."
+      }
+    ],
+    "explanation": "Recovery from accidental overwrite or deletion is what S3 Versioning does natively. Replication copies the bad change, lifecycle moves data and a nightly copy script needs maintenance and has gaps.",
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html"
+    ]
+  },
+  {
+    "id": "1.3-050",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.2",
+      "1.3.10"
+    ],
+    "stem": "Aiko Tanaka wants permanent deletion of object versions in the finance bucket to require an MFA code, as a defence against a stolen access key. Versioning is already on. Which step meets this?",
+    "options": [
+      {
+        "text": "Enable MFA delete on the bucket using the bucket owner's root credentials with the CLI or API",
+        "correct": true,
+        "rationale": "Only the bucket owner can enable MFA delete, and it can't be turned on in the console, which then requires an MFA code to delete versions."
+      },
+      {
+        "text": "Enable MFA delete in the S3 console while signed in as an IAM administrator who has an MFA device assigned",
+        "correct": false,
+        "rationale": "MFA delete can't be enabled in the console, and only the bucket owner's root user can configure it."
+      },
+      {
+        "text": "Rely on versioning alone, because delete markers stop permanent deletion",
+        "correct": false,
+        "rationale": "Versioning alone still allows a permitted caller to delete specific versions permanently."
+      },
+      {
+        "text": "Turn on replication to a second bucket and rely on the replica",
+        "correct": false,
+        "rationale": "Replication does not require MFA for deletion, and delete handling in the source is unchanged."
+      }
+    ],
+    "explanation": "A MFA requirement for permanent version deletion is MFA delete. It is set by the bucket owner with the CLI or API, not in the console.",
+    "services": [
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html"
+    ]
+  },
+  {
+    "id": "1.3-051",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.9"
+    ],
+    "stem": "Brightwater set up cross-Region replication on the orders bucket last week. New objects appear in the destination, but the 3 TB already in the bucket does not. Noor Haddad wants those objects copied with the LEAST custom code. What should the team do?",
+    "options": [
+      {
+        "text": "Edit the rule to enable existing-object replication, which starts copying on the next request",
+        "correct": false,
+        "rationale": "Live replication covers only new and updated objects, and editing the rule does not copy existing ones."
+      },
+      {
+        "text": "Run an S3 Batch Replication job for the existing objects",
+        "correct": true,
+        "rationale": "Batch Replication copies objects that existed before the rule or that failed to replicate."
+      },
+      {
+        "text": "Wait for S3 Replication Time Control to catch up within its 15 minute target",
+        "correct": false,
+        "rationale": "Replication Time Control speeds up new objects; it doesn't copy older ones."
+      },
+      {
+        "text": "Write a script that copies each object with the AWS CLI and verifies it",
+        "correct": false,
+        "rationale": "This works but is custom code, which Batch Replication makes unnecessary."
+      }
+    ],
+    "explanation": "Live replication handles new and updated objects only. For objects that already existed, S3 Batch Replication is the built-in answer, so there's no script to maintain.",
+    "services": [
+      "s3",
+      "s3-replication"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+    ]
+  },
+  {
+    "id": "1.3-052",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.9"
+    ],
+    "stem": "Jonas Feld creates a replication rule from a source bucket to a destination bucket in another Region, and S3 rejects it with an error about versioning on the destination. What is the fix?",
+    "options": [
+      {
+        "text": "Enable Object Lock on the destination bucket",
+        "correct": false,
+        "rationale": "Object Lock is only needed when the source has it; it is not the general prerequisite."
+      },
+      {
+        "text": "Move the destination bucket into the same Region as the source and recreate the rule",
+        "correct": false,
+        "rationale": "Cross-Region replication exists for different Regions."
+      },
+      {
+        "text": "Enable versioning on the destination bucket, as both buckets must have it",
+        "correct": true,
+        "rationale": "Replication requires versioning on the source and the destination bucket."
+      },
+      {
+        "text": "Turn on SSE-S3 on the destination bucket",
+        "correct": false,
+        "rationale": "Encryption settings do not satisfy the versioning requirement."
+      }
+    ],
+    "explanation": "The deciding constraint is the replication prerequisite: both buckets need versioning enabled.",
+    "services": [
+      "s3",
+      "s3-replication"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html"
+    ]
+  },
+  {
+    "id": "1.3-053",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.9",
+      "1.3.2"
+    ],
+    "stem": "Brightwater replicates its records bucket to a disaster-recovery bucket in another Region. Aiko Tanaka wants an accidental or malicious delete in the source to leave the replica intact. Which configuration does this?",
+    "options": [
+      {
+        "text": "Turn on delete marker replication in the rule",
+        "correct": false,
+        "rationale": "Replicating delete markers would carry the delete to the destination."
+      },
+      {
+        "text": "Change from cross-Region to same-Region replication",
+        "correct": false,
+        "rationale": "The Region does not decide whether deletes replicate."
+      },
+      {
+        "text": "Disable versioning on the destination bucket",
+        "correct": false,
+        "rationale": "Versioning is required for replication to work, and disabling it breaks the rule."
+      },
+      {
+        "text": "Keep the replication rule's delete marker replication turned off, which is the default behavior",
+        "correct": true,
+        "rationale": "Without delete marker replication, deleting an object in the source does not delete the replica."
+      }
+    ],
+    "explanation": "Delete markers are not replicated unless the rule enables it, so the replica survives a delete. Enabling delete marker replication or changing the replication type would not protect the replica.",
+    "services": [
+      "s3",
+      "s3-replication"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html"
+    ]
+  },
+  {
+    "id": "1.3-054",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.2",
+      "1.3.9"
+    ],
+    "stem": "Brightwater replicates the records bucket to a second Region. A faulty import job overwrote thousands of objects with corrupted content, and replication copied the corruption. Rafael Ortiz wants to restore the bucket to the state before the job. Which addition provides this?",
+    "options": [
+      {
+        "text": "An AWS Backup plan for the bucket with continuous or periodic recovery points to restore from",
+        "correct": true,
+        "rationale": "AWS Backup keeps recovery points, so the bucket can be restored to a point before the corruption."
+      },
+      {
+        "text": "Switch the replication rule to Replication Time Control",
+        "correct": false,
+        "rationale": "Faster replication copies the corruption faster; it doesn't keep earlier states."
+      },
+      {
+        "text": "Convert the rule to same-Region replication",
+        "correct": false,
+        "rationale": "Same-Region replication still copies bad changes immediately."
+      },
+      {
+        "text": "Add a lifecycle rule to move replicas to a cheaper storage class",
+        "correct": false,
+        "rationale": "Moving storage classes does not restore earlier content."
+      }
+    ],
+    "explanation": "Replication mirrors changes, bad ones included, so it is not a backup. A point-in-time recovery tool, such as AWS Backup, is what restores an earlier state.",
+    "services": [
+      "s3",
+      "s3-replication",
+      "backup"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+    ]
+  },
+  {
+    "id": "1.3-055",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.9"
+    ],
+    "stem": "Brightwater runs RDS databases, EBS volumes and EFS file systems. Noor Haddad wants one place to define schedules, retention and monitoring for all backups, with the LEAST operational overhead. What should the team use?",
+    "options": [
+      {
+        "text": "The native snapshot schedule of each service, managed separately",
+        "correct": false,
+        "rationale": "Each service would be managed on its own, with no central policy or monitoring."
+      },
+      {
+        "text": "AWS Backup, with a backup plan and resource assignment that covers the three services",
+        "correct": true,
+        "rationale": "AWS Backup is the central, policy-based service for backups across many AWS services."
+      },
+      {
+        "text": "Lambda functions on a schedule that call each service's snapshot API and copy the results to S3",
+        "correct": false,
+        "rationale": "Custom code to build and maintain replaces what AWS Backup already provides."
+      },
+      {
+        "text": "Replicate every data store to a second Region",
+        "correct": false,
+        "rationale": "Replication isn't a backup and is not available as one mechanism across these services."
+      }
+    ],
+    "explanation": "Central, policy-based backup across several services is what AWS Backup is for. Separate snapshot schedules and custom Lambda code multiply the work.",
+    "services": [
+      "backup",
+      "rds",
+      "ebs",
+      "efs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
+    ]
+  },
+  {
+    "id": "1.3-056",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.9",
+      "1.3.2"
+    ],
+    "stem": "Aiko Tanaka needs Brightwater's backups to survive the compromise or deletion of the production account. All accounts belong to one AWS Organizations organization. Which design meets this?",
+    "options": [
+      {
+        "text": "Add a copy rule that copies recovery points to another vault in the production account in the same Region",
+        "correct": false,
+        "rationale": "A second vault in the same account is lost with the account."
+      },
+      {
+        "text": "Share the production account's EBS snapshots with the backup account as the only copy",
+        "correct": false,
+        "rationale": "A shared snapshot still lives in the production account and can be deleted by whoever controls it."
+      },
+      {
+        "text": "Add a copy rule to the backup plan that copies recovery points to a vault in a separate backup account",
+        "correct": true,
+        "rationale": "A copy in another account in the same organization remains available if the production account is compromised."
+      },
+      {
+        "text": "Turn on versioning for the backup vault",
+        "correct": false,
+        "rationale": "Vaults don't use S3 versioning, and it wouldn't protect against account loss."
+      }
+    ],
+    "explanation": "Account-level loss needs a copy stored in a different account. AWS Backup cross-account copy sends recovery points to a vault there, and the accounts must be in the same organization.",
+    "services": [
+      "backup"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+    ]
+  },
+  {
+    "id": "1.3-057",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.5",
+      "1.3.2"
+    ],
+    "stem": "A regulator requires that backups of the orders database cannot be deleted by anyone, including the root user and AWS, before their retention ends. Which control meets this requirement?",
+    "options": [
+      {
+        "text": "AWS Backup Vault Lock in governance mode",
+        "correct": false,
+        "rationale": "Users with enough permission can remove a governance-mode lock."
+      },
+      {
+        "text": "An IAM policy that denies backup deletion for all roles in the account",
+        "correct": false,
+        "rationale": "Policies can be changed by someone with permission, including the root user."
+      },
+      {
+        "text": "Cross-Region copy to a second vault in the same account",
+        "correct": false,
+        "rationale": "A copy adds resilience but still can be deleted by an administrator."
+      },
+      {
+        "text": "AWS Backup Vault Lock in compliance mode on the backup vault",
+        "correct": true,
+        "rationale": "In compliance mode, after the grace period nobody can change the lock or delete backups early."
+      }
+    ],
+    "explanation": "Nobody, not even root, can remove a compliance-mode lock after its grace time. Governance mode and IAM denies can be undone by privileged users.",
+    "services": [
+      "backup"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-058",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "Legal requires Brightwater to keep order records for seven years in S3 so that no user, including the root user, can alter or delete them during that period. Which solution meets this?",
+    "options": [
+      {
+        "text": "Enable versioning and S3 Object Lock in compliance mode with a seven-year retention period",
+        "correct": true,
+        "rationale": "Compliance mode prevents any user, including root, from deleting or shortening protected versions."
+      },
+      {
+        "text": "Enable S3 Object Lock in governance mode with a seven-year retention period and a small bypass group",
+        "correct": false,
+        "rationale": "Users with s3:BypassGovernanceRetention can delete protected versions in governance mode."
+      },
+      {
+        "text": "Apply a bucket policy that denies s3:DeleteObject to all principals",
+        "correct": false,
+        "rationale": "A bucket policy can be edited or removed by someone with permission, so it is not tamper-proof."
+      },
+      {
+        "text": "Place a legal hold on each object",
+        "correct": false,
+        "rationale": "A legal hold has no end date and can be removed by authorized users, so it doesn't provide a fixed immutable period."
+      }
+    ],
+    "explanation": "A fixed period that even administrators cannot override calls for Object Lock in compliance mode, which needs versioning. Governance mode, a bucket policy or a hold can be undone.",
+    "services": [
+      "s3",
+      "s3-object-lock"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-059",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3"
+    ],
+    "stem": "Rafael Ortiz wants to try retention on working copies of reports in S3: most users must be unable to delete them for 90 days, but a small break-glass group must be able to remove them if a mistake is found. Which mode fits?",
+    "options": [
+      {
+        "text": "Object Lock in compliance mode with a 90-day retention period",
+        "correct": false,
+        "rationale": "Compliance mode lets nobody remove the data early, so the break-glass group could not."
+      },
+      {
+        "text": "Object Lock in governance mode with a 90-day retention period",
+        "correct": true,
+        "rationale": "Governance mode blocks most users but lets those with BypassGovernanceRetention remove protected versions."
+      },
+      {
+        "text": "A legal hold on every report",
+        "correct": false,
+        "rationale": "A legal hold has no set period and is a separate mechanism from retention."
+      },
+      {
+        "text": "Versioning with MFA delete only",
+        "correct": false,
+        "rationale": "This protects against some deletions but isn't retention with a defined period."
+      }
+    ],
+    "explanation": "Protection with an escape hatch is governance mode. Compliance mode has no bypass, and a legal hold has no period.",
+    "services": [
+      "s3",
+      "s3-object-lock"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-060",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "During an investigation, Brightwater's legal team must freeze certain S3 objects until counsel releases them. No end date is known and the objects' retention periods must not be affected. Which Object Lock feature fits?",
+    "options": [
+      {
+        "text": "Compliance mode with a retention period of 100 years",
+        "correct": false,
+        "rationale": "A very long period is not the same as an open-ended hold, and it cannot be undone when counsel releases the objects."
+      },
+      {
+        "text": "Governance mode with the default retention of the bucket",
+        "correct": false,
+        "rationale": "The retention would still expire on a date, and users with bypass permission could delete."
+      },
+      {
+        "text": "A legal hold on the object versions",
+        "correct": true,
+        "rationale": "A legal hold protects versions until an authorized user removes it, with no end date."
+      },
+      {
+        "text": "S3 Lifecycle expiration rules set to ten years",
+        "correct": false,
+        "rationale": "Lifecycle deletes objects at a date, which is the opposite of freezing them."
+      }
+    ],
+    "explanation": "An open-ended freeze that is lifted by an authorized person is a legal hold, which works independently of retention periods.",
+    "services": [
+      "s3",
+      "s3-object-lock"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-061",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "A legacy archive for a Brightwater acquisition still sits in an original Amazon Glacier vault. Compliance requires an archive deletion rule, such as 'no archive younger than one year can be deleted', that nobody can edit afterwards. Which feature does this?",
+    "options": [
+      {
+        "text": "A vault access policy that denies delete requests",
+        "correct": false,
+        "rationale": "A vault access policy can be edited by anyone with permission, unlike a locked Vault Lock policy."
+      },
+      {
+        "text": "S3 Object Lock applied to the archives in the vault",
+        "correct": false,
+        "rationale": "Object Lock applies to S3 buckets, not to archives in original Glacier vaults."
+      },
+      {
+        "text": "An S3 Lifecycle rule on the vault that blocks deletion of young archives",
+        "correct": false,
+        "rationale": "Lifecycle moves and expires objects and doesn't make a policy immutable."
+      },
+      {
+        "text": "A Vault Lock policy on the vault, locked after validation",
+        "correct": true,
+        "rationale": "Once locked, a Vault Lock policy can't be changed or deleted."
+      }
+    ],
+    "explanation": "The original Glacier vault service uses Vault Lock for an immutable policy. That service is closed to new customers, and new designs use S3 storage classes with Object Lock.",
+    "services": [
+      "s3-glacier"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazonglacier/latest/dev/vault-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-062",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.10"
+    ],
+    "stem": "A company stores audit logs in S3 and must keep them for seven years, with a move to colder storage as they age, and automatic deletion afterward. Which approach has the LEAST operational overhead?",
+    "options": [
+      {
+        "text": "An S3 Lifecycle configuration with transition rules to colder storage classes and an expiration rule at seven years",
+        "correct": true,
+        "rationale": "Lifecycle rules handle transitions and expiry automatically without code."
+      },
+      {
+        "text": "A scheduled Lambda function that moves and deletes objects based on their age",
+        "correct": false,
+        "rationale": "This replicates built-in lifecycle behavior with code to maintain."
+      },
+      {
+        "text": "S3 Intelligent-Tiering alone, which also expires objects",
+        "correct": false,
+        "rationale": "Intelligent-Tiering moves objects between access tiers but does not delete them."
+      },
+      {
+        "text": "A monthly manual review where an engineer moves and deletes objects",
+        "correct": false,
+        "rationale": "Manual work is error-prone and has the highest overhead."
+      }
+    ],
+    "explanation": "Moving data to cheaper classes and deleting it after a retention period is exactly what S3 Lifecycle rules do, with no code to run.",
+    "services": [
+      "s3",
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "1.3-063",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.2",
+      "1.3.9"
+    ],
+    "stem": "Jonas Feld worries that if an attacker takes over the production account, Brightwater would lose access to its backups. He wants to restore from another account if the owning account becomes unreachable. Which feature is built for this?",
+    "options": [
+      {
+        "text": "A standard backup vault with a vault access policy for the recovery account",
+        "correct": false,
+        "rationale": "This offers no built-in immutability or sharing designed for an unreachable owning account."
+      },
+      {
+        "text": "AWS Backup logically air-gapped vault shared with a recovery account",
+        "correct": true,
+        "rationale": "This vault has Vault Lock in compliance mode built in and can be shared so another account can restore."
+      },
+      {
+        "text": "Cross-Region replication of the source S3 bucket",
+        "correct": false,
+        "rationale": "This protects one bucket against Region loss and not the whole account."
+      },
+      {
+        "text": "Daily EBS snapshot copies in the same account",
+        "correct": false,
+        "rationale": "Copies within the account are lost if the account is."
+      }
+    ],
+    "explanation": "A logically air-gapped vault gives compliance-mode locking and can be shared for restore from another account, matching the compromised-account scenario.",
+    "services": [
+      "backup"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html"
+    ]
+  },
+  {
+    "id": "1.3-064",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.9"
+    ],
+    "select": 2,
+    "stem": "Which two requirements must be met to set up S3 replication from a source bucket to a destination bucket? (Select TWO.)",
+    "options": [
+      {
+        "text": "The buckets are in the same AWS Region",
+        "correct": false,
+        "rationale": "Cross-Region replication exists specifically for different Regions."
+      },
+      {
+        "text": "Versioning is enabled on both buckets",
+        "correct": true,
+        "rationale": "Replication is built on object versions."
+      },
+      {
+        "text": "The buckets belong to the same AWS account",
+        "correct": false,
+        "rationale": "Replication can go to a destination bucket in another account."
+      },
+      {
+        "text": "Object Lock is disabled on both buckets",
+        "correct": false,
+        "rationale": "Object Lock can be used with replication; the destination needs it if the source has it."
+      },
+      {
+        "text": "S3 has an IAM role with permission to read the source and write to the destination",
+        "correct": true,
+        "rationale": "S3 replicates on your behalf using a role you provide."
+      }
+    ],
+    "explanation": "Replication needs versioning on both buckets and a role. Region and account can differ.",
+    "services": [
+      "s3",
+      "s3-replication"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html"
+    ]
+  },
+  {
+    "id": "1.3-065",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.9"
+    ],
+    "select": 2,
+    "stem": "Which two statements about live S3 replication are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "It automatically copies every existing object when a rule is created",
+        "correct": false,
+        "rationale": "Existing objects are not copied by live replication."
+      },
+      {
+        "text": "It copies new and updated objects, and S3 Batch Replication is used for existing objects",
+        "correct": true,
+        "rationale": "Existing objects need Batch Replication."
+      },
+      {
+        "text": "Delete markers are always replicated to the destination",
+        "correct": false,
+        "rationale": "Delete markers aren't replicated by default."
+      },
+      {
+        "text": "Objects replicated into a second bucket are replicated again into a third bucket by the same rule chain",
+        "correct": false,
+        "rationale": "Replicas of replicas are not re-replicated."
+      },
+      {
+        "text": "Replication is asynchronous",
+        "correct": true,
+        "rationale": "Objects arrive in the destination shortly after upload, not at the same moment."
+      }
+    ],
+    "explanation": "Live replication is asynchronous and forward-looking; backfilling needs Batch Replication, and deletes and replicas of replicas are not propagated by default.",
+    "services": [
+      "s3",
+      "s3-replication"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html"
+    ]
+  },
+  {
+    "id": "1.3-066",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "select": 2,
+    "stem": "Which two statements about S3 Object Lock are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "It requires versioning and protects individual object versions",
+        "correct": true,
+        "rationale": "Locks apply to versions, so versioning is a prerequisite."
+      },
+      {
+        "text": "It prevents new versions or delete markers from being added to the object",
+        "correct": false,
+        "rationale": "It protects specific versions; new versions and markers can still be added."
+      },
+      {
+        "text": "In governance mode nobody can ever delete the object",
+        "correct": false,
+        "rationale": "Users with the bypass permission can."
+      },
+      {
+        "text": "In compliance mode, no user including root can delete a protected version before retention ends",
+        "correct": true,
+        "rationale": "This is what makes compliance mode suitable for strict WORM rules."
+      },
+      {
+        "text": "It can be used on buckets that do not have versioning",
+        "correct": false,
+        "rationale": "Versioning is required."
+      }
+    ],
+    "explanation": "Object Lock is per version and needs versioning. Compliance mode has no bypass, governance mode does, and new versions can still be written.",
+    "services": [
+      "s3",
+      "s3-object-lock"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-067",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.9",
+      "1.3.2"
+    ],
+    "select": 2,
+    "stem": "Which two requirements apply to copying AWS Backup recovery points to a vault in another account? (Select TWO.)",
+    "options": [
+      {
+        "text": "Both accounts belong to the same AWS Organizations organization",
+        "correct": true,
+        "rationale": "Cross-account copy requires accounts in the same organization."
+      },
+      {
+        "text": "The source resource must use an AWS managed KMS key",
+        "correct": false,
+        "rationale": "AWS managed key policies cannot be shared across accounts, so customer managed keys are used."
+      },
+      {
+        "text": "The destination vault must be in the same Region as the source",
+        "correct": false,
+        "rationale": "Copies can also go to another Region."
+      },
+      {
+        "text": "The destination vault has a resource-based access policy and an encryption key",
+        "correct": true,
+        "rationale": "The destination controls what may be copied into it."
+      },
+      {
+        "text": "Vault Lock must be on in the source vault",
+        "correct": false,
+        "rationale": "Vault Lock is optional."
+      }
+    ],
+    "explanation": "Cross-account backup copy needs an organization and a destination vault that accepts the copy. A customer managed key, not an AWS managed key, is needed for shared encrypted data.",
+    "services": [
+      "backup",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+    ]
+  },
+  {
+    "id": "1.3-068",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.2",
+      "1.3.9"
+    ],
+    "select": 2,
+    "stem": "Aiko Tanaka wants backups to survive both an insider who tries to delete them and a compromised production account. Which two actions together achieve this? (Select TWO.)",
+    "options": [
+      {
+        "text": "Add an IAM deny policy for backup deletion in the production account",
+        "correct": false,
+        "rationale": "An administrator of the production account can change the policy."
+      },
+      {
+        "text": "Enable S3 versioning on the production data buckets",
+        "correct": false,
+        "rationale": "Versioning protects S3 objects, not backup vault contents."
+      },
+      {
+        "text": "Copy recovery points to a vault in a separate backup account",
+        "correct": true,
+        "rationale": "A different account keeps copies out of reach of production credentials."
+      },
+      {
+        "text": "Copy the recovery points to a second vault in the production account",
+        "correct": false,
+        "rationale": "Both vaults are within reach of the same compromised account."
+      },
+      {
+        "text": "Turn on Vault Lock in compliance mode on the destination vault",
+        "correct": true,
+        "rationale": "Compliance mode prevents deletion before retention ends, even by administrators."
+      }
+    ],
+    "explanation": "A separate account and an immutable compliance-mode lock are the two layers. Policies and copies inside the same account can be changed by the same attacker.",
+    "services": [
+      "backup"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html",
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+    ]
+  },
+  {
+    "id": "1.3-069",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.2"
+    ],
+    "select": 3,
+    "stem": "A compromised access key tries to destroy object versions in Brightwater's finance bucket. Which three controls make permanent deletion harder or impossible? (Select THREE.)",
+    "options": [
+      {
+        "text": "SSE-S3 default encryption",
+        "correct": false,
+        "rationale": "Encryption at rest does not stop deletes."
+      },
+      {
+        "text": "S3 Versioning, so deletes add markers and older versions remain",
+        "correct": true,
+        "rationale": "Without versioning, a delete removes the object for good."
+      },
+      {
+        "text": "MFA delete, which requires an MFA code to delete a version permanently",
+        "correct": true,
+        "rationale": "The stolen key alone is not enough."
+      },
+      {
+        "text": "S3 Transfer Acceleration",
+        "correct": false,
+        "rationale": "This speeds up transfers and has no protection role."
+      },
+      {
+        "text": "Object Lock, which prevents protected versions from being deleted during retention",
+        "correct": true,
+        "rationale": "Locked versions survive even permitted deletes."
+      },
+      {
+        "text": "S3 Intelligent-Tiering",
+        "correct": false,
+        "rationale": "This changes the storage tier and does not control deletion."
+      }
+    ],
+    "explanation": "Versioning, MFA delete and Object Lock all work against deletion. Encryption, acceleration and tiering do not.",
+    "services": [
+      "s3",
+      "s3-object-lock"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-070",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "select": 2,
+    "stem": "Which two statements about Amazon Glacier Vault Lock are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "The account's root user can still edit a locked policy",
+        "correct": false,
+        "rationale": "Nobody can change it once locked."
+      },
+      {
+        "text": "Once the Vault Lock policy is locked, it can no longer be changed or deleted",
+        "correct": true,
+        "rationale": "This makes it suitable for immutable compliance policies."
+      },
+      {
+        "text": "It applies to objects in S3 Standard buckets",
+        "correct": false,
+        "rationale": "It applies to original Glacier vaults."
+      },
+      {
+        "text": "Locking takes two steps: initiate the lock, then complete it within 24 hours after testing the policy",
+        "correct": true,
+        "rationale": "The in-progress state gives you 24 hours to validate the policy; if you don’t complete the lock in time, the policy is deleted."
+      },
+      {
+        "text": "It is the recommended choice for new WORM designs on AWS",
+        "correct": false,
+        "rationale": "Object Lock on S3 is recommended for new designs."
+      }
+    ],
+    "explanation": "Vault Lock is immutable once locked, but it applies to the older Glacier vault service. New WORM designs use S3 Object Lock.",
+    "services": [
+      "s3-glacier",
+      "s3-object-lock"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/amazonglacier/latest/dev/vault-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-071",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.2"
+    ],
+    "stem": "Rafael Ortiz is drawing up the failure scenarios the data platform must survive. Match each scenario to the control that answers it.",
+    "pairs": [
+      {
+        "prompt": "An engineer overwrites an export and the previous content must be retrievable",
+        "answer": "S3 Versioning"
+      },
+      {
+        "prompt": "A stolen key must not be able to permanently delete versions without a one-time code",
+        "answer": "MFA delete"
+      },
+      {
+        "prompt": "The primary Region is lost and the objects must remain available in another Region",
+        "answer": "Cross-Region replication"
+      },
+      {
+        "prompt": "Production account credentials are compromised and backups must exist elsewhere",
+        "answer": "Cross-account AWS Backup copy"
+      }
+    ],
+    "distractors": [
+      "Same-Region replication"
+    ],
+    "explanation": "Versioning handles overwrites, MFA delete protects permanent deletion, cross-Region replication covers Region loss, and a cross-account backup copy survives account compromise.",
+    "services": [
+      "s3",
+      "s3-replication",
+      "backup"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html",
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+    ]
+  },
+  {
+    "id": "1.3-072",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "A compliance workshop lists four retention requirements. Match each to the feature that meets it.",
+    "pairs": [
+      {
+        "prompt": "S3 object versions that nobody, including root, may delete until the retention date",
+        "answer": "Object Lock in compliance mode"
+      },
+      {
+        "prompt": "Recovery points in a backup vault that cannot be removed early",
+        "answer": "AWS Backup Vault Lock"
+      },
+      {
+        "prompt": "Objects frozen indefinitely until counsel lifts the hold",
+        "answer": "Legal hold"
+      },
+      {
+        "prompt": "An immutable deletion policy on an archive in an original Glacier vault",
+        "answer": "Glacier Vault Lock"
+      }
+    ],
+    "distractors": [
+      "S3 Lifecycle expiration"
+    ],
+    "explanation": "Each feature has a distinct target: S3 versions, backup vaults, an open-ended hold, and the original Glacier vault.",
+    "services": [
+      "s3-object-lock",
+      "backup",
+      "s3-glacier"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html",
+      "https://docs.aws.amazon.com/amazonglacier/latest/dev/vault-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-073",
+    "taskId": "1.3",
+    "kind": "order",
+    "objectives": [
+      "1.3.9"
+    ],
+    "stem": "Aiko Tanaka sets up Brightwater's cross-account backup copies into a dedicated backup account in the same organization. Put the steps in order.",
+    "steps": [
+      "In the backup account, create a destination vault with a KMS key",
+      "Add a resource-based access policy to the destination vault that allows copies from the organization",
+      "In the production account, add a copy rule for that vault to the backup plan",
+      "Run the plan and confirm the recovery point appears in the destination vault"
+    ],
+    "explanation": "The destination vault and its policy must exist before the source plan can copy into it; the copy rule is added next and the run confirms the result.",
+    "services": [
+      "backup",
+      "kms",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+    ]
+  },
+  {
+    "id": "1.3-074",
+    "taskId": "1.3",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters keeps legal order records in an S3 bucket in eu-west-1. Legal requires seven years of retention with no possibility of alteration, even by administrators. Noor Haddad also wants a disaster-recovery copy in another Region, including the 2 TB already stored, and Aiko Tanaka wants the orders RDS database backups to survive loss of the production account.",
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": [
+          "1.3.3",
+          "1.3.5"
+        ],
+        "stem": "Which configuration meets the retention requirement for the records bucket?",
+        "options": [
+          {
+            "text": "Object Lock in governance mode with a seven-year retention period",
+            "correct": false,
+            "rationale": "Users with the bypass permission could remove the records."
+          },
+          {
+            "text": "A bucket policy that denies deletes, managed by the security team",
+            "correct": false,
+            "rationale": "The policy can be edited, so administrators can still undo it."
+          },
+          {
+            "text": "Versioning and Object Lock in compliance mode with a seven-year retention period",
+            "correct": true,
+            "rationale": "Compliance mode blocks every user, including root, from deleting or shortening protected versions."
+          },
+          {
+            "text": "A lifecycle rule that expires objects after seven years",
+            "correct": false,
+            "rationale": "Lifecycle deletes objects at a date; it does not stop earlier changes."
+          }
+        ],
+        "explanation": "Retention that even administrators cannot override is Object Lock in compliance mode on a versioned bucket."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "1.3.9"
+        ],
+        "stem": "How should the team create the disaster-recovery copy, including the objects already in the bucket?",
+        "options": [
+          {
+            "text": "Configure cross-Region replication only and wait for existing objects to copy",
+            "correct": false,
+            "rationale": "Live replication does not copy objects that existed before the rule."
+          },
+          {
+            "text": "Configure same-Region replication to a second bucket in eu-west-1",
+            "correct": false,
+            "rationale": "This doesn't give a copy in another Region."
+          },
+          {
+            "text": "Enable Transfer Acceleration on the source bucket",
+            "correct": false,
+            "rationale": "Acceleration speeds uploads and does not create copies."
+          },
+          {
+            "text": "Enable versioning on a destination bucket in another Region, configure cross-Region replication and run S3 Batch Replication for the existing objects",
+            "correct": true,
+            "rationale": "Replication handles new objects and Batch Replication backfills existing ones."
+          }
+        ],
+        "explanation": "Cross-Region replication covers new objects and Batch Replication fills in the existing 2 TB. Same-Region copies don't survive a Region loss."
+      },
+      {
+        "kind": "single",
+        "objectives": [
+          "1.3.9",
+          "1.3.2"
+        ],
+        "stem": "How should the RDS backups be protected against loss of the production account?",
+        "options": [
+          {
+            "text": "Use AWS Backup with a copy rule to a vault in a separate account in the same organization, with Vault Lock in compliance mode",
+            "correct": true,
+            "rationale": "A separate account plus a locked vault keeps backups out of reach of production credentials."
+          },
+          {
+            "text": "Take automated RDS snapshots in the production account and keep them for 35 days",
+            "correct": false,
+            "rationale": "Snapshots in the production account are lost with it."
+          },
+          {
+            "text": "Copy the snapshots to another Region in the production account",
+            "correct": false,
+            "rationale": "The copies remain in the same account."
+          },
+          {
+            "text": "Export the database to a bucket in the production account with versioning",
+            "correct": false,
+            "rationale": "The export stays in the same account and is not a managed backup."
+          }
+        ],
+        "explanation": "Account loss needs copies in another account, and a compliance-mode lock stops the copies being deleted early."
+      }
+    ],
+    "services": [
+      "s3",
+      "s3-object-lock",
+      "s3-replication",
+      "backup",
+      "rds"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html",
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html",
+      "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
+    ]
+  },
+  {
+    "id": "1.3-075",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "Before a PCI review, Aiko Tanaka must find out whether any of Brightwater's many S3 buckets hold card numbers or other personal data that nobody documented. Which service answers this with the LEAST custom work?",
+    "options": [
+      {
+        "text": "AWS Config, with a rule that checks each bucket for sensitive data",
+        "correct": false,
+        "rationale": "Config evaluates resource configuration, not the content of objects."
+      },
+      {
+        "text": "Amazon Macie, running sensitive data discovery jobs on the buckets",
+        "correct": true,
+        "rationale": "Macie uses managed data identifiers and machine learning to find sensitive data in S3 and reports findings."
+      },
+      {
+        "text": "AWS Artifact, by downloading the PCI report",
+        "correct": false,
+        "rationale": "Artifact provides AWS's own compliance documents and does not scan your data."
+      },
+      {
+        "text": "AWS CloudTrail, by reviewing S3 data events for card numbers",
+        "correct": false,
+        "rationale": "CloudTrail records API calls, not what objects contain."
+      }
+    ],
+    "explanation": "Finding sensitive data inside S3 objects is Macie's job. Config inspects configuration, Artifact supplies AWS reports and CloudTrail logs activity.",
+    "services": [
+      "macie",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"
+    ]
+  },
+  {
+    "id": "1.3-076",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.5",
+      "1.3.1"
+    ],
+    "stem": "Noor Haddad wants a continuous check that every S3 bucket and EBS volume in the production accounts is encrypted, an alert when something drifts, and a history of how each resource's configuration changed. Which service provides this?",
+    "options": [
+      {
+        "text": "Amazon Macie, with discovery jobs on each bucket",
+        "correct": false,
+        "rationale": "Macie finds sensitive data in S3; it neither covers EBS nor records configuration history."
+      },
+      {
+        "text": "AWS Artifact, with the AWS SOC report attached to each account",
+        "correct": false,
+        "rationale": "Artifact documents AWS's controls and does not evaluate your resources."
+      },
+      {
+        "text": "AWS Config, with managed rules for encryption and recorded configuration history",
+        "correct": true,
+        "rationale": "Config records configuration, evaluates it against rules and shows compliant and non-compliant resources over time."
+      },
+      {
+        "text": "AWS CloudTrail, with an alarm on each API call that creates a volume and a notification to the team",
+        "correct": false,
+        "rationale": "CloudTrail records calls but does not judge compliance of resource configuration."
+      }
+    ],
+    "explanation": "Continuous evaluation against rules plus configuration history is AWS Config. Macie, Artifact and CloudTrail each answer a different question.",
+    "services": [
+      "config",
+      "s3",
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html"
+    ]
+  },
+  {
+    "id": "1.3-077",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.5"
+    ],
+    "stem": "An external auditor asks Brightwater for AWS's own SOC 2 and ISO certification reports as evidence of how AWS operates its data centers. Which resource provides them on demand?",
+    "options": [
+      {
+        "text": "AWS Config conformance packs",
+        "correct": false,
+        "rationale": "Conformance packs check the customer's resources, not AWS's own reports."
+      },
+      {
+        "text": "Amazon Macie findings",
+        "correct": false,
+        "rationale": "Macie reports on sensitive data in S3, not on AWS's compliance."
+      },
+      {
+        "text": "AWS CloudTrail Lake",
+        "correct": false,
+        "rationale": "CloudTrail Lake stores your API activity and has no AWS audit reports."
+      },
+      {
+        "text": "AWS Artifact",
+        "correct": true,
+        "rationale": "Artifact gives on-demand access to AWS's audit reports and certifications."
+      }
+    ],
+    "explanation": "Download AWS's own compliance reports is the Artifact verb. The other services describe your workload, not AWS's controls.",
+    "services": [
+      "artifact"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+    ]
+  },
+  {
+    "id": "1.3-078",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.1",
+      "1.3.5"
+    ],
+    "stem": "After an incident, Aiko Tanaka must determine which IAM principal scheduled a KMS key for deletion and at what time. Which service holds this record?",
+    "options": [
+      {
+        "text": "AWS CloudTrail, which records KMS API calls with the caller identity and time",
+        "correct": true,
+        "rationale": "CloudTrail logs API calls, including who called ScheduleKeyDeletion."
+      },
+      {
+        "text": "AWS Config, which shows the key's current state",
+        "correct": false,
+        "rationale": "Config could show a state change but is not the primary record of who made the API call."
+      },
+      {
+        "text": "Amazon Macie, which scans the key's metadata",
+        "correct": false,
+        "rationale": "Macie examines S3 data and not KMS API activity."
+      },
+      {
+        "text": "AWS Artifact, which lists administrator actions",
+        "correct": false,
+        "rationale": "Artifact holds AWS compliance documents and not your activity."
+      }
+    ],
+    "explanation": "A who-called-what-and-when question is answered by CloudTrail. Config tracks configuration state and Macie looks at S3 data.",
+    "services": [
+      "cloudtrail",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html"
+    ]
+  },
+  {
+    "id": "1.3-079",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.5",
+      "1.3.1"
+    ],
+    "stem": "Brightwater must prove to a regulator that all accounts in its organization follow the same set of encryption and public-access rules, and wants one package of rules that can be deployed and reported on centrally. What should Aiko Tanaka use?",
+    "options": [
+      {
+        "text": "Individual Config rules created by hand in each account",
+        "correct": false,
+        "rationale": "This works but creates inconsistent setups and a lot of manual work."
+      },
+      {
+        "text": "An AWS Config conformance pack deployed across the organization's accounts",
+        "correct": true,
+        "rationale": "A conformance pack bundles rules and remediation actions and can be deployed to many accounts as a single entity."
+      },
+      {
+        "text": "The AWS Artifact agreements page, with accepted agreements for each account",
+        "correct": false,
+        "rationale": "Agreements concern the relationship with AWS, not checks of your resources."
+      },
+      {
+        "text": "Macie sensitive data discovery jobs configured per account",
+        "correct": false,
+        "rationale": "Macie checks data content, and it doesn't deliver a rule package for settings."
+      }
+    ],
+    "explanation": "A set of rules deployed and reported centrally is a conformance pack. Hand-built rules do not scale, and Artifact and Macie answer different questions.",
+    "services": [
+      "config",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/config/latest/developerguide/conformance-packs.html"
+    ]
+  },
+  {
+    "id": "1.3-080",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.5",
+      "1.3.10"
+    ],
+    "stem": "Jonas Feld wants unencrypted EBS volumes that appear in the accounts to be detected and fixed automatically, with the LEAST custom code. Which design fits?",
+    "options": [
+      {
+        "text": "Amazon Macie findings routed to a Lambda function that encrypts the volumes",
+        "correct": false,
+        "rationale": "Macie reports on S3 data and does not evaluate EBS volumes."
+      },
+      {
+        "text": "A CloudTrail trail with a Lambda function that parses logs for CreateVolume calls",
+        "correct": false,
+        "rationale": "This works but needs custom code to parse and remediate."
+      },
+      {
+        "text": "An AWS Config rule that flags unencrypted volumes, with a remediation action that runs a Systems Manager Automation runbook",
+        "correct": true,
+        "rationale": "Config detects the non-compliant resource and can trigger remediation through Systems Manager Automation."
+      },
+      {
+        "text": "An AWS Artifact report scheduled weekly for each account",
+        "correct": false,
+        "rationale": "Artifact reports are about AWS's controls and do not detect your resources' state."
+      }
+    ],
+    "explanation": "Config pairs detection with managed remediation actions. Building the same with CloudTrail needs custom code, and Macie and Artifact don't evaluate volumes.",
+    "services": [
+      "config",
+      "systems-manager",
+      "ebs"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html"
+    ]
+  },
+  {
+    "id": "1.3-081",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.10",
+      "1.3.1"
+    ],
+    "stem": "Aiko Tanaka wants a safeguard that stops any bucket in any Brightwater account from becoming public, even if a developer later adds a permissive bucket policy or ACL. Which control provides this?",
+    "options": [
+      {
+        "text": "A bucket policy template that developers must copy into every bucket",
+        "correct": false,
+        "rationale": "Templates depend on people following them, and a later edit can still make the bucket public."
+      },
+      {
+        "text": "S3 Versioning on every bucket",
+        "correct": false,
+        "rationale": "Versioning protects object history and does not control public access."
+      },
+      {
+        "text": "SSE-KMS as the default encryption on each bucket",
+        "correct": false,
+        "rationale": "Encryption at rest does not stop a public policy from granting access."
+      },
+      {
+        "text": "S3 Block Public Access turned on at the account level, and for all accounts through the organization",
+        "correct": true,
+        "rationale": "Block Public Access overrides public bucket policies and ACLs, so a later permissive policy cannot expose data."
+      }
+    ],
+    "explanation": "Block Public Access is the override that stops public exposure whatever the policies and ACLs say. It can be applied to accounts and across an organization.",
+    "services": [
+      "s3",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+    ]
+  },
+  {
+    "id": "1.3-082",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.10",
+      "1.3.1"
+    ],
+    "stem": "Brightwater has dozens of accounts that must read a shared reference-data bucket, and new accounts join the organization every month. Noor Haddad wants access granted without editing the policy for each new account. Which statement in the bucket policy achieves this?",
+    "options": [
+      {
+        "text": "An allow statement with a condition on aws:PrincipalOrgID matching the organization ID",
+        "correct": true,
+        "rationale": "Principals from any account in the organization are allowed, including future ones."
+      },
+      {
+        "text": "An allow statement listing each account's root ARN, updated for every new account that joins",
+        "correct": false,
+        "rationale": "This works but requires a policy edit with every new account."
+      },
+      {
+        "text": "An allow for all principals with a condition on aws:SecureTransport",
+        "correct": false,
+        "rationale": "TLS alone would open the bucket to anyone."
+      },
+      {
+        "text": "A public-read ACL plus Block Public Access turned off",
+        "correct": false,
+        "rationale": "This exposes the bucket to the internet, which is not what is needed."
+      }
+    ],
+    "explanation": "aws:PrincipalOrgID scopes access to everyone in the organization, so new accounts need no policy change. Listing accounts needs updates, and public access is far too broad.",
+    "services": [
+      "s3",
+      "resource-policies",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+    ]
+  },
+  {
+    "id": "1.3-083",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.10"
+    ],
+    "stem": "Twenty applications at a company use one S3 bucket, and each needs different permissions on its own prefix. The bucket policy is becoming too large to manage. Which feature gives each application its own policy on the shared bucket?",
+    "options": [
+      {
+        "text": "S3 Object Lock retention modes per application",
+        "correct": false,
+        "rationale": "Object Lock concerns retention, not access."
+      },
+      {
+        "text": "S3 access points, each with its own access point policy",
+        "correct": true,
+        "rationale": "Access points give separate names and policies per application on the same bucket."
+      },
+      {
+        "text": "A larger bucket policy with one statement for each application",
+        "correct": false,
+        "rationale": "The size and complexity of one policy is the problem described."
+      },
+      {
+        "text": "S3 Transfer Acceleration endpoints per application",
+        "correct": false,
+        "rationale": "Acceleration speeds transfers and does not give separate access policies."
+      }
+    ],
+    "explanation": "When many applications share a bucket, access points keep each application's permissions in its own policy instead of one growing bucket policy.",
+    "services": [
+      "s3",
+      "resource-policies"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+    ]
+  },
+  {
+    "id": "1.3-084",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.10",
+      "1.3.1"
+    ],
+    "stem": "Brightwater's reports bucket must be reachable only from workloads in one VPC through a gateway endpoint, with no access from the internet, even for principals that hold valid credentials. Which control enforces this on the bucket?",
+    "options": [
+      {
+        "text": "An IAM policy on the application role that allows the endpoint",
+        "correct": false,
+        "rationale": "Credentials used elsewhere would not be restricted by one role's policy."
+      },
+      {
+        "text": "S3 Block Public Access turned on",
+        "correct": false,
+        "rationale": "Block Public Access stops public exposure, not authenticated internet access."
+      },
+      {
+        "text": "A bucket policy that denies requests that do not come from the VPC endpoint, using the aws:SourceVpce condition",
+        "correct": true,
+        "rationale": "An explicit deny on non-endpoint requests applies to all principals."
+      },
+      {
+        "text": "Default encryption with SSE-KMS",
+        "correct": false,
+        "rationale": "Encryption doesn't limit where requests originate."
+      }
+    ],
+    "explanation": "A resource-side deny on requests outside the VPC endpoint limits the network path for everyone. IAM allows and Block Public Access don't restrict authenticated requests from elsewhere.",
+    "services": [
+      "s3",
+      "resource-policies"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+    ]
+  },
+  {
+    "id": "1.3-085",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.10",
+      "1.3.3"
+    ],
+    "stem": "A versioned bucket at Brightwater keeps growing because every overwrite stores another full object version. Bea Kowalski wants old versions removed a set time after they stop being current, while current objects stay. Which feature does this?",
+    "options": [
+      {
+        "text": "Turn off versioning on the bucket",
+        "correct": false,
+        "rationale": "This would stop keeping versions but loses recovery from mistakes and doesn't remove existing versions."
+      },
+      {
+        "text": "Enable MFA delete on the bucket",
+        "correct": false,
+        "rationale": "MFA delete controls who may delete versions; it doesn't remove them on a schedule."
+      },
+      {
+        "text": "Enable same-Region replication of the bucket into a second bucket",
+        "correct": false,
+        "rationale": "Replication adds another copy and increases storage."
+      },
+      {
+        "text": "An S3 Lifecycle rule that expires noncurrent object versions",
+        "correct": true,
+        "rationale": "Lifecycle rules can delete noncurrent versions after a chosen time without touching current objects."
+      }
+    ],
+    "explanation": "Controlling the storage of old versions is a lifecycle job: expire noncurrent versions after a period, keeping versioning's protection for the current data.",
+    "services": [
+      "s3",
+      "s3-lifecycle"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html"
+    ]
+  },
+  {
+    "id": "1.3-086",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.1",
+      "1.3.5"
+    ],
+    "stem": "Aiko Tanaka wants to guarantee that no administrator in any Brightwater member account can schedule deletion of a KMS key, regardless of the IAM policies in those accounts. Which control provides the guarantee?",
+    "options": [
+      {
+        "text": "A service control policy that denies kms:ScheduleKeyDeletion, attached to the organization's accounts",
+        "correct": true,
+        "rationale": "An SCP sets a ceiling that account administrators cannot override."
+      },
+      {
+        "text": "An IAM policy in each account that denies the action",
+        "correct": false,
+        "rationale": "Account administrators can change their own IAM policies."
+      },
+      {
+        "text": "A KMS key policy statement in every key that denies deletion",
+        "correct": false,
+        "rationale": "The statement would have to be written into every key, and key administrators could edit it."
+      },
+      {
+        "text": "Automatic key rotation on all keys",
+        "correct": false,
+        "rationale": "Rotation doesn't affect deletion."
+      }
+    ],
+    "explanation": "Limits no member-account administrator can override are an SCP's role. IAM and key policies can be changed from inside the account.",
+    "services": [
+      "organizations",
+      "kms"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html"
+    ]
+  },
+  {
+    "id": "1.3-087",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.5",
+      "1.3.1"
+    ],
+    "stem": "An auditor asks Brightwater to prove that its own S3 buckets are encrypted and not public. A teammate proposes handing over AWS's SOC 2 report from AWS Artifact. Why is that not enough, and what should Aiko Tanaka add?",
+    "options": [
+      {
+        "text": "The report is enough, because AWS certifications cover all customer workloads automatically and without extra checks",
+        "correct": false,
+        "rationale": "AWS certifications don't make a customer's configuration compliant."
+      },
+      {
+        "text": "The report describes AWS's controls, not Brightwater's configuration, so add AWS Config rule results as evidence",
+        "correct": true,
+        "rationale": "Under the shared responsibility model, the customer must show its own configuration, which Config evaluates."
+      },
+      {
+        "text": "Nothing more is needed; auditors accept Artifact reports for customer controls",
+        "correct": false,
+        "rationale": "Artifact reports concern AWS's controls only."
+      },
+      {
+        "text": "Add an AWS Artifact agreement for each bucket",
+        "correct": false,
+        "rationale": "Agreements are about the account's relationship with AWS, not bucket settings."
+      }
+    ],
+    "explanation": "Artifact shows how AWS meets controls, but proof about your own buckets comes from evaluating your resources, which is Config. This is the shared responsibility model at work.",
+    "services": [
+      "artifact",
+      "config",
+      "macie"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html",
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html"
+    ]
+  },
+  {
+    "id": "1.3-088",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "Rafael Ortiz wants each new Macie finding about exposed personal data to start an automated response, such as tagging the bucket and alerting the team, without polling. What should he use?",
+    "options": [
+      {
+        "text": "Have an engineer review the Macie console each morning",
+        "correct": false,
+        "rationale": "This is manual and slow."
+      },
+      {
+        "text": "Run a scheduled Lambda that scans S3 for personal data itself and tags the buckets",
+        "correct": false,
+        "rationale": "This duplicates what Macie does and adds code."
+      },
+      {
+        "text": "Send Macie findings to Amazon EventBridge and trigger the response from a rule",
+        "correct": true,
+        "rationale": "Macie publishes findings to EventBridge, which can invoke targets automatically."
+      },
+      {
+        "text": "Enable AWS Config rules for the bucket",
+        "correct": false,
+        "rationale": "Config checks configuration and does not produce Macie findings."
+      }
+    ],
+    "explanation": "Macie findings flow to EventBridge and Security Hub, so rules can start automation without polling.",
+    "services": [
+      "macie",
+      "eventbridge",
+      "security-hub"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"
+    ]
+  },
+  {
+    "id": "1.3-089",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "Compliance records at Brightwater are written once, retained for seven years in a form that nobody can alter, and read almost never after the first month. Bea Kowalski wants the LOWEST storage cost that still meets the rules. Which design fits?",
+    "options": [
+      {
+        "text": "Keep them in S3 Standard with Object Lock in compliance mode for the full period",
+        "correct": false,
+        "rationale": "This meets the rule but costs more than colder storage for rarely read data."
+      },
+      {
+        "text": "Move them to S3 Glacier with a lifecycle rule and no Object Lock",
+        "correct": false,
+        "rationale": "Without Object Lock the data can still be altered or deleted."
+      },
+      {
+        "text": "Keep them on EBS volumes with snapshots retained for seven years",
+        "correct": false,
+        "rationale": "This costs more and does not provide WORM protection."
+      },
+      {
+        "text": "Store them in S3 with Object Lock in compliance mode and a lifecycle rule that transitions them to an S3 Glacier storage class after the first month",
+        "correct": true,
+        "rationale": "Object Lock provides the immutability and a Glacier storage class holds rarely read data cheaply."
+      }
+    ],
+    "explanation": "Meeting immutability and lowest cost together means Object Lock plus a colder storage class through lifecycle. Standard costs more and no lock fails the compliance rule.",
+    "services": [
+      "s3-glacier",
+      "s3-storage-classes",
+      "s3-object-lock",
+      "s3-lifecycle"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "1.3-090",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "select": 2,
+    "stem": "Which two tasks can Amazon Macie perform? (Select TWO.)",
+    "options": [
+      {
+        "text": "Scan EBS volumes for credit card numbers",
+        "correct": false,
+        "rationale": "Macie works with S3 data only."
+      },
+      {
+        "text": "Discover sensitive data in S3 objects using managed or custom identifiers",
+        "correct": true,
+        "rationale": "This is Macie's sensitive data discovery."
+      },
+      {
+        "text": "Record every API call made in the account",
+        "correct": false,
+        "rationale": "API recording is CloudTrail."
+      },
+      {
+        "text": "Evaluate S3 bucket security such as public access, encryption and sharing",
+        "correct": true,
+        "rationale": "Macie inventories buckets and reports on their settings."
+      },
+      {
+        "text": "Download AWS's SOC reports for an auditor",
+        "correct": false,
+        "rationale": "That is AWS Artifact."
+      }
+    ],
+    "explanation": "Macie inventories S3 buckets, assesses their security and finds sensitive data. It does not cover EBS, API logging or AWS audit reports.",
+    "services": [
+      "macie",
+      "s3"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"
+    ]
+  },
+  {
+    "id": "1.3-091",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.5",
+      "1.3.1"
+    ],
+    "select": 2,
+    "stem": "Which two statements about AWS Config are correct? (Select TWO.)",
+    "options": [
+      {
+        "text": "It finds credit card numbers inside objects stored in S3",
+        "correct": false,
+        "rationale": "That is Macie."
+      },
+      {
+        "text": "It records the configuration of resources and how it changed over time",
+        "correct": true,
+        "rationale": "Configuration history is Config's core record."
+      },
+      {
+        "text": "It provides AWS's SOC and ISO reports for download",
+        "correct": false,
+        "rationale": "That is Artifact."
+      },
+      {
+        "text": "It evaluates resources against rules, and conformance packs bundle rules and remediation",
+        "correct": true,
+        "rationale": "Rules and packs report compliant and non-compliant resources."
+      },
+      {
+        "text": "It blocks any API call that would create a non-compliant resource",
+        "correct": false,
+        "rationale": "Config evaluates and can remediate after the fact; it does not block API calls."
+      }
+    ],
+    "explanation": "Config records history and evaluates rules. It does not look inside objects, supply AWS reports or block calls.",
+    "services": [
+      "config"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+      "https://docs.aws.amazon.com/config/latest/developerguide/conformance-packs.html"
+    ]
+  },
+  {
+    "id": "1.3-092",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.5"
+    ],
+    "select": 2,
+    "stem": "Which two things can a Brightwater account administrator do in AWS Artifact? (Select TWO.)",
+    "options": [
+      {
+        "text": "Download AWS audit reports such as SOC and PCI on demand",
+        "correct": true,
+        "rationale": "This is Artifact's main use."
+      },
+      {
+        "text": "Check whether the company's S3 buckets are encrypted",
+        "correct": false,
+        "rationale": "Config and Macie assess your resources."
+      },
+      {
+        "text": "Review and accept agreements for the accounts",
+        "correct": true,
+        "rationale": "Agreements are tracked in Artifact."
+      },
+      {
+        "text": "Automatically remediate non-compliant security groups",
+        "correct": false,
+        "rationale": "Remediation is a Config capability."
+      },
+      {
+        "text": "Find personal data in object contents",
+        "correct": false,
+        "rationale": "This is Macie."
+      }
+    ],
+    "explanation": "Artifact is for AWS's documents and agreements. It doesn't evaluate or remediate your own resources.",
+    "services": [
+      "artifact"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+    ]
+  },
+  {
+    "id": "1.3-093",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.10",
+      "1.3.1"
+    ],
+    "select": 2,
+    "stem": "Aiko Tanaka wants to keep Brightwater's S3 data from becoming public and stop teams from weakening the setting. Which two actions together help? (Select TWO.)",
+    "options": [
+      {
+        "text": "Turn on S3 Block Public Access at the account level",
+        "correct": true,
+        "rationale": "It overrides policies and ACLs that would expose data."
+      },
+      {
+        "text": "Turn on versioning on every bucket",
+        "correct": false,
+        "rationale": "Versioning doesn't control public access."
+      },
+      {
+        "text": "Attach an SCP that denies changing the Block Public Access settings",
+        "correct": true,
+        "rationale": "Teams can't switch off the safeguard."
+      },
+      {
+        "text": "Set SSE-KMS as default encryption",
+        "correct": false,
+        "rationale": "Encryption doesn't stop public policies from granting access."
+      },
+      {
+        "text": "Add a lifecycle rule to expire public objects",
+        "correct": false,
+        "rationale": "Lifecycle doesn't make objects private."
+      }
+    ],
+    "explanation": "Block Public Access closes exposure and an SCP stops teams removing it. Versioning, encryption and lifecycle do not govern public access.",
+    "services": [
+      "s3",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+    ]
+  },
+  {
+    "id": "1.3-094",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.10"
+    ],
+    "select": 2,
+    "stem": "A bucket policy must allow only principals from Brightwater's organization and only requests that arrive through a specific VPC endpoint. Which two condition keys are used? (Select TWO.)",
+    "options": [
+      {
+        "text": "kms:ViaService",
+        "correct": false,
+        "rationale": "This is a KMS key policy condition, not a bucket-policy network control."
+      },
+      {
+        "text": "aws:PrincipalOrgID",
+        "correct": true,
+        "rationale": "Limits access to principals in the organization."
+      },
+      {
+        "text": "aws:SecureTransport",
+        "correct": false,
+        "rationale": "This checks for TLS, not the origin or organization."
+      },
+      {
+        "text": "s3:x-amz-server-side-encryption",
+        "correct": false,
+        "rationale": "This checks the encryption header on uploads."
+      },
+      {
+        "text": "aws:SourceVpce",
+        "correct": true,
+        "rationale": "Limits requests to those arriving through the named VPC endpoint."
+      }
+    ],
+    "explanation": "aws:PrincipalOrgID scopes to the organization and aws:SourceVpce scopes to the endpoint. The other keys control TLS, KMS service use or encryption headers.",
+    "services": [
+      "s3",
+      "resource-policies",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+    ]
+  },
+  {
+    "id": "1.3-095",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.10",
+      "1.3.3"
+    ],
+    "select": 2,
+    "stem": "Which two lifecycle actions help Bea Kowalski control the cost of older versions in a versioned S3 bucket? (Select TWO.)",
+    "options": [
+      {
+        "text": "Enable MFA delete",
+        "correct": false,
+        "rationale": "This controls who can delete versions, not their cost."
+      },
+      {
+        "text": "Expire noncurrent versions after a set time",
+        "correct": true,
+        "rationale": "Old versions are removed automatically."
+      },
+      {
+        "text": "Turn on Block Public Access",
+        "correct": false,
+        "rationale": "This controls exposure, not cost."
+      },
+      {
+        "text": "Enable cross-Region replication of the bucket",
+        "correct": false,
+        "rationale": "Replication adds more stored copies."
+      },
+      {
+        "text": "Transition noncurrent versions to a colder storage class",
+        "correct": true,
+        "rationale": "Old versions are kept at lower cost."
+      }
+    ],
+    "explanation": "Lifecycle rules can expire or transition noncurrent versions. MFA delete, public access blocks and replication do not reduce version cost.",
+    "services": [
+      "s3",
+      "s3-lifecycle",
+      "s3-storage-classes"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "1.3-096",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.5",
+      "1.3.1"
+    ],
+    "select": 2,
+    "stem": "Which two statements about shared responsibility apply to data protection at Brightwater? (Select TWO.)",
+    "options": [
+      {
+        "text": "AWS provides audit reports and compliant infrastructure through Artifact",
+        "correct": true,
+        "rationale": "This is security of the cloud."
+      },
+      {
+        "text": "Using an AWS-certified service makes Brightwater's workload compliant by itself",
+        "correct": false,
+        "rationale": "The customer's configuration still decides compliance."
+      },
+      {
+        "text": "AWS manages the bucket policies and key policies of customer accounts",
+        "correct": false,
+        "rationale": "Customers write and maintain their own policies."
+      },
+      {
+        "text": "Brightwater must configure its own encryption, access policies and retention",
+        "correct": true,
+        "rationale": "This is security in the cloud."
+      },
+      {
+        "text": "An Artifact report proves each of Brightwater's buckets is encrypted",
+        "correct": false,
+        "rationale": "Artifact reports describe AWS, not the customer's settings."
+      }
+    ],
+    "explanation": "AWS covers its own controls and documents them. The customer is responsible for configuring and proving its own controls.",
+    "services": [
+      "artifact",
+      "config",
+      "macie"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html",
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html"
+    ]
+  },
+  {
+    "id": "1.3-097",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.5",
+      "1.3.1"
+    ],
+    "select": 3,
+    "stem": "An auditor wants evidence of Brightwater's OWN data protection controls. Which three sources provide it? (Select THREE.)",
+    "options": [
+      {
+        "text": "Config rule and conformance pack compliance results",
+        "correct": true,
+        "rationale": "They show whether resources follow the encryption and access rules."
+      },
+      {
+        "text": "AWS's PCI report downloaded from Artifact on its own",
+        "correct": false,
+        "rationale": "It describes AWS's controls, not Brightwater's configuration."
+      },
+      {
+        "text": "Macie findings and bucket security evaluations",
+        "correct": true,
+        "rationale": "They show where sensitive data lives and how buckets are protected."
+      },
+      {
+        "text": "Route 53 health check history",
+        "correct": false,
+        "rationale": "It shows endpoint health, not data protection."
+      },
+      {
+        "text": "EC2 Auto Scaling activity history",
+        "correct": false,
+        "rationale": "It shows scaling events, not data protection."
+      },
+      {
+        "text": "CloudTrail records of API calls on keys and buckets",
+        "correct": true,
+        "rationale": "They show who changed what and when."
+      }
+    ],
+    "explanation": "Customer-side evidence comes from Config, Macie and CloudTrail. Artifact covers AWS, and health and scaling histories are unrelated.",
+    "services": [
+      "config",
+      "macie",
+      "cloudtrail",
+      "artifact"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+      "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
+      "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+    ]
+  },
+  {
+    "id": "1.3-098",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.5"
+    ],
+    "stem": "Aiko Tanaka is preparing four evidence requests for an audit. Match each request to the service that answers it.",
+    "pairs": [
+      {
+        "prompt": "Locate card numbers stored in the order-export buckets",
+        "answer": "Amazon Macie"
+      },
+      {
+        "prompt": "Show how a bucket's encryption setting changed over the past quarter and whether it follows the rule today",
+        "answer": "AWS Config"
+      },
+      {
+        "prompt": "Provide AWS's own SOC and ISO reports",
+        "answer": "AWS Artifact"
+      },
+      {
+        "prompt": "Identify who called DeleteObject on the records bucket last Tuesday",
+        "answer": "AWS CloudTrail"
+      }
+    ],
+    "distractors": [
+      "AWS Security Hub"
+    ],
+    "explanation": "Find data in S3: Macie. Evaluate configuration and its history: Config. Download AWS reports: Artifact. Record API calls: CloudTrail.",
+    "services": [
+      "macie",
+      "config",
+      "artifact",
+      "cloudtrail"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
+      "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+      "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+    ]
+  },
+  {
+    "id": "1.3-099",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.5",
+      "1.3.4"
+    ],
+    "stem": "A bank's compliance matrix lists five requirements for a new platform. Match each requirement to the AWS technology that meets it.",
+    "pairs": [
+      {
+        "prompt": "The customer must disable the key, edit its policy and see every use",
+        "answer": "KMS customer managed key"
+      },
+      {
+        "prompt": "Keys must be generated in single-tenant HSMs that only the bank administers",
+        "answer": "AWS CloudHSM"
+      },
+      {
+        "prompt": "Records must be unalterable by anyone for a fixed period",
+        "answer": "S3 Object Lock in compliance mode"
+      },
+      {
+        "prompt": "The HTTPS certificate on the load balancer must renew itself",
+        "answer": "ACM certificate validated by DNS"
+      },
+      {
+        "prompt": "No member account may switch off a security setting",
+        "answer": "Service control policy"
+      }
+    ],
+    "distractors": [
+      "Amazon Macie"
+    ],
+    "explanation": "Each requirement maps to one distinct technology: key control, dedicated HSMs, WORM retention, automatic certificate renewal and an organization-wide guardrail.",
+    "services": [
+      "kms",
+      "cloudhsm",
+      "s3-object-lock",
+      "acm",
+      "organizations"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html",
+      "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+      "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+    ]
+  },
+  {
+    "id": "1.3-100",
+    "taskId": "1.3",
+    "kind": "match",
+    "objectives": [
+      "1.3.10"
+    ],
+    "stem": "Jonas Feld is reviewing how Brightwater governs access and retention of S3 data. Match each need to the control that provides it.",
+    "pairs": [
+      {
+        "prompt": "Public access must be refused even if a developer adds a public bucket policy",
+        "answer": "Block Public Access"
+      },
+      {
+        "prompt": "Each of twenty applications needs its own policy on a shared bucket",
+        "answer": "S3 access points"
+      },
+      {
+        "prompt": "Requests over plain HTTP must be rejected for every principal",
+        "answer": "Bucket policy deny on aws:SecureTransport"
+      },
+      {
+        "prompt": "Objects older than a set age must move to colder storage and later expire",
+        "answer": "S3 Lifecycle configuration"
+      },
+      {
+        "prompt": "An overwritten object's earlier content must stay retrievable",
+        "answer": "S3 Versioning"
+      }
+    ],
+    "explanation": "Block Public Access overrides public exposure, access points split policies per application, a deny on aws:SecureTransport enforces TLS, Lifecycle manages age, and Versioning keeps earlier content.",
+    "services": [
+      "s3",
+      "resource-policies",
+      "s3-lifecycle"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "1.3-101",
+    "taskId": "1.3",
+    "kind": "order",
+    "objectives": [
+      "1.3.3",
+      "1.3.5"
+    ],
+    "stem": "Rafael Ortiz sets up sensitive data discovery for Brightwater's export buckets with an automated alert. Put the steps in order.",
+    "steps": [
+      "Turn on Amazon Macie in the account",
+      "Create a sensitive data discovery job for the export buckets",
+      "Review the findings that the job produces",
+      "Route the findings to EventBridge to trigger the alert"
+    ],
+    "explanation": "Macie must be enabled before it can scan, the job produces findings, and findings are then reviewed and routed onward to automation.",
+    "services": [
+      "macie",
+      "s3",
+      "eventbridge"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"
+    ]
+  },
+  {
+    "id": "1.3-102",
+    "taskId": "1.3",
+    "kind": "single",
+    "objectives": [
+      "1.3.8",
+      "1.3.1"
+    ],
+    "stem": "Jonas Feld must let a batch role use a customer managed key for a few hours of reprocessing, without editing the key policy. The permission should then be retired programmatically. Which mechanism fits?",
+    "options": [
+      {
+        "text": "Create a grant on the key for the batch role and retire it when the job ends",
+        "correct": true,
+        "rationale": "A grant is a delegable permission for one key that can be created and retired by API without changing the key policy."
+      },
+      {
+        "text": "Add a statement for the role to the key policy and delete it later",
+        "correct": false,
+        "rationale": "This edits the key policy, which the stem rules out."
+      },
+      {
+        "text": "Create a replica of the key for the role",
+        "correct": false,
+        "rationale": "A replica is for use in another Region and carries no temporary permission."
+      },
+      {
+        "text": "Give the role an IAM policy that allows decrypt",
+        "correct": false,
+        "rationale": "It only works if the key policy already allows it, and it is not temporary."
+      }
+    ],
+    "explanation": "Temporary, programmatic permission on one key without changing its policy is what grants are for. Editing the policy or relying on IAM alone does not fit.",
+    "services": [
+      "kms",
+      "iam"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/grants.html"
+    ]
+  },
+  {
+    "id": "1.3-103",
+    "taskId": "1.3",
+    "kind": "multi",
+    "objectives": [
+      "1.3.1",
+      "1.3.10"
+    ],
+    "select": 2,
+    "stem": "A partner account must read objects that Brightwater stores in S3 with SSE-KMS and a customer managed key. In Brightwater's own account, which two policies must allow the partner? (Select TWO.)",
+    "options": [
+      {
+        "text": "The bucket policy of the S3 bucket",
+        "correct": true,
+        "rationale": "It grants the partner principal access to the objects."
+      },
+      {
+        "text": "A service control policy attached to the Brightwater account",
+        "correct": false,
+        "rationale": "SCPs limit permissions and cannot grant access to another account."
+      },
+      {
+        "text": "The key policy of the customer managed key",
+        "correct": true,
+        "rationale": "It allows the partner to use the key to decrypt the data keys."
+      },
+      {
+        "text": "A key rotation schedule on the key",
+        "correct": false,
+        "rationale": "Rotation does not decide who may use the key."
+      },
+      {
+        "text": "An S3 bucket ACL that grants write access to the partner",
+        "correct": false,
+        "rationale": "This gives write access and does not authorize use of the key."
+      }
+    ],
+    "explanation": "Data access for SSE-KMS objects has two parts: the S3 policy and the KMS key policy. SCPs, rotation and ACLs do not provide either.",
+    "services": [
+      "s3",
+      "kms",
+      "resource-policies"
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html",
+      "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+    ]
   }
 ]
