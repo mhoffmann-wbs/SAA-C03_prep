@@ -1,0 +1,41 @@
+[
+  {
+    "id": "4.2-001",
+    "taskId": "4.2",
+    "kind": "case",
+    "scenario": "Brightwater Outfitters runs a nightly job that resizes new product images; it can stop and restart at any time without harm. It also runs its order API on EC2 instances around the clock at a steady load, and the team may change instance families next year. Bea Kowalski, the FinOps analyst, wants to cut compute costs.",
+    "services": ["spot-instances", "savings-plans", "compute-optimizer"],
+    "parts": [
+      {
+        "kind": "single",
+        "objectives": ["4.2.4"],
+        "stem": "Which purchasing option runs the nightly image job MOST cost-effectively?",
+        "options": [
+          { "text": "On-Demand Instances", "correct": false, "rationale": "On-Demand needs no commitment and isn't interrupted, but it costs more than Spot for work that can be interrupted." },
+          { "text": "Dedicated Hosts", "correct": false, "rationale": "Dedicated Hosts serve licensing and compliance needs and cost more, not less." },
+          { "text": "Spot Instances", "correct": true, "rationale": "Spot uses spare EC2 capacity at a steep discount; AWS can reclaim it with a two-minute warning, which a restartable job tolerates." },
+          { "text": "A 3-year Standard Reserved Instance", "correct": false, "rationale": "A reservation discounts steady, always-on usage; a job that runs a few hours a night would leave most of it unused." }
+        ],
+        "explanation": "An interruptible, restartable batch job is the classic fit for Spot Instances, the lowest-cost way to run it on EC2."
+      },
+      {
+        "kind": "multi",
+        "objectives": ["4.2.4", "4.2.15"],
+        "select": 2,
+        "stem": "Which actions lower the cost of the order API while keeping it always available? (Select TWO.)",
+        "options": [
+          { "text": "Buy a Compute Savings Plan that covers the steady baseline", "correct": true, "rationale": "A Compute Savings Plan discounts steady usage and still applies if the team changes instance families later." },
+          { "text": "Rightsize the instances using AWS Compute Optimizer recommendations", "correct": true, "rationale": "Compute Optimizer finds over-provisioned instances, so the API stops paying for capacity it doesn't use." },
+          { "text": "Run the API only on Spot Instances", "correct": false, "rationale": "Spot capacity can be reclaimed at short notice, which doesn't suit an API that must always be available." },
+          { "text": "Move the API to Dedicated Hosts", "correct": false, "rationale": "Dedicated Hosts add cost for licensing or compliance needs that this API doesn't have." },
+          { "text": "Buy a Standard Reserved Instance for the current instance family", "correct": false, "rationale": "It discounts steady use too, but it is tied to one instance family, and the team may change families next year." }
+        ],
+        "explanation": "The order API is steady and must stay up, so commit to its baseline with a flexible Compute Savings Plan and rightsize the instances first. Spot risks interruption, Dedicated Hosts cost more, and a Standard Reserved Instance would lock the team into one instance family."
+      }
+    ],
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html",
+      "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    ]
+  }
+]

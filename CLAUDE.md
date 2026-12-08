@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Nothing is built yet. The folder holds only this file and `PLAN.md`. **`PLAN.md` is the build plan and sets the order of work.** It records the decisions made, the exam facts, the blueprint → content map, the item kinds, the Explore pillar and the phases. As each part gets built, describe it here (commands, file layout, gotchas), and mark its phase done in `PLAN.md` §8 with the date.
+Phases 0 and 1 are done: tooling, Pages deploy, theme, the blueprint, the service catalog, the item schema, the quality checks, the content tests and scripts, practice, the question bank browser, the mock exam, the progress store and page, and six seed items. Lessons (phase 2) are next. **`PLAN.md` is the build plan and sets the order of work.** It records the decisions made, the exam facts, the blueprint → content map, the item kinds, the Explore pillar and the phases. As each part gets built, describe it here (commands, file layout, gotchas), and mark its phase done in `PLAN.md` §8 with the date.
 
 ## Purpose
 
@@ -29,6 +29,22 @@ When a convention here is unclear, follow what CLF-C02 does. Don't mention the s
 - Certification page: https://aws.amazon.com/certification/certified-solutions-architect-associate/ (65 questions, 130 minutes, 150 USD, languages, validity).
 - The footer and README say "Not affiliated with or endorsed by Amazon Web Services."
 
+## Architecture
+
+Each part below was ported from CLF-C02; only the SAA differences are spelled out here. CLF-C02's `CLAUDE.md` has the details.
+
+- **Stack**: Vite 8, React 19, TypeScript 7, Tailwind v4, React Router 8 (imported from `react-router`), Zod 4, MDX (wired up for phase 2), Vitest 5 with RTL, and oxlint. A static SPA.
+- **Deploy**: `.github/workflows/deploy.yml` lints, tests, builds with `BASE_PATH=/SAA-C03_prep/`, copies `index.html` to `404.html` for deep links, and publishes to GitHub Pages on every push to `main` (the repo's Pages source must be "GitHub Actions"). The router takes `basename={import.meta.env.BASE_URL}`.
+- **Pages** are lazy-loaded in `src/app/routes.tsx`; keep content imports out of `routes.tsx`, `Layout.tsx` and `main.tsx`. Routed so far: home, `/practice`, `/questions`, `/questions/:itemId`, `/mock`, `/progress`. `NAV_GROUPS` in `Layout.tsx` has only the Quiz group (practice, questions, mock) plus Progress; add Learn and Explore groups as their pages land. Every page needs an `h1`.
+- **Theme**: tokens in `src/index.css` via `@theme`: plum `brand` `#7b2d5f`, `brand-dark` `#5a1f45`, amber `accent` `#f2b134`, plum-tinted `page` and `header`. Dark mode remaps the tokens and the slate scale once (`brand` `#a3508a`, `brand-dark` `#eeb3d9`), so components don't use `dark:` variants.
+- **`src/content/blueprint.ts`**: the verbatim domains (30/26/24/20), 14 tasks and 189 objectives from guide v1.1 (ids `<taskId>.<n>`, knowledge bullets first, each with `kind`); `GUIDE`, `EXAM_FORMAT` (65 items, 130 minutes, pass 720), `MOCK`, `TECHNOLOGIES_AND_CONCEPTS`; `allocateItems()` (mock: 19 · 17 · 16 · 13), `questionTarget()` (1,000 split by domain weight, then by objective count), `MIN_ITEMS_PER_OBJECTIVE` (3) and `estimateScaledScore()`. The bullets were generated from the guide's `.md` domain pages; regenerate rather than hand-edit if the guide changes.
+- **`src/content/services.ts`**: the 118 in-scope services under the guide's 16 categories, named as the guide names them (short names: "Amazon SNS", "AWS DMS", "IAM"); Redshift has `alsoIn: ['Database']`. Plus `kind: 'feature'` entries the bullets name (ALB/NLB/GWLB under `elb`, VPC parts, SCPs, permissions boundaries, STS, EBS volume types, RDS Multi-AZ, read replicas, RDS Proxy, DynamoDB capacity modes, Parameter Store, purchasing options…), the Well-Architected Framework as a `resource`, and the 35 out-of-scope services plus "All Internet of Things services". `IN_SCOPE_SERVICES` holds only the guide's services. `note` records renames, closures and ends of support (see `PLAN.md` §8, phase 0). `CONFUSABLE_GROUPS` generates `confusedWith`.
+- **`src/content/schema.ts`**, **`quality.ts`**: as in CLF; the id patterns accept task ids `1.1`–`4.5`, and the bank test checks each id against the blueprint's 14 tasks.
+- **Questions**: `src/content/questions/<taskId>.json`, loaded by `import.meta.glob` in `bank.ts`. The six seed items (`1.1-001` single, `1.3-001` order, `2.2-001` multi, `4.1-001` match, `4.2-001` case, `4.4-001` single) are answered by option text in `pages.test.tsx`, so keep those texts or update the tests. `bank.test.ts` skips its full-mock test until the bank holds half of `BANK_TARGET`.
+- **Quiz engine** (`src/quiz/`) and **quiz pages**: ported unchanged; the mock samples 19 · 17 · 16 · 13 and `scoreMock` passes at 720.
+- **Progress** (`src/progress/store.ts`, key `saac03:progress`, version 1, export `app: 'saa-c03-prep'`): CLF's full shape (items, mocks, lessons, drills, flashcards, walkthroughs, toggles). `extendedInPractice` starts on and **`extendedInMock` starts off**. The phase 6 builder adds a field: bump `VERSION` then, unless no release has shipped.
+- **Tests**: run in Node; component tests start with `// @vitest-environment jsdom`. `src/test/fixtures.ts` has one valid Brightwater item per kind. `src/pages/pages.test.tsx` renders the real routes and waits for each lazy page's `h1`.
+
 ## Rules that span the codebase
 
 These carry over from CLF-C02. The SAA-specific parts are noted.
@@ -48,8 +64,6 @@ These carry over from CLF-C02. The SAA-specific parts are noted.
 Build phases sequentially. Commit after each finished step once lint, typecheck and tests pass. Ask before fanning out parallel agents (for example for lesson, question or flashcard authoring).
 
 ## Commands
-
-The commands will be the same as CLF-C02's once phase 0 ports the tooling:
 
 ```bash
 npm run dev               # Vite dev server

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "1.1-001",
+    "taskId": "1.1",
+    "kind": "single",
+    "objectives": ["1.1.8"],
+    "services": ["iam", "sts", "scps", "secrets-manager"],
+    "stem": "Brightwater Outfitters keeps production workloads in their own AWS account. Engineers who sign in to the shared-services account sometimes need to stop and start EC2 instances in the production account. Aiko Tanaka, the security lead, wants no long-term credentials for the production account. Which solution meets these requirements?",
+    "options": [
+      {
+        "text": "Create IAM users in the production account and keep their access keys in AWS Secrets Manager",
+        "correct": false,
+        "rationale": "Access keys for IAM users are long-term credentials, which is exactly what the security lead wants to avoid, even if they are stored safely."
+      },
+      {
+        "text": "Attach a service control policy to the production account that allows the engineers to manage EC2",
+        "correct": false,
+        "rationale": "SCPs only limit the most permissions an account can use; they never grant permissions to anyone."
+      },
+      {
+        "text": "Create an IAM role in the production account that trusts the shared-services account, and let the engineers assume it",
+        "correct": true,
+        "rationale": "Assuming a cross-account role gives the engineers temporary credentials from AWS STS that expire on their own, with permissions limited to what the role allows."
+      },
+      {
+        "text": "Share the production root user credentials with the engineers and protect them with MFA",
+        "correct": false,
+        "rationale": "The root user has unrestricted access and should only do the few tasks that need it; sharing it breaks least privilege and leaves no individual accountability."
+      }
+    ],
+    "explanation": "The deciding requirement is no long-term credentials. A role in the production account with a trust policy for the shared-services account lets engineers switch roles and receive temporary credentials from AWS STS. IAM user access keys are long-lived, an SCP cannot grant access, and sharing the root user ignores least privilege.",
+    "sourceLinks": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html",
+      "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+    ]
+  }
+]

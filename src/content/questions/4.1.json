@@ -1,0 +1,18 @@
+[
+  {
+    "id": "4.1-001",
+    "taskId": "4.1",
+    "kind": "match",
+    "objectives": ["4.1.6", "4.1.21"],
+    "services": ["ebs", "ebs-volume-types"],
+    "stem": "Bea Kowalski is reviewing Brightwater's Amazon EBS volumes. Match each workload to the volume type that meets its needs at the lowest cost.",
+    "pairs": [
+      { "prompt": "Boot volumes for the web servers", "answer": "General Purpose SSD (gp3)" },
+      { "prompt": "A busy database that needs sustained high IOPS with low latency", "answer": "Provisioned IOPS SSD (io2)" },
+      { "prompt": "Large clickstream log files read sequentially by a nightly job", "answer": "Throughput Optimized HDD (st1)" }
+    ],
+    "distractors": ["Cold HDD (sc1)"],
+    "explanation": "General Purpose SSD suits boot volumes and most everyday workloads. Provisioned IOPS SSD is for I/O-intensive databases that need sustained IOPS. Throughput Optimized HDD is low-cost storage for large, sequential reads such as log processing. Cold HDD is the cheapest type, for data read rarely, which none of these workloads is.",
+    "sourceLinks": ["https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"]
+  }
+]

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "2.2-001",
+    "taskId": "2.2",
+    "kind": "multi",
+    "objectives": ["2.2.14", "2.2.16"],
+    "services": ["ec2-auto-scaling", "alb", "rds-multi-az", "read-replicas"],
+    "stem": "The Brightwater storefront runs on two EC2 instances in a single Availability Zone, and it stores orders in a Single-AZ Amazon RDS for PostgreSQL DB instance. Jonas Feld, the platform lead, must keep the storefront running if an Availability Zone fails. Which changes meet this requirement? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Run the instances in an Auto Scaling group across two Availability Zones behind an Application Load Balancer",
+        "correct": true,
+        "rationale": "The load balancer sends traffic only to healthy instances, and the Auto Scaling group replaces lost capacity in the remaining zone."
+      },
+      {
+        "text": "Convert the DB instance to a Multi-AZ deployment",
+        "correct": true,
+        "rationale": "Multi-AZ keeps a synchronous standby in another zone and fails over to it automatically."
+      },
+      {
+        "text": "Move the web servers to a larger instance type",
+        "correct": false,
+        "rationale": "A bigger instance adds capacity, but it still sits in the one zone that can fail."
+      },
+      {
+        "text": "Add a read replica in the same Availability Zone",
+        "correct": false,
+        "rationale": "A replica in the same zone is lost along with the primary, and read replicas scale reads rather than provide automatic failover."
+      },
+      {
+        "text": "Take an RDS snapshot every night",
+        "correct": false,
+        "rationale": "Snapshots help recover data later, but restoring one takes time and loses the orders placed since the last snapshot."
+      }
+    ],
+    "explanation": "Both tiers have a single point of failure: one zone. Spreading the web tier across zones behind a load balancer, and running the database as Multi-AZ, lets the storefront survive a zone failure. Bigger instances, a same-zone replica and nightly snapshots all leave the zone as a point of failure.",
+    "sourceLinks": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"]
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "4.4-001",
+    "taskId": "4.4",
+    "kind": "single",
+    "objectives": ["4.4.10"],
+    "services": ["vpc-endpoints", "nat-gateway", "nat-instance", "s3"],
+    "stem": "Brightwater's image-processing EC2 instances run in private subnets. They download several terabytes a month from Amazon S3 buckets in the same Region through a NAT gateway, and the NAT gateway's data processing charges keep growing. Which change reduces this cost the MOST while keeping the instances private?",
+    "options": [
+      {
+        "text": "Replace the NAT gateway with a NAT instance",
+        "correct": false,
+        "rationale": "The traffic still flows through a NAT device, now one the team must patch, scale and keep available, and the instance itself costs money too."
+      },
+      {
+        "text": "Add a gateway VPC endpoint for Amazon S3 and route the subnets' S3 traffic through it",
+        "correct": true,
+        "rationale": "S3 traffic then bypasses the NAT gateway, and gateway endpoints have no additional charge."
+      },
+      {
+        "text": "Add an interface VPC endpoint for Amazon S3",
+        "correct": false,
+        "rationale": "It keeps the traffic private too, but interface endpoints are billed per hour and per gigabyte, so it saves less than a gateway endpoint."
+      },
+      {
+        "text": "Move the instances to public subnets and give them public IP addresses",
+        "correct": false,
+        "rationale": "This removes the NAT charge but exposes the instances, which breaks the requirement to keep them private."
+      }
+    ],
+    "explanation": "The constraint is cost while staying private. A gateway endpoint for S3 is added to the subnets' route tables, keeps S3 traffic inside the AWS network and costs nothing extra, so the NAT gateway no longer processes those terabytes. An interface endpoint works but is billed, a NAT instance still carries the traffic, and public subnets break the privacy requirement.",
+    "sourceLinks": ["https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"]
+  }
+]
