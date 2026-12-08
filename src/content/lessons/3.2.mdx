@@ -1,0 +1,375 @@
+export const meta = {
+  taskId: '3.2',
+  updated: '2026-12-08',
+  tldr: 'Match the compute option to the shape of the work: EC2 when you need control of the machine, containers (ECS, EKS, Fargate) for packaged services, Lambda for short event-driven code, Batch and EMR for queued or big-data jobs. Put a queue or topic between components so each tier scales on its own, and scale on a metric that tracks the real load (CPU, requests per target, or queue backlog per instance).',
+  objectivesCovered: ['3.2.1', '3.2.2', '3.2.3', '3.2.4', '3.2.5', '3.2.6', '3.2.7', '3.2.8', '3.2.9', '3.2.10'],
+  services: ['ec2', 'ec2-instance-types', 'placement-groups', 'ec2-auto-scaling', 'auto-scaling', 'lambda', 'fargate', 'ecs', 'eks', 'batch', 'emr', 'sqs', 'sns', 'eventbridge'],
+  links: [
+    { title: 'Amazon EC2 instance types', url: 'https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html' },
+    { title: 'Amazon EC2 instance type naming conventions', url: 'https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html' },
+    { title: 'Placement groups for your Amazon EC2 instances', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html' },
+    { title: 'Placement strategies for your placement groups', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html' },
+    { title: 'Target tracking scaling policies for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html' },
+    { title: 'Scheduled scaling for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html' },
+    { title: 'Predictive scaling for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html' },
+    { title: 'Scale based on Amazon SQS (backlog per instance)', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html' },
+    { title: 'Warm pools for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html' },
+    { title: 'What is a scaling plan? (AWS Auto Scaling)', url: 'https://docs.aws.amazon.com/autoscaling/plans/userguide/what-is-a-scaling-plan.html' },
+    { title: 'Configure Lambda function memory', url: 'https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html' },
+    { title: 'Configure Lambda function timeout', url: 'https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html' },
+    { title: 'Understanding Lambda function scaling and concurrency', url: 'https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html' },
+    { title: 'Configuring provisioned concurrency for a function', url: 'https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html' },
+    { title: 'Improving startup performance with Lambda SnapStart', url: 'https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html' },
+    { title: 'Lambda quotas', url: 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html' },
+    { title: 'Architect for AWS Fargate for Amazon ECS', url: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html' },
+    { title: 'Fargate task CPU and memory', url: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html' },
+    { title: 'What is Amazon Elastic Container Service?', url: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html' },
+    { title: 'What is Amazon EKS?', url: 'https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html' },
+    { title: 'What is AWS Batch?', url: 'https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html' },
+    { title: 'What is Amazon EMR?', url: 'https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html' },
+    { title: 'What is Amazon EMR Serverless?', url: 'https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html' },
+    { title: 'What is Amazon Simple Queue Service?', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html' },
+    { title: 'Amazon SQS message quotas', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html' },
+    { title: 'Amazon SQS visibility timeout', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html' },
+    { title: 'Fanout Amazon SNS notifications to Amazon SQS queues', url: 'https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html' },
+    { title: 'Customize at the edge with CloudFront Functions and Lambda@Edge', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html' },
+    { title: 'What is AWS Local Zones?', url: 'https://docs.aws.amazon.com/local-zones/latest/ug/what-is-aws-local-zones.html' },
+    { title: 'What is AWS Outposts?', url: 'https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned the headline difference: EC2 gives you virtual servers, Lambda runs code without servers, and containers sit in between. The Solutions Architect exam asks you to **pick one, size it, and make it scale** for a workload described in a short story.
+
+Three questions drive almost every compute stem:
+
+1. **How much of the machine do you need to control?** Specific CPU type, GPU, a kernel setting, a licence tied to a host: that is EC2. A packaged application with its dependencies: that is a container. A function that reacts to an event and finishes quickly: that is Lambda.
+2. **What does the work look like over time?** A steady web tier, a spike for a flash sale, a nightly job, a queue of files to process, or a big analytics job on terabytes. Each has a different best-fit service and a different way to scale.
+3. **How tightly are the parts tied together?** If the web tier calls the order processor directly and waits, both must scale together and a slow processor breaks the front end. If a queue sits between them, each side scales and fails on its own.
+
+The rest of the lesson turns those questions into decisions. Scaling is covered twice on purpose: first the choice of resource (which instance family, how much Lambda memory), then the rules that change the amount of it (Auto Scaling policies, concurrency, queues).
+
+A stem in this area usually asks one of these:
+
+- Which compute service fits the workload with the **least operational overhead**?
+- Which instance family, placement strategy or memory setting meets the **performance** requirement?
+- What should the scaling policy track, and how should the tiers be **decoupled**?
+
+## Key concepts
+
+### Compute services and their use cases
+
+Start with a coarse decision. Everything on this table is a service you must be able to tell apart.
+
+| If the stem says… | Choose | Why |
+|---|---|---|
+| Needs a specific OS, a GPU, a custom kernel, lots of memory, or a long-running server process | **Amazon EC2** | You choose the instance type and manage the operating system |
+| Short code that runs when an event happens (an upload, a queue message, an API call) | **AWS Lambda** | No servers to manage, billed for run time, scales per request |
+| Containers, no wish to manage servers | **Amazon ECS or EKS on AWS Fargate** | Fargate runs each task without you managing instances |
+| Containers, but needs GPUs, specific instance types or host-level control | **ECS or EKS on EC2** (or ECS Managed Instances) | You pick the instances the containers run on |
+| A large number of independent jobs, queued, run on shared capacity (rendering, simulations, nightly processing) | **AWS Batch** | Queues jobs and provisions the compute to run them |
+| Big data frameworks such as Spark or Hadoop on very large datasets | **Amazon EMR** | Managed clusters (or serverless) for open-source data frameworks |
+| Run AWS infrastructure on premises for low latency or data residency | **AWS Outposts** | AWS-managed capacity at your site |
+
+AWS Batch runs on top of ECS and EKS, and it can scale capacity on EC2 instances, Fargate resources and ECS Managed Instances. EMR is covered in more depth in [lesson 3.5](/learn/3.5), where it appears as a data-processing choice.
+
+### Distributed computing and the edge
+
+A distributed design spreads work over many machines, often in many places. AWS gives you three layers of "place":
+
+- **Availability Zones inside a Region.** Spread instances over at least two zones so one zone failing does not stop the application. Load balancers and Auto Scaling groups do this for you when you give them subnets in several zones.
+- **Regions.** Put a copy of the workload near users in another continent, or for disaster recovery.
+- **Edge locations and edge-style zones.** CloudFront serves cached content from edge locations. Code can run there too: **CloudFront Functions** are lightweight JavaScript functions with sub-millisecond startup for high-scale, latency-sensitive tweaks such as rewriting URLs or headers, and **Lambda@Edge** is an extension of Lambda that runs heavier customization (Node.js or Python) as CloudFront delivers content. You author Lambda@Edge functions in US East (N. Virginia).
+
+Other "closer to the user or the data" options that stems mention:
+
+| Option | What it is | Pick it when |
+|---|---|---|
+| **AWS Local Zones** | Compute, storage and a few other AWS resources placed close to large population and industry centres | Low latency for users in a city that has no AWS Region nearby |
+| **AWS Wavelength** | Standard AWS compute and storage at the edge of telecom providers' networks | Ultra-low latency to mobile devices on 5G |
+| **AWS Outposts** | A pool of AWS capacity at your own site, managed by AWS as part of a Region | Local data processing or latency-sensitive systems that must stay on premises |
+
+The deciding word is the one in the stem: "users in one city" (Local Zones), "mobile devices on the carrier network" (Wavelength), "must stay in our data centre" (Outposts), "static or cacheable content for global users" (CloudFront).
+
+### Queuing and messaging
+
+A **queue** holds messages until a consumer is ready to process them. A **topic** (publish/subscribe) pushes one message to many subscribers at once. Know both, and know how they combine.
+
+| | Amazon SQS | Amazon SNS | Amazon EventBridge |
+|---|---|---|---|
+| **Model** | Queue: consumers poll for messages | Topic: publishers push to subscribers | Event bus: rules match events and route them to targets |
+| **Delivery** | One consumer handles each message | Many subscribers each get a copy | Many targets can match one event |
+| **Typical use** | Buffer work so a slow back end is not overwhelmed | Fan out one event to several systems | React to events from AWS services, SaaS apps and your own code |
+
+Facts about SQS that the exam relies on:
+
+- **Standard queues** deliver each message at least once, so consumers must tolerate duplicates. **FIFO queues** keep order and support exactly-once processing.
+- A message can be up to **1 MiB**. Older notes say 256 KB; the limit has since been raised. Larger payloads go to S3 with SQS holding a pointer.
+- Messages are kept **4 days** by default. You can set anything from 1 minute to 14 days.
+- When a consumer receives a message, it is hidden for the **visibility timeout** (default 30 seconds). If the consumer does not delete it in time, it becomes visible again and another consumer gets it. Set the timeout longer than your processing time.
+- **Long polling** (a wait time of up to 20 seconds) cuts empty responses and cost.
+- A **dead-letter queue** collects messages that keep failing, so one poison message does not block everything.
+
+**SNS fan-out** is the classic pattern: publish once to an SNS topic and subscribe several SQS queues to it. Each queue feeds a different consumer (billing, shipping, analytics). Every subscriber gets the message, the queues buffer it, and a slow consumer does not affect the others.
+
+### Scalability capabilities: EC2 Auto Scaling and AWS Auto Scaling
+
+There are two names here that learners mix up, and the exam uses both.
+
+- **Amazon EC2 Auto Scaling** manages a group of EC2 instances (an **Auto Scaling group**, or ASG) with a minimum, a desired and a maximum size. It launches instances from a launch template, replaces unhealthy ones and spreads them across the Availability Zones you choose. You attach scaling policies to the group.
+- **AWS Auto Scaling** is a console experience (scaling plans) that sets up scaling for several resource types together. Its scaling plans support Aurora read replicas, EC2 Auto Scaling groups, ECS service task counts, DynamoDB provisioned capacity and Spot Fleet. It uses EC2 Auto Scaling and Application Auto Scaling behind the scenes. AWS now recommends that if you only want predictive scaling, you set predictive scaling policies directly on the Auto Scaling group.
+
+A good rule for the exam: for "scale the EC2 fleet", the answer is EC2 Auto Scaling. For "scale several different services (EC2, DynamoDB, ECS, Aurora) from one place with built-in recommendations", the answer is AWS Auto Scaling.
+
+Other services scale through **Application Auto Scaling**, for example ECS service task counts and DynamoDB provisioned capacity. Lambda scales by itself, and Fargate scales by changing how many tasks run.
+
+The scaling policy types for an ASG:
+
+| Policy | How it works | Use when |
+|---|---|---|
+| **Target tracking** | You pick a metric and a target value (for example average CPU at 50 percent). The service creates and manages the alarms and adds or removes instances to hold the target | The default choice. Simple and self-adjusting |
+| **Step or simple scaling** | You define alarms and how much to add or remove at each threshold | You need custom steps that target tracking cannot express |
+| **Scheduled scaling** | You set the desired capacity at specific times | The load is predictable by the clock, such as a weekly pattern or a known sale at 9:00 |
+| **Predictive scaling** | Uses historical load to forecast daily or weekly patterns and adds capacity ahead of time | Cyclical traffic, recurring on-and-off patterns, or applications that take a long time to start |
+
+### Scaling metrics and conditions
+
+This is where many stems hide the answer: *what should the policy watch?*
+
+The predefined metrics for target tracking on an ASG are:
+
+- **Average CPU utilization** of the group.
+- **Average network in** and **network out**.
+- **ALB request count per target**: the number of requests each instance receives from an Application Load Balancer.
+
+Choose by what actually limits the application:
+
+| The work is limited by… | Track |
+|---|---|
+| CPU | Average CPU utilization |
+| Web requests reaching each instance | ALB request count per target |
+| Network throughput | Network in or out |
+| Work waiting in a queue | **Backlog per instance**: the queue's visible message count divided by the number of running instances |
+| Something the app knows (active sessions, memory used) | A **custom CloudWatch metric** |
+
+The queue case deserves care. A policy that watches only the number of messages in the queue ignores how many instances there are, so it can add more instances than needed while the queue drains. The documented approach is a **backlog per instance** metric, with a target set to the acceptable latency divided by the average time one instance needs per message. For example, if a message takes 0.1 seconds and customers can wait 10 seconds, the acceptable backlog per instance is 100 messages.
+
+Other conditions to know:
+
+- With **several target tracking policies**, the group scales out if any policy says so and scales in only when all of them agree. Availability wins over cost.
+- **Health checks.** An ASG replaces an instance that fails the EC2 status checks. To also replace instances that the load balancer reports unhealthy, turn on the Elastic Load Balancing health check for the group.
+- **Warm pools** keep pre-initialized instances ready, which helps when an instance takes a long time to start. AWS warns against creating one when the first boot time does not cause noticeable delay, because it adds cost.
+- **Scale on the right signal at the right time.** Scheduled or predictive scaling avoids the delay of waiting for a metric to cross a threshold. This matters for a flash sale that starts at a known minute.
+
+### Selecting EC2 instance types
+
+An instance type name has a **family** and a **size**, such as `c7g.xlarge`. The first letter is the series, the number is the generation, extra letters give attributes, and the size comes after the dot.
+
+| Family | Letter | Built for |
+|---|---|---|
+| General purpose | **M**, **T** | A balance of CPU, memory and network. T is burstable |
+| Compute optimized | **C** | CPU-bound work: batch processing, web servers under load, media encoding, high-performance computing |
+| Memory optimized | **R**, **X**, **U**, **z** | Large in-memory databases and caches, in-memory analytics |
+| Storage optimized | **I**, **D**, **H** | High IOPS or sequential throughput on local disks, such as NoSQL databases and data warehouses |
+| Accelerated computing | **G**, **P**, **Inf**, **Trn** | GPUs and AWS machine-learning chips for graphics, training and inference |
+| High-performance computing | **Hpc** | Tightly coupled HPC workloads |
+
+Details that matter for the exam:
+
+- **Fixed performance versus burstable.** Most instance types give fixed CPU that you can use at 100 percent for as long as you like. **T instances** are burstable: they provide a baseline level of CPU and can burst above it. They suit lightly used servers such as small web servers, microservices, code repositories and development environments, and are a poor fit for sustained high CPU.
+- **Graviton.** In the instance name, the letter **g** marks an instance powered by an Arm-based **AWS Graviton** processor (for example `m7g`, `c7g`, `r7g`). **a** marks AMD processors. Graviton is AWS's own CPU and is positioned for better price performance, but software must run on the Arm architecture. Container images and binaries built only for x86 will not start on it. The exam clue is usually "reduce cost without changing the application" combined with "the software supports Arm".
+- **Size.** Within a family, a larger size (xlarge, 2xlarge and so on) adds vCPUs, memory and network bandwidth in proportion. Scale **up** (a bigger instance) when one process needs more; scale **out** (more instances) when you can split the work.
+- **Instance store.** Some families include local NVMe storage for very fast scratch data. Its contents are lost when the instance stops or terminates ([lesson 3.1](/learn/3.1)).
+- **Purchase options** (On-Demand, Reserved, Savings Plans, Spot) affect cost, not performance. They are covered in domain 4.
+
+### Placement groups
+
+A **placement group** influences where EC2 instances sit on the underlying hardware. There is no charge for creating one. Instances launch in one placement group at a time, and placement groups cannot be merged.
+
+| Strategy | What it does | Use when | Limits to know |
+|---|---|---|---|
+| **Cluster** | Packs instances close together in **one Availability Zone** | Tightly coupled, node-to-node work that needs low latency and high network throughput, such as HPC | Single-flow traffic inside a cluster group can reach 10 Gbps, versus 5 Gbps outside one. A single AZ is a single point of failure |
+| **Partition** | Splits instances into logical partitions that do not share hardware with other partitions | Large distributed, replicated systems such as Hadoop, Cassandra and Kafka | Up to seven partitions per Availability Zone. Can span zones in a Region |
+| **Spread** | Places each instance on distinct underlying hardware (a separate rack with its own power and network) | A small number of critical instances that must not fail together | Up to seven running instances per Availability Zone per group. Can span zones |
+
+The decision shortcut: **performance** across nodes → cluster; **isolation** of failure for a few important servers → spread; **isolation** for big replicated data stores → partition. A stem that asks for both "lowest latency" and "high availability" is testing whether you notice that a cluster group lives in one zone.
+
+If you do not use a placement group, EC2 tries to spread your instances across the hardware to minimize correlated failures.
+
+### Serverless technologies and patterns
+
+**AWS Lambda** runs code in response to events. You pay for the time your code runs and the memory you give it, and Lambda handles the servers.
+
+Settings and limits worth knowing:
+
+- **Memory** is the main performance lever. It can be set from 128 MB to 10,240 MB in 1-MB steps. **CPU power is allocated in proportion to the memory.** At 1,769 MB a function has the equivalent of one vCPU. There is no separate CPU setting.
+- **Timeout** defaults to 3 seconds and can be raised to a maximum of **1,800 seconds (30 minutes)**. Older material says 15 minutes. If your function reads from SQS, set the queue's visibility timeout higher than the function timeout.
+- **Payload** for a synchronous call is 6 MB for the request and for the response. Asynchronous calls allow 1 MB.
+- **Temporary storage** (`/tmp`) is 512 MB by default and can be set up to 10,240 MB.
+- **Execution role.** The function's IAM role decides what it may call. This is separate from who may invoke it.
+
+Lambda fits **event-driven, short, bursty** work: image resizing when a file lands in S3, processing queue messages, API back ends behind API Gateway, scheduled jobs. It is a poor fit for work that runs longer than the timeout, needs a specific OS or kernel, or holds long-lived connections as its main job.
+
+**Containers on Fargate.** AWS Fargate is the serverless way to run containers on ECS (and EKS). You package the app, set CPU and memory for the task, and launch it. Each Fargate task has its own isolation boundary and does not share the kernel, CPU, memory or network interface with another task. You do not choose server types, decide when to scale a cluster, or optimize how tasks are packed onto machines.
+
+- Fargate task sizes are set at task level, in valid combinations from 0.25 vCPU up to 32 vCPU, with memory in matching ranges (for example 1 vCPU takes 2 GB to 8 GB).
+- **Fargate Spot** runs interruption-tolerant tasks at a discount on spare capacity. When AWS needs the capacity back, the task receives a two-minute warning.
+
+**Serverless patterns.** Common building blocks are an API Gateway front end with Lambda behind it, S3 events triggering Lambda, SQS or Kinesis feeding Lambda, and Step Functions to coordinate several steps. The mark of a serverless answer is **no capacity to provision and scaling to zero cost when idle**.
+
+### Lambda concurrency, cold starts and provisioned concurrency
+
+**Concurrency** is the number of requests a function is handling at the same time. Each concurrent request gets its own execution environment. A simple formula: concurrency equals requests per second times average duration in seconds. At 5,000 requests per second and 200 ms per request, you need 1,000 concurrent environments.
+
+- **Account limit.** By default an account has 1,000 concurrent executions per Region, shared by all functions. Beyond that, requests are throttled. You can ask for an increase.
+- **Scaling rate.** Each function can add up to **1,000 execution environments every 10 seconds** (or 10,000 requests per second every 10 seconds). Each function scales independently of the others.
+- **Cold start.** When a new execution environment must be created, Lambda loads the code, starts the runtime and runs your initialization code. That first request is slower.
+- **Reserved concurrency** sets both a **maximum and a minimum** for one function. It guarantees that function a share of the account's concurrency, stops other functions taking it, and also caps the function so it cannot run away. It costs nothing, but it does not pre-warm anything and it reduces the pool for other functions.
+- **Provisioned concurrency** keeps a set number of environments **pre-initialized** and ready, so requests are answered with consistent low latency and no cold start. You pay for it. It takes a minute or two to come online, and traffic beyond the provisioned amount uses on-demand environments.
+- **SnapStart** takes a snapshot of an initialized function when you publish a version and resumes from it, which can bring startup to sub-second for supported runtimes without paying for always-on capacity.
+
+| Problem in the stem | Fix |
+|---|---|
+| Another function keeps using all the concurrency, and this critical function is throttled | Reserved concurrency on the critical function |
+| A downstream database can only take 50 connections, and Lambda scales past that | Reserved concurrency as a cap (and RDS Proxy, see [lesson 3.3](/learn/3.3)) |
+| First request after idle is slow, and the API must answer fast every time | Provisioned concurrency (or SnapStart) |
+| Function is CPU-bound and slow | Raise memory, which raises CPU |
+
+**Memory sizing is a cost trade-off.** More memory means more CPU, so a function that finishes in a third of the time can cost less even though the price per millisecond is higher. The right memory size is found by measuring. AWS Compute Optimizer can recommend a setting from past runs.
+
+Lambda also offers **Lambda Managed Instances**, which run functions on EC2 instances in your account (including Graviton and GPU types), so you get EC2 pricing options such as Savings Plans, with AWS handling the instance lifecycle and scaling. It is worth recognizing the name, but it is not the default answer.
+
+### Container orchestration: ECS versus EKS
+
+An **orchestrator** decides where containers run, restarts them when they fail and scales them. AWS offers two.
+
+| | Amazon ECS | Amazon EKS |
+|---|---|---|
+| **What it is** | AWS's own container orchestration service | Managed Kubernetes |
+| **Choose when** | You want the simplest path on AWS, with deep AWS integration and little to learn | The team already uses Kubernetes, needs the Kubernetes API and tools, or wants portability to other environments |
+| **Capacity options** | Fargate, EC2 instances, or ECS Managed Instances | Fargate, EC2 nodes, or **EKS Auto Mode**, where AWS also manages the nodes |
+| **Beyond AWS** | ECS Anywhere runs tasks on your own servers | EKS Anywhere and EKS Hybrid Nodes run Kubernetes in your data centre |
+
+Both pull images from **Amazon ECR**, the container registry.
+
+The deciding words in a stem: "the team already runs Kubernetes", "needs to move to AWS without changing manifests", "open-source standard" → **EKS**. "Simplest", "least operational overhead", "no Kubernetes experience" → **ECS**. Whichever orchestrator, "without managing servers" → add **Fargate**. In EKS standard mode AWS manages only the control plane. With Auto Mode, AWS also provisions and patches nodes.
+
+### AWS Batch and Amazon EMR
+
+**AWS Batch** runs batch computing jobs at any scale. You define a job (a container or script and its CPU and memory), put it on a **job queue**, and Batch provisions the compute (EC2, Fargate or ECS Managed Instances) in a **compute environment**, runs the jobs and removes the capacity afterwards. There is no batch software to install. Pick it for large numbers of independent jobs: rendering, genome analysis, financial risk runs, nightly processing. It can use Spot capacity to cut cost. It is **not** the pick for event-driven short code (Lambda) or for Spark and Hadoop analytics (EMR).
+
+**Amazon EMR** is a managed cluster platform for big data frameworks such as Apache Spark and Hadoop. It has three deployment options: clusters on **EC2** (most control), **EMR on EKS** (run alongside other apps on a Kubernetes cluster) and **EMR Serverless** (no clusters to configure or operate, with capacity managed automatically). In an EMR cluster, **task nodes** do work without storing data, so they are the usual place to use Spot Instances. Core nodes keep data and run the job coordinator.
+
+| If the stem says… | Choose |
+|---|---|
+| "Thousands of independent jobs", "job queue", "render frames", "run a container per input file" | AWS Batch |
+| "Spark", "Hadoop", "Hive", "petabyte-scale analytics on a cluster" | Amazon EMR |
+| "Run a small piece of code when a file arrives" | Lambda |
+
+### Decoupling so components scale independently
+
+**Tight coupling**: Service A calls Service B and waits. If B is slow or down, A stalls. They must scale together, and a traffic spike at A can crush B.
+
+**Loose coupling**: A drops a message into a queue (or publishes to a topic) and moves on. B reads at its own speed. If B is down, messages wait in the queue, and when B comes back it catches up.
+
+What this gives you:
+
+- **Independent scaling.** Scale B by queue backlog, not by whatever A is doing.
+- **Smoothing.** A queue absorbs a spike so you size consumers for the average, not the peak.
+- **Fault isolation.** A failing consumer does not break the producer.
+- **Retry and ordering controls.** Visibility timeouts, dead-letter queues and FIFO queues give you them.
+
+Choose the right link:
+
+| Link between components | Use |
+|---|---|
+| One producer, work spread over many identical workers | SQS queue |
+| One event, many different consumers | SNS topic, often fanned out to SQS queues |
+| Route events by content, from AWS services or SaaS | EventBridge |
+| Coordinate a multi-step workflow with retries and branches | Step Functions |
+| Ordered stream that several consumers read again and again | Kinesis Data Streams (see [lesson 3.5](/learn/3.5)) |
+| Synchronous request that needs an immediate answer | Load balancer or API Gateway in front of a scaled tier |
+
+Stateless design is the partner of decoupling. If a web server keeps the session in its own memory, you cannot add and remove servers freely. Keep session and state in ElastiCache, DynamoDB or a database, and any instance can serve any request.
+
+## At Brightwater
+
+Brightwater Outfitters' storefront ran on three large EC2 instances in a single Availability Zone, sized by hand for the flash-sale peak. During the autumn sale, the order service called the payment service directly. When payment slowed, the checkout page timed out, and Jonas Feld, the platform and SRE lead, had to resize servers during the incident.
+
+Jonas redesigned it in three moves:
+
+- **Web tier** in an Auto Scaling group across two Availability Zones behind an Application Load Balancer. A **target tracking** policy follows **ALB request count per target**, so capacity follows the traffic, not the CPU of an idle box. A **scheduled action** raises the minimum a few minutes before each announced sale, because the load balancer and new instances need time.
+- **Order flow decoupled** with an SQS queue. Checkout writes an order message and returns at once. A fleet of workers reads the queue. The workers scale on **backlog per instance**, so a payment slowdown makes the queue grow, not the page time out. A dead-letter queue catches orders that fail repeatedly.
+- **Event-driven extras** on Lambda: product photos uploaded to S3 trigger a resize function. Jonas set the function to 1,769 MB after testing showed it ran faster and cost no more than at 512 MB, and added **provisioned concurrency** to the small API that serves the mobile app's home screen, where a cold start was visible.
+
+Rafael Ortiz, the data engineering lead, asked for a place to run the nightly recommendation-model feature jobs. The jobs are hundreds of independent containers, so Jonas chose **AWS Batch** on Spot capacity. For the clickstream analysis on terabytes of logs, Rafael used **EMR** with Spot task nodes.
+
+<Diagram caption="Brightwater's decoupled order flow: the web tier scales on requests per target, the workers scale on queue backlog, and image resizing runs on Lambda.">
+  <Zone kind="region" label="AWS Region">
+    <Row>
+      <Zone kind="az" label="Availability Zone A">
+        <Node id="ec2" note="web server, Auto Scaling group" />
+      </Zone>
+      <Zone kind="az" label="Availability Zone B">
+        <Node id="ec2" note="web server, Auto Scaling group" />
+      </Zone>
+    </Row>
+    <Flow>
+      <Node id="alb" note="scales the web tier on requests per target" />
+      <Node id="sqs" note="order queue with dead-letter queue" />
+      <Node id="ec2" note="order workers, scaled on backlog per instance" />
+    </Flow>
+    <Row>
+      <Node id="s3" note="product photo uploads" />
+      <Node id="lambda" note="resize function, 1,769 MB" />
+      <Node id="batch" note="nightly feature jobs on Spot" />
+    </Row>
+  </Zone>
+</Diagram>
+
+- The **web tier** and the **workers** scale on different signals because the queue separates them.
+- The **resize function** and the **nightly jobs** use no always-on servers, which keeps idle cost near zero.
+- Noor Haddad, the CTO, asked for a statement of risk. Jonas's answer: if the workers fail, orders wait in the queue and checkout still works.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="EC2 Auto Scaling versus AWS Auto Scaling">
+  EC2 Auto Scaling manages a group of instances (launch, replace, spread over zones, scaling policies). AWS Auto Scaling is the scaling-plan experience that covers several resource types at once (EC2 groups, ECS, DynamoDB, Aurora replicas, Spot Fleet). "Scale the fleet of web servers" is EC2 Auto Scaling.
+</Callout>
+
+<Callout title="Scale on the signal that matches the bottleneck">
+  Web tier behind an ALB: request count per target. CPU-bound: average CPU. Workers reading a queue: backlog per instance, not raw queue length. A policy that watches only message count ignores how many workers exist.
+</Callout>
+
+<Callout title="Cluster placement groups live in one zone">
+  Cluster gives the lowest latency between nodes, but all instances sit in one Availability Zone. If the stem also demands high availability, spread or partition (or a multi-zone design) is the answer. Spread and partition groups both allow up to seven per zone: instances for spread, partitions for partition.
+</Callout>
+
+<Callout title="Lambda: memory is CPU">
+  There is no CPU setting. Raise memory to raise CPU (about one vCPU at 1,769 MB). A slow CPU-bound function is fixed with memory, not by adding concurrency.
+</Callout>
+
+<Callout title="Reserved or provisioned concurrency?">
+  Reserved concurrency sets a maximum and minimum for one function. It protects and caps it, is free, and does not remove cold starts. Provisioned concurrency pre-initializes environments for consistent low latency and is billed. "First request is slow" is provisioned concurrency (or SnapStart). "Another function is starving this one" or "protect the database" is reserved.
+</Callout>
+
+<Callout title="Fargate is not an orchestrator">
+  ECS and EKS orchestrate. Fargate is the serverless compute underneath, so "ECS on Fargate" and "EKS on Fargate" are both valid. "Needs Kubernetes" points to EKS. "Least operational overhead for containers" points to ECS or EKS with Fargate. Needing GPUs or host-level control points to EC2 capacity.
+</Callout>
+
+<Callout title="Batch, EMR or Lambda?">
+  Many independent queued jobs: Batch. Spark or Hadoop analytics: EMR. A short function triggered by an event: Lambda. Lambda has a maximum timeout of 30 minutes, so long jobs are not a fit.
+</Callout>
+
+<Callout title="Queue or topic?">
+  One message handled by one worker out of many: SQS. One message copied to many systems: SNS. Both together (SNS fan-out to SQS queues) gives each consumer its own buffer. Standard SQS is at-least-once, so make consumers idempotent. If order matters, use FIFO.
+</Callout>
+
+<Callout title="Old numbers in study notes">
+  Lambda's maximum timeout is now 30 minutes (older notes say 15), and an SQS message can be 1 MiB (older notes say 256 KB). The exam tests which service and setting fit, but do not reject an answer because of an outdated limit.
+</Callout>

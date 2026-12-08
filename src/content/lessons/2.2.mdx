@@ -1,0 +1,540 @@
+export const meta = {
+  taskId: '2.2',
+  updated: '2026-12-08',
+  tldr: 'Remove every single point of failure: spread compute across Availability Zones behind a load balancer with health checks, use Multi-AZ or Aurora databases, replicate data and backups to a second Region, and pick the cheapest DR strategy (backup and restore, pilot light, warm standby, active-active) whose RTO and RPO still meet the business need. Route 53 health checks and routing policies move users to what is healthy.',
+  objectivesCovered: ['2.2.1', '2.2.2', '2.2.3', '2.2.4', '2.2.5', '2.2.6', '2.2.7', '2.2.8', '2.2.9', '2.2.10', '2.2.11', '2.2.12', '2.2.13', '2.2.14', '2.2.15', '2.2.16', '2.2.17', '2.2.18', '2.2.19', '2.2.20'],
+  services: ['route-53', 'route-53-routing-policies', 'alb', 'nlb', 'ec2-auto-scaling', 'rds-multi-az', 'read-replicas', 'rds-proxy', 'aurora', 'aurora-global-database', 'dynamodb', 'backup', 'elastic-disaster-recovery', 'cloudformation', 'service-quotas', 'x-ray'],
+  links: [
+    { title: 'Disaster recovery options in the cloud (backup and restore, pilot light, warm standby, multi-site active/active)', url: 'https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html' },
+    { title: 'Choosing a Route 53 routing policy', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html' },
+    { title: 'Route 53 active-active and active-passive failover', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html' },
+    { title: 'Types of Route 53 health checks', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-types.html' },
+    { title: 'How Route 53 determines whether a health check is healthy', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html' },
+    { title: 'Route 53 multivalue answer routing', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-multivalue.html' },
+    { title: 'Route 53 geolocation routing', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html' },
+    { title: 'Route 53 latency-based routing', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html' },
+    { title: 'Route 53 weighted routing', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html' },
+    { title: 'Elastic Load Balancing: how it works (cross-zone load balancing)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html' },
+    { title: 'Health checks for Application Load Balancer target groups', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html' },
+    { title: 'Health checks for Network Load Balancer target groups', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/network/target-group-health-checks.html' },
+    { title: 'Configuring and managing a Multi-AZ deployment for Amazon RDS', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html' },
+    { title: 'Multi-AZ DB instance deployments for Amazon RDS', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html' },
+    { title: 'Multi-AZ DB cluster deployments for Amazon RDS', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html' },
+    { title: 'Working with DB instance read replicas', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html' },
+    { title: 'High availability for Amazon Aurora', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html' },
+    { title: 'Using Amazon Aurora Global Database', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html' },
+    { title: 'DynamoDB global tables', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html' },
+    { title: 'Amazon RDS Proxy', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html' },
+    { title: 'Overview of Amazon RDS Blue/Green Deployments', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html' },
+    { title: 'What is AWS Elastic Disaster Recovery?', url: 'https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html' },
+    { title: 'Detect unmanaged configuration changes with CloudFormation drift detection', url: 'https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html' },
+    { title: 'Evaluating resources with AWS Config rules', url: 'https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config.html' },
+    { title: 'REL08-BP04 Deploy using immutable infrastructure', url: 'https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_tracking_change_management_immutable_infrastructure.html' },
+    { title: 'REL11-BP05 Use static stability to prevent bimodal behavior', url: 'https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html' },
+    { title: 'What is Service Quotas?', url: 'https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html' },
+    { title: 'Replicating objects within and across Regions (S3 CRR and SRR)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html' },
+    { title: 'Replicating EFS file systems', url: 'https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html' },
+    { title: 'Copy an Amazon EBS snapshot', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/ebs-copy-snapshot.html' },
+    { title: 'Creating backup copies across AWS Regions (AWS Backup)', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html' },
+    { title: 'Health checks for instances in an Auto Scaling group', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html' },
+    { title: 'What is AWS X-Ray?', url: 'https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html' },
+    { title: 'Migrating from X-Ray instrumentation to OpenTelemetry', url: 'https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html' },
+    { title: 'What is Amazon Comprehend?', url: 'https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html' },
+    { title: 'What is Amazon Polly?', url: 'https://docs.aws.amazon.com/polly/latest/dg/what-is.html' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned that a Region holds several Availability Zones (AZs), and that spreading across AZs protects you from one data center failing. The Solutions Architect exam asks how to build that protection into a whole workload, and how much protection to pay for.
+
+Two words matter here, and the exam uses them precisely:
+
+- **Highly available** means the workload keeps serving users, with a short interruption at worst, when a component fails. Think "a standby takes over in a minute."
+- **Fault tolerant** means users see no interruption at all, because redundant parts are already running and sharing the load. Fault tolerance is more expensive and more complex.
+
+Every design in this lesson follows one habit: **find each component that would stop the workload if it died, and give it a partner in another AZ or Region that is ready before the failure, not created after it.** That idea is called static stability, and it appears again and again. Recovering by launching new resources in a healthy zone is slower and depends on AWS having capacity and the control plane working at the worst possible moment.
+
+The business sets how much redundancy is worth buying through two numbers:
+
+- **RTO (recovery time objective)**: how long the workload may be down.
+- **RPO (recovery point objective)**: how much recent data may be lost, measured as time. An RPO of 15 minutes means you can afford to lose the last 15 minutes of writes.
+
+A stem will give you a mix of constraints, and these four questions usually decide the answer:
+
+1. **What is the failure scope?** One instance, one AZ, or a whole Region?
+2. **What are the RTO and RPO?** Seconds, minutes, or hours?
+3. **Is the application able to change?** If code can't be touched, which AWS service adds resilience around it?
+4. **What does the stem optimize for?** Lowest cost, least operational effort, or the smallest outage?
+
+## Key concepts
+
+### AWS global infrastructure and failure scopes
+
+A Region is a separate geographic area. Each Region has multiple Availability Zones, which are one or more data centers with independent power, cooling and networking, connected to each other by fast, low-latency links. Failure scopes nest like this:
+
+| Failure | Typical cause | Protected by |
+|---|---|---|
+| One instance or disk | Hardware fault, bad deployment | Auto Scaling, EBS snapshots, health checks |
+| One Availability Zone | Power or network event in a data center | Resources in at least two AZs, a load balancer, Multi-AZ databases |
+| One Region | Rare regional event, or a regulatory need for distance | A second Region and a DR strategy |
+| Bad data (corruption, deletion, ransomware) | Human error, attack | Versioning, point-in-time backups kept apart from live data |
+
+Regions are isolated from each other on purpose. Most services are **Regional**: a bucket, a DynamoDB table or an RDS instance lives in one Region unless you set up replication. A few things are **global**, such as IAM and the Route 53 control plane. Edge locations (CloudFront, Global Accelerator) sit outside Regions and can route around a Region problem.
+
+A rule that saves exam points: **a Multi-AZ design protects against an AZ failure, not a Region failure.** If the stem says "the whole Region", the answer needs a second Region.
+
+### Basic networking concepts: route tables and subnets
+
+Each subnet lives in exactly one AZ. That is why high availability in a VPC means creating **a subnet per AZ** and placing resources in each one.
+
+A **route table** holds the rules that say where traffic from a subnet goes. Each rule pairs a destination range with a target. Every subnet is associated with one route table. A subnet is "public" because its route table sends internet-bound traffic (0.0.0.0/0) to an internet gateway.
+
+For availability, the point to remember is how a **NAT gateway** works. It lives in one AZ. If a private subnet in AZ B routes to a NAT gateway in AZ A, then an AZ A failure also breaks outbound internet access for AZ B. The fix is a NAT gateway in each AZ, with each AZ's private route table pointing to its own. The same logic applies to any shared network component: a single VPN connection, a single appliance, a single Direct Connect link.
+
+| If the stem says… | Choose… |
+|---|---|
+| Private instances in several AZs lose internet access when one AZ fails | One NAT gateway per AZ, each private subnet's route table pointing at its local gateway |
+| An application must survive an AZ failure | At least two subnets in different AZs for each tier, and instances in both |
+| Traffic must be steered to a standby after failure | Route 53 failover records, since route tables only decide traffic inside the VPC |
+
+Route tables can't detect failures or switch themselves. They are static rules. Health-aware switching comes from load balancers, Route 53, Auto Scaling and database failover.
+
+### Load balancing concepts: ALB, NLB and cross-zone balancing
+
+A load balancer gives clients one stable address and spreads requests over several targets. It improves availability only if it works in at least two AZs and **stops sending traffic to broken targets**.
+
+| | Application Load Balancer (ALB) | Network Load Balancer (NLB) |
+|---|---|---|
+| Layer | 7 (HTTP, HTTPS, gRPC) | 4 (TCP, UDP, TLS) |
+| Routing | By path, host name, headers and more | By IP address and port, with a flow hash |
+| Health check protocols | HTTP, HTTPS | TCP, HTTP, HTTPS |
+| Defaults | Every 30 seconds, 2 failures to mark unhealthy, 5 successes to mark healthy | Every 30 seconds, 2 failures to mark unhealthy, 5 successes to mark healthy |
+| Cross-zone balancing | Always on at the load balancer level (you can turn it off per target group) | Off by default; you can turn it on |
+| Pick it when | Web applications, microservices, content-based routing | Extreme performance, static IP addresses per AZ, non-HTTP protocols |
+
+**Cross-zone load balancing** decides whether each load balancer node (one per enabled AZ) sends requests only to targets in its own AZ, or to targets in all enabled AZs. Imagine two targets in AZ A and eight in AZ B. Without cross-zone, DNS hands out each node's address roughly equally, so each AZ gets about half of the traffic: the two AZ A targets are overloaded and the eight AZ B targets are underused. With cross-zone on, each of the ten targets gets about 10%. For uneven fleets, or when an AZ has lost some targets, turn it on. The trade-off: traffic that crosses AZs adds a hop.
+
+**Health checks** are how the load balancer decides a target is broken. It sends a request to each target on a path or port you pick. After the unhealthy threshold of consecutive failures, the target is taken out of rotation. After the healthy threshold of successes, it returns. Two behaviours are worth knowing:
+
+- If **every** target in every enabled AZ fails its health check at once, the load balancer **fails open**: it sends traffic to all targets anyway, on the logic that some response is better than none. A bad health-check path can therefore hide a real outage or cause one.
+- An NLB with no healthy targets in an AZ removes that AZ's IP address from DNS, so clients stop being sent there.
+
+Make the health check **deep enough to matter**. A check that only returns "200 OK" from a static page will pass while the database connection is dead. A check that calls the database on every probe can turn a database blip into a total outage. Choose a path that tests what the instance needs to serve requests, without being fragile.
+
+### Route 53 routing policies and health checks
+
+Route 53 is DNS. A routing policy decides which answer Route 53 gives to a query. DNS decides **where a client goes**, so it is the main tool for steering users across Regions.
+
+| Policy | What it does | Pick it when the stem says… |
+|---|---|---|
+| **Simple** | One record, or several values returned at random with no health checks | One resource, no failover |
+| **Failover** | Primary and secondary records; secondary is used only when the primary's health check fails | "Active-passive", "standby Region", "DR site" |
+| **Latency** | Answers with the Region that has the lowest measured latency to the user | Resources in several Regions, "best performance for users" |
+| **Weighted** | Splits traffic by relative weights (weight divided by the sum of all weights) | "Send 5% to the new version", gradual migration, A/B tests |
+| **Geolocation** | Routes by the user's location (continent, country, or US state), with a default record for unmapped places | Regulatory or language rules: "EU users must reach the EU stack" |
+| **Geoproximity** | Routes by the distance between users and your resources, with a bias to shift traffic | Fine control over how much traffic each location gets |
+| **Multivalue answer** | Returns up to eight healthy records at random | Cheap client-side spreading across several IP addresses, with health checks |
+| **IP-based** | Routes by the client's source IP range | Known ISP or corporate ranges |
+
+Failover, latency, weighted, geolocation and multivalue can all be combined with **health checks**. Route 53 then removes unhealthy answers. Active-passive failover uses the failover policy. **Active-active** failover uses any other policy with health checks, because every record is live and unhealthy ones are dropped.
+
+A few precise points:
+
+- **Latency is not geolocation.** Latency picks the fastest Region by measured network latency. Geolocation picks by where the user is, regardless of speed. Use geolocation for legal or content rules, latency for performance.
+- **Multivalue is not a load balancer.** It returns several healthy IP addresses and the client picks one. A load balancer actively spreads requests; multivalue only influences DNS answers.
+- If you don't associate a health check with a multivalue record, Route 53 always treats it as healthy. If all records are unhealthy, Route 53 returns up to eight unhealthy records rather than nothing.
+
+**Route 53 health checks** come in these kinds:
+
+- **Endpoint checks** make requests to a public endpoint (by IP or domain name) from checkers around the world, every 10 or 30 seconds, and apply a failure threshold. An endpoint is considered healthy when more than 18% of checkers report it healthy. This stops one bad network path from causing a false failover.
+- **Calculated checks** combine other health checks, for example "healthy if at least two of three are healthy".
+- **CloudWatch alarm checks** follow a CloudWatch alarm. Use these for things Route 53 can't reach from outside, such as a private resource, or a metric such as the number of healthy hosts behind a load balancer.
+- **Private endpoint checks** monitor resources reachable from your VPC.
+
+DNS answers are cached for the record's **TTL** (time to live). A long TTL delays failover because resolvers keep returning the old address. Use a short TTL on records that need to fail over.
+
+### Failover strategies
+
+How a workload fails over is a design choice with trade-offs:
+
+| Strategy | How it works | Trade-off |
+|---|---|---|
+| **Active-passive** | Primary serves everything; a standby waits | Cheaper, but a failover takes time and the standby capacity is unproven until used |
+| **Active-active** | All sites serve traffic; losing one means the others absorb its share | No failover event, but each site must be able to carry the extra load, and data must be writable in several places |
+| **Automatic** | Health checks or alarms trigger the switch | Fast, but a false alarm causes a needless failover and its data loss |
+| **Manual (or approved)** | A person or runbook triggers the switch | Slower, but avoids false failovers; the AWS guidance is that manual decisions are common for Region-level DR, with the steps themselves automated |
+
+Prefer to depend on the **data plane** during a failover, not the **control plane**. The data plane carries live traffic (Route 53 answering queries, a load balancer routing requests). The control plane configures resources (creating instances, editing records, changing Auto Scaling capacity). Data planes are designed for higher availability. A plan that says "when the Region fails, we create 200 instances" depends on the control plane and on capacity being free. A plan that says "the instances are already running and Route 53 stops sending traffic to the broken Region" depends on the data plane.
+
+For a manually controlled switch with safeguards, **Amazon Application Recovery Controller (ARC)** routing controls work with Route 53 health checks to move traffic between a primary and a standby, and **AWS Global Accelerator** can shift traffic between Regional endpoints behind two static anycast IP addresses, with no DNS caching delay. **CloudFront origin failover** retries a failed request against a second origin per request, which is different from Route 53 failover.
+
+### Disaster recovery strategies: RTO and RPO
+
+There are four strategies, from cheapest and slowest to most expensive and fastest. Pick the **cheapest one that still meets the RTO and RPO**.
+
+| Strategy | What runs in the DR Region | RTO / RPO (relative) | Cost (relative) | How you recover |
+|---|---|---|---|---|
+| **Backup and restore** | Nothing but backups (and infrastructure as code ready to deploy) | Slowest recovery; RPO is the time since the last backup | Lowest | Restore data and redeploy everything from templates |
+| **Pilot light** | Data is replicated and live; application servers exist as configuration but are switched off | Faster than backup and restore; RPO small thanks to continuous replication | Low | Turn on and scale the compute, then switch traffic |
+| **Warm standby** | A scaled-down but fully working copy of the whole stack, always on | Faster again; handles some traffic immediately at reduced capacity | Medium | Scale up, then switch traffic |
+| **Multi-site active-active** | Full workload serving users in several Regions | Near-zero RTO; RPO near zero if data replicates continuously | Highest | No failover: traffic simply stops going to the failed Region |
+
+The difference between pilot light and warm standby is easy to mix up, so use this test. **Can the DR Region handle a request right now, at reduced capacity, with no action?** If yes, it is warm standby. If someone must first switch things on or deploy extra components, it is pilot light.
+
+Some more points the exam likes:
+
+- **RPO depends on how data gets there.** Periodic backups give an RPO equal to the backup interval. Continuous replication (S3 replication, Aurora Global Database, DynamoDB global tables) gives an RPO of seconds or less.
+- **Replication is not backup.** It copies deletions and corruption to the other Region too. Keep versioning or point-in-time backups in addition.
+- **Backup and restore also covers a single-AZ workload.** For the disaster of losing a data center, a well-architected Multi-AZ workload with backups may be enough. Only go Multi-Region when the stem says the Region is in scope, or when regulation requires it.
+- **A "hot standby"** is an active-passive design where the second Region has full capacity but takes no traffic. It sits between warm standby and active-active.
+- **Infrastructure as code is part of every strategy.** Without it you rebuild by hand. With CloudFormation, the same templates build the recovery Region, with parameters or conditions for the scaled-down version.
+- **Test the plan.** An untested DR plan is a hope. AWS Resilience Hub helps track whether the workload is likely to meet its RTO and RPO targets.
+
+### Selecting a DR strategy from business requirements
+
+Start from the numbers the business gives you, then match:
+
+| Stem says… | Choose… |
+|---|---|
+| Data may be restored from last night's copy; a day of downtime is acceptable; lowest cost | Backup and restore |
+| Recover within the hour, keep the cost low, data must be nearly current | Pilot light (live database replica, compute off) |
+| Recover in minutes, can afford a small always-on copy, want to test the standby with real traffic | Warm standby |
+| No downtime for a Regional failure, users on several continents, cost is secondary | Multi-site active-active |
+| Servers in a data center or other cloud need a DR site in AWS with minimal changes | AWS Elastic Disaster Recovery |
+
+Also weigh the **recovery objectives** against **the shape of the data**. A Region-wide DR plan for a database with five-second RPO needs a replication service built for it, not nightly snapshots. A system whose source of truth is S3 images may need only S3 replication and a switch of origin.
+
+### AWS Elastic Disaster Recovery
+
+**AWS Elastic Disaster Recovery** replicates servers, with their applications and databases, from on premises, another cloud or EC2 into a staging area in your AWS account. It replicates at the **block level** of the server. The staging area uses low-cost storage and minimal compute, so you pay little until an event. When you need to recover or run a drill, it launches recovery instances in minutes, from the latest state or a chosen point in time, and converts them to run natively on AWS. It follows the pilot light model. Because it works on whole servers, it fits **lift-and-shift DR for servers you don't want to re-architect**. It is for applications and databases hosted on servers (EC2 included), not for managed databases such as RDS, where you use that service's own replication.
+
+Use it when the stem has a DR site for existing servers, a need for point-in-time recovery, non-disruptive drills and failback, and no application changes.
+
+### Distributed design patterns
+
+Distributed design patterns are the building blocks that avoid one failure taking everything down. Know these by purpose:
+
+| Pattern | What it does | AWS building blocks |
+|---|---|---|
+| **Redundancy across fault domains** | Copies of each tier in several AZs | Auto Scaling groups over multiple subnets, Multi-AZ databases |
+| **Loose coupling with queues** | A producer keeps working when the consumer is down; messages wait | Amazon SQS, Amazon SNS, Amazon EventBridge |
+| **Stateless compute** | Any instance can serve any request, so any instance can be replaced | Sessions in ElastiCache or DynamoDB, files in S3 or EFS |
+| **Retries with exponential backoff and jitter** | Clients retry failed calls, with growing and randomised pauses, so retries don't create a storm | AWS SDKs do this by default |
+| **Timeouts and circuit breakers** | Stop calling a failing dependency and fail fast | Application logic, service meshes |
+| **Idempotent operations** | A repeated request has the same effect as one request, so retries are safe | Idempotency keys, conditional writes |
+| **Load shedding and throttling** | Reject excess work early to protect the core | API Gateway throttling, RDS Proxy connection limits |
+| **Graceful degradation** | Lose a feature, not the whole site | Cached or default content when recommendations are down |
+| **Static stability** | Pre-provision capacity so recovery needs no new resources | Over-provisioned zones, warm standby |
+
+Loose coupling is the one the exam leans on most. If the checkout service puts orders in an SQS queue and a separate worker processes them, a worker outage delays orders but doesn't lose them. See [the lesson on decoupled architectures](/learn/2.1) for the queue and event services themselves.
+
+### Immutable infrastructure
+
+**Immutable infrastructure** means you never patch or reconfigure servers in place. To make a change, you build a new, tested version of the infrastructure, deploy it beside the old one, and move traffic across. If something is wrong, you move traffic back. Servers are replaced, never repaired.
+
+Why it improves reliability: every instance is built the same way, so there is no configuration drift and no "it works on server 7 only". Rollback is fast because the old version still exists. Disaster recovery is easier too, because the same artifacts that build production also build the DR Region.
+
+How it looks on AWS:
+
+- **AMIs** (Amazon Machine Images) or container images carry the full, tested software stack. New versions mean new image IDs, and a **launch template** points the Auto Scaling group at the new one.
+- **CloudFormation** defines the environment as a template, so a new copy of the stack is an API call. You can create a complete second stack for a **blue/green deployment**: blue is the live environment, green is the new one. After testing, switch traffic (a Route 53 weighted record, or a load balancer listener) and keep blue until you are sure.
+- **Auto Scaling group instance refresh** replaces instances gradually with ones from a new launch template version.
+- **RDS Blue/Green Deployments** create a synchronized staging copy of a database for changes such as an engine upgrade, then switch over.
+
+| Deployment style | What it does | Trade-off |
+|---|---|---|
+| **In-place** | Updates running servers | Cheap, but drift builds up and rollback is hard |
+| **Rolling** | Replaces a few instances at a time | Capacity dips during the rollout |
+| **Blue/green** | Builds a whole new environment and switches traffic | Doubles capacity for a while, but gives instant rollback |
+| **Canary** | Sends a small share of traffic to the new version first (weighted routing) | Finds problems with limited exposure |
+
+### Automation strategies for infrastructure integrity
+
+Infrastructure integrity means the real environment stays equal to what you designed. Automation is how you keep it there.
+
+| Need | Service | What it does |
+|---|---|---|
+| Define and recreate infrastructure | **CloudFormation** | Describes resources in a template; stacks deploy the same way in any Region |
+| Detect changes made outside the template | **CloudFormation drift detection** | Compares a stack's actual resource properties with the template and reports resources that drifted |
+| Check resources against rules, continuously | **AWS Config rules** | Evaluates resource configuration against rules (managed or custom) and flags non-compliant resources; can trigger remediation |
+| Patch, run commands and keep state across a fleet | **AWS Systems Manager** | Patch Manager, Run Command, State Manager and Automation runbooks apply and enforce configuration without logging in to servers |
+| Replace broken instances | **EC2 Auto Scaling** | Terminates and replaces instances that fail health checks |
+| Record who changed what | **AWS CloudTrail** | Logs API calls, so you can trace a change |
+
+Two details that matter. Drift detection **only reports** drift: it does not repair it, and it checks only properties that the template (or parameters) set explicitly. The fix is to change the resource back or import the change into the template. And drift detection on a stack does not cover its nested stacks; you run it on those directly.
+
+The strongest integrity approach is to **stop humans from changing production by hand at all**: deploy through pipelines, use immutable images, and use Config rules or drift detection to catch exceptions.
+
+### Mitigating single points of failure
+
+A **single point of failure (SPOF)** is any component whose loss stops the workload. Walk through the architecture and ask of each box: "what happens if this dies?"
+
+| Single point of failure | Fix |
+|---|---|
+| One EC2 instance | Auto Scaling group over several AZs behind a load balancer |
+| One AZ for the application | Subnets and instances in at least two AZs |
+| One database instance | RDS Multi-AZ, or Aurora with replicas in other AZs |
+| One NAT gateway for all AZs | A NAT gateway per AZ |
+| One load balancer in one AZ | Enable two or more AZs on the load balancer |
+| One Region | Cross-Region replication and a DR strategy |
+| One DNS or content origin | Route 53 failover, CloudFront origin failover |
+| One on-premises link to AWS | Two Direct Connect connections, or Direct Connect plus a VPN backup, in different locations |
+| Data in one copy | Backups, replication, versioning |
+| One person who knows the recovery steps | Runbooks, automation and drills |
+| One dependency in the request path (a downstream API) | Queues, retries, caching, graceful degradation |
+
+A tricky case is a SPOF that is invisible because it is **shared**: one KMS key policy, one account quota, one deployment pipeline, one DNS provider. Check whether the standby depends on the same thing as the primary.
+
+### Relational database availability: Multi-AZ and read replicas
+
+Two features sound similar and have different purposes. This is among the most tested pairs in the exam.
+
+| | RDS Multi-AZ | RDS read replica |
+|---|---|---|
+| **Purpose** | High availability and failover | Read scaling (and a way to do cross-Region DR) |
+| **Replication** | Synchronous (instance deployments) | Asynchronous |
+| **Serves reads?** | Not in a Multi-AZ DB instance deployment; yes in a Multi-AZ DB cluster | Yes |
+| **Failover** | Automatic, same endpoint | Not automatic: you promote the replica manually |
+| **Location** | Another AZ in the same Region | Same Region, another AZ, or another Region |
+
+RDS has **two Multi-AZ shapes**:
+
+- **Multi-AZ DB instance deployment**: one primary and **one standby** in another AZ. Replication is synchronous. The standby is for failover only and **cannot serve read traffic**. If the primary fails, RDS flips the DNS name to the standby.
+- **Multi-AZ DB cluster deployment**: one writer and **two readable standbys** in three AZs. Replication is semisynchronous (a commit needs an acknowledgment from at least one reader). The readers are failover targets **and** serve read traffic. It typically gives lower write latency than the instance deployment. It is not the same thing as an Aurora cluster, and it is supported only for some engines, versions and instance classes.
+
+Read replicas use the engine's asynchronous replication, so a replica can lag behind the primary. Promoting a cross-Region replica for DR takes a few minutes and includes a reboot, and recent writes that had not yet replicated can be lost. That is the RPO of a replica-based design.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Automatic failover if the AZ fails", no mention of reads | RDS Multi-AZ (instance deployment) |
+| Failover and also offloading reads, with the RDS engines | Multi-AZ DB cluster deployment |
+| The database is slow because of many read queries | Read replicas |
+| A database in another Region for DR or local reads | Cross-Region read replica |
+
+### Aurora, Aurora Global Database and DynamoDB global tables
+
+**Amazon Aurora** separates compute from storage. The cluster volume keeps data in multiple AZs in the Region (six copies, written synchronously across AZs), whether or not you run instances in several AZs. You can add up to **15 Aurora Replicas**, which share the same storage, use it for reads, and are failover targets. A **cluster endpoint** always points to the current writer, and a **reader endpoint** spreads reads across replicas. If the writer fails, Aurora promotes a replica, and because the replicas share the cluster storage, no data has to be copied first. For availability, put the replicas in **different AZs from the writer**.
+
+**Aurora Global Database** spans Regions. One primary Region takes writes; up to **10 secondary Regions** receive changes through **storage-level replication on dedicated infrastructure**, typically with under a second of lag, with little impact on the primary. Each secondary Region can have its own replicas for local reads. For a regional outage you **fail over** and a secondary becomes the primary. For a planned move you use a **switchover**, which loses no data. Compared with a cross-Region read replica, Aurora Global Database gives a lower RPO and RTO.
+
+**DynamoDB global tables** make a table **multi-Region and multi-active**: every replica accepts reads **and** writes, and DynamoDB replicates changes between them. By default, replication is **asynchronous with last-writer-wins** conflict resolution (called multi-Region eventual consistency). Newer options include **multi-Region strong consistency**, which allows an RPO of zero, with some feature limits (for example, no transactions on those tables), and global tables that span accounts. A global table is the answer for an **active-active** data layer with low-latency local writes, because Aurora's secondary Regions are read-only.
+
+| If the stem says… | Choose… |
+|---|---|
+| Relational database, Region-level DR, minimal data loss, fast recovery | Aurora Global Database |
+| Relational database, DR, lowest cost, RPO of minutes is acceptable | Cross-Region read replica (RDS) |
+| Key-value data, users in several Regions all need to write locally | DynamoDB global tables |
+| Relational, writes in one Region, reads close to users worldwide | Aurora Global Database (secondary Regions read) |
+
+### Proxy concepts: Amazon RDS Proxy
+
+**Amazon RDS Proxy** is a managed proxy that sits between the application and an RDS or Aurora database. It does three things that matter for availability:
+
+1. **Connection pooling and multiplexing.** Applications with many short-lived connections (Lambda is the classic case, each invocation wanting a connection) can exhaust the database's connection limit and its memory. The proxy keeps a pool of connections and shares them, and it queues or throttles excess requests instead of letting the database collapse.
+2. **Faster, smoother failover.** The proxy keeps client connections while it reconnects to the new primary after a failover, so applications see fewer errors and a shorter interruption, with no change to how the database fails over.
+3. **Security.** It can require IAM authentication from clients and keep database credentials in AWS Secrets Manager.
+
+Things to know: the proxy lives in your VPC and isn't publicly accessible. A proxy's default endpoint is provisioned across two AZs from the subnets you pick. You only change the connection endpoint in your application; there are no other code changes. Use it when the stem has "too many connections", "Lambda overwhelms the database", or "reduce failover time" for RDS and Aurora. Don't use it to scale reads (read replicas do that) or to add a standby (Multi-AZ does that).
+
+### Storage durability and replication
+
+Durability is the chance that data survives. Availability is the chance that you can reach it. They are different. Pick replication by where the data lives:
+
+| Data | Durability and replication | Cross-Region copy |
+|---|---|---|
+| **S3** | Objects stored across at least three AZs in a Region (most storage classes), designed for 99.999999999% durability | **Cross-Region Replication (CRR)** copies new objects to a bucket in another Region; **Same-Region Replication (SRR)** copies within a Region |
+| **EBS** | Replicated within one AZ; **snapshots** are stored in S3 and are Regional | **Copy a snapshot** to another Region (also to re-encrypt it, or to another account) |
+| **EFS** | Regional file systems store data across multiple AZs | **EFS replication** keeps a replica file system in another Region, with a typical RPO of 15 minutes |
+| **DynamoDB** | Replicated across three AZs in a Region | Global tables, plus point-in-time recovery and backups |
+| **RDS and Aurora** | Multi-AZ, automated backups and snapshots | Cross-Region read replicas, Aurora Global Database, snapshot copies |
+
+Points about S3 replication that appear in stems:
+
+- Both buckets need **versioning** turned on.
+- Live replication copies **only new and changed objects** after you enable it. To copy existing objects, use **S3 Batch Replication**.
+- Replication is **asynchronous**. **S3 Replication Time Control (RTC)** adds a service level agreement: 99.99% of new objects replicate within 15 minutes, with metrics to watch it.
+- SRR is for data sovereignty in one Region, log aggregation into one bucket, or a copy owned by another account. CRR is for DR, compliance distance, or lower read latency in another Region.
+- By default, deleting an object in the source adds a delete marker in the source only. It isn't replicated, which protects the copy from accidental deletions.
+
+### Data durability and availability: backups
+
+A backup is a point-in-time copy you can restore, held somewhere a failure of the original won't touch. A good backup plan answers four questions: how often (this sets your RPO), how long to keep it, where the copies live (another Region or account), and **has restore been tested**.
+
+**AWS Backup** is the central service. A **backup plan** sets schedules, retention and lifecycle rules, and a **vault** stores the recovery points. It covers EBS, EC2, RDS and Aurora, DynamoDB, EFS, FSx, Storage Gateway volumes, S3 and more. Key capabilities:
+
+- **Cross-Region copy** and cross-account copy, on a schedule or on demand. Copying a backup to another Region encrypts it again with the destination vault's key.
+- Policy-driven backups across an organization, which suits many accounts.
+- Restores are not automatic. AWS Backup can restore, but you automate restore-and-test yourself, for example with Lambda.
+
+Other point-in-time options: **EBS snapshots** (incremental), **RDS and Aurora automated backups** with point-in-time restore, **DynamoDB point-in-time recovery**, and **S3 versioning**, which retains older versions after an overwrite or delete.
+
+| If the stem says… | Choose… |
+|---|---|
+| Central backup policy across services and accounts | AWS Backup |
+| Protect against accidental overwrite or deletion in S3 | S3 versioning (add MFA delete or Object Lock for stronger protection) |
+| Restore a DynamoDB table to any second within the retention window | DynamoDB point-in-time recovery |
+| Backups must live in another Region | AWS Backup cross-Region copy, or an EBS or RDS snapshot copy |
+
+### Service quotas and throttling
+
+AWS limits how much you can use. **Service quotas** are caps on resources (such as instances, VPCs or Elastic IP addresses). **Throttling** is the rejection of requests that arrive faster than an API's rate limit, usually with an error such as "Rate exceeded" or an HTTP 429 response. Quotas are mostly **per account and per Region**, and many are adjustable by request, which takes time to review.
+
+The DR trap is this. **Quotas in your standby Region start at the defaults.** If the primary Region has a raised quota of 500 vCPUs and the standby has the default, a failover that needs 500 vCPUs will fail exactly when you need it. So:
+
+- **Compare quotas in both Regions and raise them in the standby ahead of time**, for the resources your recovery needs: EC2 vCPUs, Elastic IP addresses, load balancers, ENIs, Auto Scaling group sizes, RDS instances.
+- Use **Service Quotas** to view quotas and usage in one place, request increases, and set **CloudWatch alarms** when usage nears a quota. Its automatic management can warn you before you run out.
+- **Pre-provision** the capacity you need (warm standby or hot standby), or reserve it with **On-Demand Capacity Reservations** in the AZ or Region, because quota alone doesn't guarantee that capacity exists at the moment of a regional event.
+- Don't rely on control-plane API calls at failover time, because they are throttled and, in a large event, many customers call them at once.
+
+For throttling inside the workload, clients must **retry with exponential backoff and jitter**, and servers should **shed load** early. Use SQS to smooth bursts for downstream services with fixed capacity, and API Gateway usage plans to protect your backend.
+
+### Workload visibility: X-Ray and CloudWatch
+
+You can't fix a failure you can't see. Two services cover most stems:
+
+- **Amazon CloudWatch** collects **metrics**, **logs** and **alarms**. Alarms can notify through SNS, run Auto Scaling actions, and feed Route 53 health checks. CloudWatch is the answer for "alert me when error rate or latency crosses a threshold" and "dashboards".
+- **AWS X-Ray** follows a single request across services and produces a **trace** and a **service map**. It shows which downstream call is slow or failing, so it answers "why is checkout slow?" or "which microservice returns the errors?". It integrates with Lambda, API Gateway, ECS, Elastic Beanstalk, and instrumented code on EC2.
+
+**Current status:** AWS is moving X-Ray instrumentation to **OpenTelemetry**. The X-Ray SDKs and daemon entered maintenance mode on 25 February 2026, which means security fixes only. The X-Ray service itself and its traces and service map remain. The exam still tests what X-Ray is for: tracing requests across distributed services.
+
+Also useful: **CloudTrail** records API calls (who did what), **AWS Config** records configuration changes, and the **AWS Health Dashboard** shows AWS service events affecting your account.
+
+### Metrics for high availability from business requirements
+
+Translate business words into numbers you can measure and alarm on:
+
+| Business statement | Metric to define |
+|---|---|
+| "The site must almost never be down" | Availability target (a percentage over a period), measured by successful requests divided by total requests |
+| "Customers must not wait for pages" | Latency percentiles (p99), not just the average |
+| "We can be offline for 30 minutes at most" | RTO, tested in drills |
+| "We can lose at most 5 minutes of orders" | RPO, monitored as replication lag (for example Aurora Global Database lag, S3 RTC metrics, EFS time since last sync) |
+| "Checkout must work" | Business metrics such as orders per minute, as well as technical ones |
+| "Servers must be healthy" | Healthy host count behind each load balancer target group, per AZ |
+
+Useful CloudWatch metrics for availability include the load balancer's target response time, HTTP 5xx counts and **HealthyHostCount** and **UnHealthyHostCount**; database replica lag; Auto Scaling group desired versus in-service capacity; SQS queue age; and Lambda errors and throttles. Use **composite alarms** to reduce noise, and **synthetic canaries** to check from the outside what real users see. Alarm on **symptoms users feel** (errors, latency, missing orders), not just on causes such as CPU.
+
+### Improving reliability of legacy applications without changing code
+
+Some applications can't be rewritten: licensed software, a vendor's binary, or a system nobody dares touch. You can still add resilience **around** them:
+
+| Constraint | Fix |
+|---|---|
+| A single server that must restart itself if it fails | **Auto Scaling group with minimum, maximum and desired capacity of 1**. It replaces the instance if EC2 or the load balancer reports it unhealthy, in the same or another AZ |
+| Users need a stable name, TLS offload and health checks in front of a server | **Application Load Balancer** (or NLB) in front, health check on a path |
+| The database is a single point of failure | Move it to **RDS Multi-AZ** (same engine, so the app only changes its endpoint), or put RDS Proxy in front |
+| Files are stored on the instance's disk and need to survive replacement | **Amazon EFS** (shared and Multi-AZ) mounted at the same path, or FSx for Windows File Server for Windows apps |
+| Servers keep state in memory and a new instance would lose it | Keep what you can on EFS, and treat a restart as acceptable only if the stem says so |
+| Standing up the app in another Region without redesign | **Elastic Disaster Recovery**, or an AMI copied to the DR Region plus snapshot copies |
+| A hard-coded IP address | An **Elastic IP** that moves to the replacement, or an NLB with a static IP per AZ |
+| Backup of a server-based app | **AWS Backup** for EC2, EBS and EFS, with no agent changes |
+| An on-premises application that can't move yet | Storage Gateway for backup, or Elastic Disaster Recovery as the cloud DR site |
+
+An **Auto Scaling group of one** is a favourite answer. It does not give you two servers, so there will be a short outage while the replacement boots. But it provides **self-healing with no code changes and little cost**. Scaling out needs the application to be stateless, so for a legacy app that can't share state, the answer is a group of one, not a group of many.
+
+### Purpose-built managed services and AI services
+
+The exam favours **managed, purpose-built services** over building the same thing on EC2, because AWS handles the availability, scaling and patching. A managed service that fits the job usually wins "LEAST operational overhead".
+
+| Need | Service |
+|---|---|
+| Understand text: sentiment, entities, key phrases, language, document classification | **Amazon Comprehend** (natural language processing) |
+| Turn text into lifelike speech | **Amazon Polly** |
+| Convert speech to text | Amazon Transcribe |
+| Translate text | Amazon Translate |
+| Find objects, faces or unsafe content in images and video | Amazon Rekognition |
+| Extract text and tables from scanned documents | Amazon Textract |
+| Build chatbots and voice interfaces | Amazon Lex |
+| Build and train your own models | Amazon SageMaker AI |
+| Relational database without servers to manage | Amazon RDS or Aurora |
+| Key-value data at any scale | Amazon DynamoDB |
+| Messaging without a broker to run | Amazon SQS and SNS |
+| Workflows across services | AWS Step Functions |
+
+For this lesson, the link to reliability is that these services are **Regional, built across AZs, and need no servers from you**. Using Polly to read product descriptions aloud, or Comprehend to rate the sentiment of reviews, avoids running and patching a text-to-speech or NLP fleet. Comprehend accepts text and, for custom models, also images, PDFs and Word files, and its pre-trained models mean no training for common tasks. Polly is certified for use with regulated workloads, including PCI DSS.
+
+## At Brightwater
+
+Brightwater Outfitters ran its storefront in one Region, in one Availability Zone, on one big EC2 instance with a single-AZ database. During the autumn flash sale, the AZ lost network connectivity for 40 minutes. The site was down for all three continents.
+
+Noor Haddad, the CTO, set the new requirements. Within a Region, no single failure may take the site down. If the whole primary Region is lost, the storefront must be back within about 30 minutes, and the business can accept losing about five minutes of orders. Bea Kowalski, the FinOps analyst, pointed out that active-active in three Regions would cost far more than the revenue at risk justified.
+
+Jonas Feld, the platform lead, compared the options against those numbers. Backup and restore would take hours. Pilot light was close, but the compute would need switching on under pressure. **Warm standby** fit: a scaled-down copy of the whole stack running in a second Region, with a continuously replicated database.
+
+<Diagram caption="Brightwater's warm-standby design: Route 53 sends all traffic to the primary Region and fails over to the standby Region when the health check fails.">
+  <Zone kind="edge" label="DNS and health checks">
+    <Node id="route-53" note="failover records, health check on each Region's ALB" />
+  </Zone>
+  <Row>
+    <Zone kind="region" label="Primary Region (active)">
+      <Node id="alb" note="two or more AZs, cross-zone on" />
+      <Row>
+        <Zone kind="az" label="Availability Zone A">
+          <Node id="ec2" note="Auto Scaling group, full size" />
+        </Zone>
+        <Zone kind="az" label="Availability Zone B">
+          <Node id="ec2" note="Auto Scaling group, full size" />
+        </Zone>
+      </Row>
+      <Node id="aurora" note="writer and replicas in different AZs" />
+    </Zone>
+    <Zone kind="region" label="Standby Region (scaled down)">
+      <Node id="alb" note="live, small fleet behind it" />
+      <Node id="ec2" note="Auto Scaling group, minimum size" />
+      <Node id="aurora-global-database" note="secondary cluster, read-only until promoted" />
+    </Zone>
+  </Row>
+</Diagram>
+
+- In the primary Region, **an ALB spans two AZs** and sends requests to an Auto Scaling group with instances in both. Cross-zone balancing is on, so an uneven fleet doesn't overload one zone. The health check path checks the application and the database connection, but is light enough not to cause a cascading failure.
+- The database is **Aurora**, with the writer in one AZ and replicas in the others, so an AZ failure is handled inside the Region by promoting a replica. Rafael Ortiz, the data engineering lead, added **RDS Proxy** because the Lambda-based order functions opened too many connections during flash sales, and it also made failover smoother.
+- **Aurora Global Database** replicates to the standby Region with lag typically under a second, which comfortably meets the five-minute RPO. Product images use **S3 Cross-Region Replication** with Replication Time Control, and shared files use **EFS replication**. **AWS Backup** copies daily recovery points to the standby Region and to a separate backup account, because replication would also copy a deletion.
+- **Route 53 failover records** point to the two ALBs, each with a health check. If the primary fails its health check, Route 53 answers with the standby's ALB. The TTL is short. In the standby Region, the Auto Scaling group is small but running, so it takes traffic at once, and the runbook raises its desired capacity.
+- Jonas Feld asked for the **service quotas in the standby Region** to be raised to match the primary before launch. In the first drill, the failover would have stalled on the default vCPU limit.
+- Everything is defined in **CloudFormation**, deployed to both Regions by the same pipeline, using **AMIs** built for each release. Aiko Tanaka, the security lead, enabled **drift detection** and **Config rules** to flag anyone changing production by hand. Releases follow the blue/green pattern with weighted Route 53 records.
+- **X-Ray and CloudWatch** show where checkout slows down. CloudWatch alarms track the metrics Noor Haddad cares about: successful checkouts per minute, p99 latency, healthy hosts per AZ and Aurora replication lag.
+
+The old on-premises-style back-office reporting server could not be changed. Jonas put it in an **Auto Scaling group of one** behind an ALB, moved its files to EFS, and moved its database to RDS Multi-AZ. It now heals itself after a failure without a single code change.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="Multi-AZ vs. read replica">
+  Multi-AZ is for **availability**: synchronous, automatic failover, and in a DB instance deployment the standby serves no reads. A read replica is for **read scaling**: asynchronous, and you promote it yourself. "Failover" points to Multi-AZ. "Too many reads" points to read replicas. A Multi-AZ DB cluster is the exception that has readable standbys.
+</Callout>
+
+<Callout title="Pilot light vs. warm standby">
+  Pilot light has the data live but the compute off, so you must switch things on. Warm standby has a scaled-down working copy that can take traffic now. Backup and restore has only backups. Active-active has full capacity serving users in several Regions. Choose the **cheapest strategy that meets the RTO and RPO**, not the fastest one.
+</Callout>
+
+<Callout title="Replication is not a backup">
+  Replication copies mistakes. A deleted table or a corrupted object reaches the other Region within seconds. If the stem mentions accidental deletion, ransomware or corruption, add versioning or point-in-time backups, such as S3 versioning, DynamoDB point-in-time recovery or AWS Backup with a separate vault.
+</Callout>
+
+<Callout title="Latency, geolocation and multivalue are not the same">
+  Latency routing picks the fastest Region. Geolocation picks by user location for legal or language reasons. Weighted splits by percentage. Failover is for active-passive. Multivalue returns several healthy records but is not a load balancer. Match the policy to the single requirement in the stem.
+</Callout>
+
+<Callout title="Aurora Global Database vs. DynamoDB global tables">
+  Aurora Global Database has **one writer Region**; the secondary Regions are read-only. DynamoDB global tables are **multi-active**: every Region accepts writes. "Users in every Region write locally" with key-value data points to DynamoDB. "Relational with fast Region-level recovery" points to Aurora Global Database.
+</Callout>
+
+<Callout title="Multi-AZ does not mean Multi-Region">
+  A design in several AZs survives the loss of one AZ, not the loss of a Region. Quotas, KMS keys and data also stay in one Region unless you copy them. If the stem names a Regional disaster, look for a second Region, and remember to raise quotas there before the failover.
+</Callout>
+
+<Callout title="No code changes allowed">
+  When the application can't be changed, add resilience around it: an ALB in front, an Auto Scaling group of one for self-healing, RDS Multi-AZ for the database, EFS for files, and Elastic Disaster Recovery or AMI and snapshot copies for DR. "Rewrite the app as microservices" is never the answer to a no-changes stem.
+</Callout>
+
+<Callout title="LEAST operational overhead means managed">
+  If two designs both meet the requirement, the one using a managed, purpose-built service (Aurora, DynamoDB, SQS, Polly, Comprehend) wins over one with self-managed software on EC2. Look also for the qualifiers "automatic" and "no servers to manage".
+</Callout>
+
+<Callout title="Drift detection, Config and the control plane">
+  CloudFormation drift detection reports that a stack's resources no longer match the template; it does not fix them. Config rules check against rules you choose and can remediate. During a Regional failover, favour designs that need only data-plane actions (health checks, pre-provisioned capacity) over ones that must call control-plane APIs to create things.
+</Callout>

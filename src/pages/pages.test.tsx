@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { routes } from '../app/routes'
+import { TASKS } from '../content/blueprint'
 import { getProgress, resetProgress } from '../progress/store'
 
 /** Renders the real routes at `path` and waits for the lazy page's h1. */
@@ -55,6 +56,30 @@ describe('pages', () => {
     await user.click(quiz)
     await user.click(within(document.getElementById('nav-quiz')!).getByRole('link', { name: 'Mock exam' }))
     expect(screen.getByRole('button', { name: /^Quiz/ })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('renders a lesson with its diagram, service cards and section list, and marks it read', async () => {
+    const user = userEvent.setup()
+    expect(await renderAt('/learn/3.1')).toHaveTextContent('3.1')
+    expect(screen.getByRole('heading', { name: 'Exam traps' })).toBeInTheDocument()
+    expect(screen.getByText(/What the exam guide covers/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Head office' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Amazon EFS' }).map((a) => a.getAttribute('href'))).toContain('/services/efs')
+    await user.click(await screen.findByText('On this page'))
+    expect(screen.getByRole('link', { name: 'Exam traps' })).toHaveAttribute('href', '#exam-traps')
+    await user.click(screen.getByRole('button', { name: 'Mark as read' }))
+    expect(getProgress().lessonsRead).toEqual(['3.1'])
+  })
+
+  it.each(TASKS.map((t) => t.id))('renders lesson %s with its diagram and exam traps', async (taskId) => {
+    expect(await renderAt(`/learn/${taskId}`)).toHaveTextContent(taskId)
+    expect(screen.getByRole('heading', { name: 'Exam traps' })).toBeInTheDocument()
+    expect(document.querySelectorAll('figure')).toHaveLength(1)
+  })
+
+  it('links tasks on the Learn index to their lessons', async () => {
+    expect(await renderAt('/learn')).toHaveTextContent('Learn')
+    expect(screen.getByRole('link', { name: /3\.1 Determine high-performing and\/or scalable storage solutions/ })).toBeInTheDocument()
   })
 
   it('lists every domain on the practice picker', async () => {
@@ -131,5 +156,34 @@ describe('pages', () => {
     expect(await renderAt('/progress')).toHaveTextContent('Progress')
     expect(screen.getByText('By domain')).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox', { name: /ordering, matching and case-study/ })).toHaveLength(2)
+  })
+})
+
+describe('service catalog', () => {
+  it('searches the catalog and shows the out-of-scope list on request', async () => {
+    const user = userEvent.setup()
+    expect(await renderAt('/services')).toHaveTextContent('AWS services')
+    await user.type(screen.getByRole('searchbox', { name: /Search/ }), 'macie')
+    expect(screen.getByRole('link', { name: 'Amazon Macie' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Amazon EC2' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Out of scope')).not.toBeInTheDocument()
+    await user.clear(screen.getByRole('searchbox', { name: /Search/ }))
+    await user.click(screen.getByRole('checkbox', { name: /out of scope/ }))
+    expect(screen.getAllByText('Out of scope').length).toBeGreaterThan(0)
+  })
+
+  it('lists Amazon Redshift under both of its guide categories', async () => {
+    await renderAt('/services')
+    expect(screen.getAllByRole('link', { name: 'Amazon Redshift' })).toHaveLength(2)
+  })
+
+  it('shows an entry with its confusable services, lessons and questions', async () => {
+    const user = userEvent.setup()
+    expect(await renderAt('/services/efs')).toHaveTextContent('Amazon EFS')
+    const confused = screen.getByRole('heading', { name: 'Often confused with' }).parentElement!
+    expect(within(confused).getByRole('link', { name: 'Amazon FSx (for all types)' })).toHaveAttribute('href', '/services/fsx')
+    expect(screen.getByRole('link', { name: /3\.1 / })).toHaveAttribute('href', '/learn/3.1')
+    await user.click(screen.getByRole('link', { name: 'All services' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'AWS services' })).toBeInTheDocument()
   })
 })

@@ -6,6 +6,14 @@ type NavEntry = { to: string; label: string; end?: boolean }
 /** The main nav groups pages by what the learner does; Progress stands on its own. */
 const NAV_GROUPS: { id: string; label: string; links: NavEntry[] }[] = [
   {
+    id: 'learn',
+    label: 'Learn',
+    links: [
+      { to: '/learn', label: 'Lessons' },
+      { to: '/services', label: 'Service catalog' },
+    ],
+  },
+  {
     id: 'quiz',
     label: 'Quiz',
     links: [

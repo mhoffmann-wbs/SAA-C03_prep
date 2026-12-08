@@ -1,0 +1,409 @@
+export const meta = {
+  taskId: '1.1',
+  updated: '2026-12-08',
+  tldr: 'Access to AWS is decided by policy evaluation: everything is denied by default, an explicit deny always wins, and SCPs, permissions boundaries and session policies only ever limit what identity-based and resource-based policies grant. Use roles and temporary credentials (STS) instead of long-term keys, sign people in through IAM Identity Center and your own identity provider, group accounts under AWS Organizations with Control Tower guardrails, and lock the root user away.',
+  objectivesCovered: ['1.1.1', '1.1.2', '1.1.3', '1.1.4', '1.1.5', '1.1.6', '1.1.7', '1.1.8', '1.1.9', '1.1.10', '1.1.11'],
+  services: ['iam', 'sts', 'organizations', 'scps', 'rcps', 'permissions-boundaries', 'resource-policies', 'control-tower', 'iam-identity-center', 'directory-service', 'root-user', 'mfa', 'kms'],
+  links: [
+    { title: 'Policy evaluation logic', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html' },
+    { title: 'How AWS enforcement code logic evaluates requests to allow or deny access', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html' },
+    { title: 'Cross-account policy evaluation logic', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html' },
+    { title: 'Permissions boundaries for IAM entities', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html' },
+    { title: 'Service control policies (SCPs)', url: 'https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html' },
+    { title: 'SCP evaluation', url: 'https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html' },
+    { title: 'Resource control policies (RCPs)', url: 'https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html' },
+    { title: 'Temporary security credentials in IAM', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html' },
+    { title: 'AssumeRole API reference', url: 'https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html' },
+    { title: 'Switch from a user to an IAM role (console)', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html' },
+    { title: 'Roles terms and concepts (role chaining)', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html' },
+    { title: 'Access to AWS accounts owned by third parties (external ID)', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html' },
+    { title: 'Security best practices in IAM', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html' },
+    { title: 'Root user best practices for your AWS account', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html' },
+    { title: 'AWS multi-factor authentication in IAM', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html' },
+    { title: 'What is AWS Control Tower?', url: 'https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html' },
+    { title: 'How controls work in AWS Control Tower', url: 'https://docs.aws.amazon.com/controltower/latest/userguide/how-controls-work.html' },
+    { title: 'What is IAM Identity Center?', url: 'https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html' },
+    { title: 'External identity providers in IAM Identity Center', url: 'https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-idp.html' },
+    { title: 'Permission sets in IAM Identity Center', url: 'https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html' },
+    { title: 'About SAML 2.0-based federation', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html' },
+    { title: 'AD Connector', url: 'https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html' },
+    { title: 'AWS Managed Microsoft AD', url: 'https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html' },
+    { title: 'Identity-based policies and resource-based policies', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_identity-vs-resource.html' },
+    { title: 'Allowing users in other accounts to use a KMS key', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html' },
+    { title: 'AWS fault isolation boundaries: Availability Zones and global services', url: 'https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html' },
+    { title: 'AWS shared responsibility model', url: 'https://aws.amazon.com/compliance/shared-responsibility-model/' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned the vocabulary: IAM users, groups, roles and policies, MFA, the root user, and the shared responsibility model. The Solutions Architect exam asks you to **put those pieces together for a company with many accounts and many people**. The stem describes a business and a risk. You choose the access design that is secure, uses temporary credentials, and needs the least ongoing work.
+
+Almost every question in this task comes back to four ideas:
+
+1. **Authentication versus authorization.** Authentication proves who a caller is. Authorization decides what that caller may do. Policies handle the second part.
+2. **Deny by default, and a deny always wins.** Nothing is allowed until some policy allows it. If any applicable policy says deny, the answer is deny.
+3. **Different policy types play different roles.** Identity-based and resource-based policies *grant* access. SCPs, permissions boundaries and session policies only *limit* it. Mixing these up is the most common mistake.
+4. **People should reach AWS through short-lived credentials.** Roles, STS and federation replace long-term access keys and individual IAM users wherever possible.
+
+The rest of the lesson turns these ideas into decisions. After it, you should be able to answer questions like these from a stem:
+
+- A request is denied even though the user's policy allows it. Which other policy type is probably responsible?
+- How should a workforce of 200 people sign in to 30 accounts without creating 30 IAM users each?
+- How does an application in account A read a bucket in account B, and which policies must allow it?
+- Which guardrail keeps every account in the company out of a Region, even for administrators?
+
+## Key concepts
+
+### The shared responsibility model and AWS global infrastructure
+
+The shared responsibility model splits security into two halves. AWS is responsible for **security of the cloud**: the facilities, hardware, network and the software that runs the services. You are responsible for **security in the cloud**: your data, your identities and access policies, your operating-system patching on EC2, your network configuration, and your encryption choices. How much falls on you depends on the service. With EC2 you patch the guest operating system. With S3 or DynamoDB AWS runs the platform, but you still decide who can read the data.
+
+Two parts of the global infrastructure shape access design:
+
+- An **AWS Region** is a geographic area with several Availability Zones. An **Availability Zone** is one or more discrete data centres with independent power, networking and connectivity. Zones in a Region are far enough apart to avoid shared failures (up to about 100 km) and close enough for low-latency replication. Some Regions are opt-in, which means an account must enable them before use. That is why "block unused Regions" is a typical guardrail.
+- Some services are **global in scope**: their resources are not tied to one Region. IAM is one. Its control plane (where you create users, roles and policies) lives in a single Region, us-east-1, while its data plane (where requests are authorized) runs in every Region. Organizations is similar. A role you create once works in every Region. STS defaults to a global endpoint (`sts.amazonaws.com`), but you can call a Regional STS endpoint to reduce latency, and the credentials work everywhere either way.
+
+<Callout title="Remember where the line is">
+  If the stem asks who patches the hypervisor, the answer is AWS. If it asks who decides which IAM role can read a bucket, or who enables encryption on an EBS volume, the answer is you.
+</Callout>
+
+### How a request is evaluated: the policy types
+
+Every API request goes through the same decision. AWS authenticates the caller, collects the request context (who, what action, which resource, which conditions), then evaluates all applicable policies. You need to know the types and what each one does.
+
+| Policy type | Attached to | Grants permissions? | What it does |
+|---|---|---|---|
+| **Identity-based policy** | IAM user, group or role | Yes | Says what that identity may do |
+| **Resource-based policy** | A resource (S3 bucket, KMS key, SQS queue, role trust policy) | Yes | Says who may use that resource, including other accounts |
+| **Permissions boundary** | An IAM user or role | No | Sets the maximum an identity-based policy can grant |
+| **Service control policy (SCP)** | Organization root, OU or member account | No | Sets the maximum for IAM users and roles in member accounts |
+| **Resource control policy (RCP)** | Organization root, OU or member account | No | Sets the maximum for resources in member accounts, including access by outsiders |
+| **Session policy** | Passed when assuming a role or federating | No | Limits one temporary session |
+
+The evaluation logic can be summarized in this order:
+
+1. **Start from implicit deny.** Everything is denied unless allowed. (The root user of an account is the one exception, with full access inside its own account, though SCPs still restrict member-account root users.)
+2. **Look for an explicit deny** in any applicable policy: SCP, RCP, resource-based, identity-based, boundary or session. One explicit deny gives a final answer of deny. **An explicit deny overrides every allow.**
+3. **Check RCPs and SCPs.** If an organization policy applies, the request needs an allow in it. No allow means deny.
+4. **Check resource-based and identity-based policies.** Inside one account, these two are combined as a *union*: an allow in either one is enough (with some exceptions below).
+5. **Check the permissions boundary.** If one is set, it must allow the action too. The result is the *intersection* of the boundary and the identity-based policy.
+6. **Check the session policy.** If the caller used a role session or federated session with a session policy, it must allow the action as well.
+
+A shortcut for the exam: **grants come from identity-based and resource-based policies; limits come from everything else.** The effective permission is the overlap between what was granted and what every limit allows.
+
+Two exceptions are worth knowing. IAM **role trust policies** and **KMS key policies** must explicitly name the principal; an identity-based policy alone is not enough to use a KMS key unless the key policy enables IAM policies. Also, if a resource-based policy names a specific IAM user, or a role *session* ARN, directly, an implicit deny in a permissions boundary or session policy does not block that access. If it names the role itself, the boundary and session policy still limit it. You rarely need this level of detail, but it explains odd results in scenario questions.
+
+### Multiple accounts: Organizations, OUs and SCPs
+
+A single account is a hard boundary for access, billing, quotas and blast radius. That is why AWS recommends **many accounts** instead of one big one: a production account, a development account, a security-tooling account, a log-archive account, and so on. **AWS Organizations** is the service that ties them together. It gives you:
+
+- A **management account** that creates and governs the organization.
+- **Member accounts**, grouped in **organizational units (OUs)**, such as Production, Development and Security. OUs can be nested. Policies attached to an OU apply to every account below it.
+- **Consolidated billing** (one bill, shared volume discounts).
+- **Policies** applied to accounts, including SCPs.
+
+**Service control policies** are guardrails. Learn these rules, because exam writers love them:
+
+- **An SCP never grants permissions.** It only defines the maximum available. A user still needs an identity-based or resource-based policy that allows the action. An SCP that allows everything does not give anyone access.
+- **SCPs need all features enabled** in Organizations. They are not available with consolidated billing only.
+- **For an action to be allowed, there must be an allow at every level** from the root, through each OU, down to the account. This is why AWS attaches an AWS managed policy called `FullAWSAccess` to every root, OU and account. If you remove it without a replacement, all actions in that part of the tree fail.
+- **A deny at any level wins.** That makes **deny-list SCPs** (leave `FullAWSAccess` in place and add denies) the usual, easy-to-maintain pattern. An allow-list SCP (replace `FullAWSAccess` with a list of permitted services) is stricter but needs more upkeep as new services appear.
+- **SCPs affect only member accounts.** They do not restrict the management account, so keep workloads out of it.
+- **SCPs affect every IAM user and role in a member account, including its root user.** They do not affect service-linked roles.
+- **SCPs do not affect principals outside the organization.** If a bucket policy in a member account allows an account outside the organization, that outside principal is not limited by your SCP. **Resource control policies (RCPs)** exist for this: they set the maximum permissions on *resources* in member accounts, so you can stop outsiders reaching your resources even if a bucket policy allows them.
+- If a permissions boundary and an SCP are both present, the boundary, the SCP and the identity-based policy must **all** allow the action.
+
+A typical guardrail denies actions outside approved Regions:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyOutsideApprovedRegions",
+      "Effect": "Deny",
+      "NotAction": ["iam:*", "organizations:*", "sts:*", "support:*"],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": ["eu-west-1", "us-east-1", "ap-southeast-2"]
+        }
+      }
+    }
+  ]
+}
+```
+
+AWS recommends not attaching a new SCP to the organization root without testing. Create an OU, move accounts in one at a time, and use the IAM "last accessed" data to see which services accounts really use.
+
+### AWS Control Tower, landing zones and controls
+
+Organizations gives you the building blocks. **AWS Control Tower** gives you a ready-made, best-practice way to use them. It orchestrates Organizations, AWS Service Catalog and IAM Identity Center to build a **landing zone**: a well-architected multi-account environment with OUs, shared accounts such as a log archive account, and baseline settings. Control Tower sets one up in under an hour, according to the AWS documentation. Its main parts are:
+
+- **Landing zone:** the multi-account environment itself.
+- **Controls** (also called guardrails): high-level rules written in plain language that provide ongoing governance. There are three types, and each is built on a different mechanism.
+
+| Control type | What it does | Implemented with |
+|---|---|---|
+| **Preventive** | Stops the action from happening | SCPs and RCPs |
+| **Detective** | Detects non-compliant resources and reports them | AWS Config rules |
+| **Proactive** | Checks resources before they are created; non-compliant ones are not provisioned | CloudFormation hooks |
+
+Controls are also graded as **mandatory** (always on, cannot be changed), **strongly recommended** or **elective**.
+- **Account Factory:** a configurable template for creating and enrolling new accounts with pre-approved settings, so teams get accounts quickly and the central team keeps control.
+- **Dashboard:** one place to see accounts, enabled controls and non-compliant resources by account and OU.
+
+"Set up a secure multi-account environment with the least operational effort" points to Control Tower. "A custom guardrail that Control Tower does not offer" points back to writing an SCP in Organizations directly. Control Tower and Organizations work together; you can see your own Organizations changes by registering the organization.
+
+### IAM users, groups, roles and policies: a flexible authorization model
+
+The building blocks, and when to choose each:
+
+| Element | Use it for | Credentials |
+|---|---|---|
+| **IAM user** | A person or workload that truly cannot use a role, such as a third-party tool that can't assume roles | Long-term: password and access keys |
+| **IAM group** | Giving the same permissions to several IAM users | None (a group cannot sign in) |
+| **IAM role** | Everything else: workloads, people through federation, cross-account access, AWS services acting for you | Temporary, issued by STS |
+| **Policy** | Defining permissions in JSON | Not applicable |
+
+AWS's own best practice is to **require human users to use federation with an identity provider** and temporary credentials, and to **require workloads to use IAM roles**, not stored access keys. An EC2 instance gets an instance profile (a role). A Lambda function gets an execution role. A container task gets a task role. IAM users are the exception. A flexible model uses these tools together:
+
+- **Groups of users** (if you must have IAM users) with managed policies attached to the group, so access follows job function.
+- **Roles** with narrow permission policies for workloads.
+- **Conditions** in policies to narrow further, for example requiring MFA (`aws:MultiFactorAuthPresent`), a source network, or a tag that matches the principal's tag. Tag-based (attribute-based) access control lets one policy serve many teams.
+- **Permissions boundaries** to delegate safely: a platform team lets developers create their own roles, but only if every role they create carries the boundary policy. Developers can then never create a role more powerful than the boundary, even if they write the policy themselves.
+
+<Callout title="Boundary or SCP?">
+  A permissions boundary limits one user or role inside an account and is useful for delegating IAM administration. An SCP limits every user and role in whole accounts across the organization. Neither grants anything.
+</Callout>
+
+### Security best practices and least privilege
+
+The principle of **least privilege** means granting only the permissions needed for a task. The IAM best-practices page lists the practices the exam draws on:
+
+- Use federation and temporary credentials for people, and IAM roles for workloads.
+- Require **MFA** for privileged users.
+- Rotate or remove long-term access keys. Avoid them where a role will do.
+- Start from AWS managed policies, then move to least privilege. **IAM Access Analyzer** can generate a policy from actual CloudTrail activity, validate policies, and flag resources shared publicly or with other accounts.
+- Review and remove unused users, roles, permissions and credentials. "Last accessed" data shows what is unused.
+- Use conditions to narrow access.
+- Set **permissions guardrails** across accounts (SCPs) and use **permissions boundaries** to delegate within an account.
+
+### Protecting the root user and IAM users
+
+Every account starts with a **root user** that has complete access and can do some things nobody else can. Protect it:
+
+- **Don't use it for daily work.** Create an administrator through IAM Identity Center and keep the root credentials for the few tasks that require them.
+- **Turn on MFA.** MFA is required for the root user of every account type (standalone, management and member). New sign-ins must register MFA within 14 days. You can register **up to eight MFA devices** for the root user and for each IAM user, and register more than one so a lost device does not lock you out. Phishing-resistant passkeys and security keys are recommended over time-based codes.
+- **Don't create access keys for the root user.**
+- Use a **group email address** for the root user, restrict who can reach the recovery mechanisms, and consider multi-person approval so no single person holds both password and MFA.
+- Monitor root sign-in and usage.
+- **In an organization, remove root credentials from member accounts** with centralized root access management. Member accounts then cannot sign in as root or recover a root password, and approved privileged tasks run through the management side instead.
+
+For IAM users that remain: enforce MFA, give them only the permissions they need, rotate access keys, and delete credentials that are unused. A bucket policy or IAM policy can require `aws:MultiFactorAuthPresent` for sensitive actions.
+
+### Role-based access control: STS, role switching and cross-account access
+
+A **role** has no password or access keys. A trusted principal **assumes** it and receives **temporary security credentials** from the **AWS Security Token Service (STS)**: an access key, a secret key and a session token that expire. Benefits: nothing to distribute or embed in code, nothing to rotate by hand, and a stolen credential stops working when it expires.
+
+Every role has two kinds of policy:
+
+- A **trust policy** (a resource-based policy on the role) that says *who may assume it*.
+- One or more **permission policies** that say *what the role can do* once assumed.
+
+For **cross-account access**, account B (trusting) creates a role whose trust policy names account A (trusted). In account A, an identity-based policy must allow `sts:AssumeRole` on that role's ARN. Both sides must agree. The caller then works with the role's permissions in account B and gives up its original ones. This is cleaner than creating IAM users in every account.
+
+STS operations to recognize:
+
+| API | Used for |
+|---|---|
+| `AssumeRole` | A user or role assumes a role, in the same or another account |
+| `AssumeRoleWithSAML` | Exchange a SAML assertion from your corporate identity provider for credentials |
+| `AssumeRoleWithWebIdentity` | Exchange a token from an OIDC provider (Google, Login with Amazon, and others) for credentials; mobile apps usually use Amazon Cognito instead |
+| `GetSessionToken` and `GetFederationToken` | Temporary credentials for an IAM user, for example to add MFA to API calls |
+
+Details that appear in scenarios:
+
+- **Session duration.** `AssumeRole` sessions last from 15 minutes up to the role's maximum session duration, which you can set between 1 hour and 12 hours. Asking for more than the role's maximum fails.
+- **Role chaining** is using one role's credentials to assume another. Chained sessions are **limited to 1 hour**, whatever the role's maximum.
+- **Role switching in the console** lets a signed-in user temporarily take on a role, in the same or another account. Only one set of permissions is active at a time: switching gives up the user's own permissions until the user switches back. The root user cannot switch roles. Roles that require an external ID cannot be assumed through console switching, only through the API.
+- **External ID.** When a third party (a SaaS vendor) assumes a role in your account, an external ID in the trust policy protects against the **confused deputy problem**: it stops one customer of the vendor from tricking the vendor into using another customer's role. The external ID is not a secret.
+- **Session policies** are passed during `AssumeRole` and similar calls to cut a session's permissions down further. They can restrict but never expand.
+- **Role session names, source identity and session tags** let CloudTrail show who really acted behind a shared role.
+
+### Resource-based policies: S3 bucket policies and KMS key policies
+
+A **resource-based policy** is attached to a resource and contains a `Principal` element saying who gets access. Examples: S3 bucket policies, SQS and SNS topic policies, Lambda resource policies, ECR repository policies, KMS key policies, and role trust policies.
+
+Why use one? Mainly for **cross-account access without a role switch**. With a bucket policy, a principal in account A can use the bucket in account B directly and keep working with its own identity. The rules from the evaluation logic apply:
+
+- **Same account:** an allow in the identity-based policy or the resource-based policy is enough.
+- **Cross-account:** both accounts must allow. The resource-based policy in the resource's account must name the other account's principal, and an identity-based policy in the caller's account must allow the action. Two evaluations run, and the request is allowed only if both allow.
+- **Organization-wide access:** use the `aws:PrincipalOrgID` condition key in a bucket policy to allow every account in your organization without listing account IDs. It follows new accounts automatically.
+
+An S3 bucket policy example that allows only encrypted transport and your organization:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowOrgRead",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::brightwater-reports/*",
+      "Condition": {
+        "StringEquals": { "aws:PrincipalOrgID": "o-exampleorgid" }
+      }
+    },
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::brightwater-reports",
+        "arn:aws:s3:::brightwater-reports/*"
+      ],
+      "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+    }
+  ]
+}
+```
+
+**KMS key policies** are the special case. Every KMS key has a key policy, and it is the primary way to control the key. No principal has any permission to a KMS key unless granted explicitly, so a key policy with no matching statement blocks everyone. The default key policy lets the account's IAM policies work by naming the account root as a principal; without that statement, IAM policies alone cannot grant access. For **cross-account** KMS use, the key policy must allow the other account *and* a policy in that account must allow its principal. (Lesson [1.3](/learn/1.3) covers KMS in depth.)
+
+If a stem says "a resource in account B must be reachable by a role in account A" and "least operational overhead", a resource-based policy (or a role in B) is the answer. If it says "stop everyone, including administrators, from deleting this bucket's logs", think of an SCP or an explicit deny.
+
+### Federation, IAM Identity Center and directory services
+
+**Federation** means trusting an external identity provider (IdP) to vouch for users, so AWS does not need its own copy of each user. Your workforce signs in with company credentials and receives temporary AWS credentials. Two main routes:
+
+**1. IAM Identity Center (recommended for workforce access).** IAM Identity Center is the successor of AWS Single Sign-On (renamed in 2022). You enable it in the Organizations management account (an *organization instance*), and it provides:
+
+- A **web access portal** where each person sees their accounts and roles, with MFA.
+- **Permission sets**: templates of IAM policies, such as Billing or DatabaseAdmin. You assign a permission set to a user or group for one or more accounts. IAM Identity Center creates a matching IAM role in each target account for you.
+- A choice of **identity source**: users and groups managed in IAM Identity Center itself, **an external IdP** (Okta, Microsoft Entra ID and similar) connected with **SAML 2.0** for sign-in and **SCIM** to provision users and groups automatically, or **Microsoft Active Directory** (AWS Managed Microsoft AD, or a self-managed directory).
+- With an external IdP, you must provision users and groups into Identity Center (SCIM or manually) before you assign them to accounts. SAML alone cannot list users.
+- **One point of federation:** you federate once, not once per account.
+
+**2. Direct federation with IAM roles.** Create a SAML 2.0 identity provider in IAM and a role that trusts it. Users sign in at the corporate IdP (for example Active Directory Federation Services, AD FS), receive a SAML assertion, and AWS exchanges it for credentials through `AssumeRoleWithSAML`. This is the older approach per account and per role. It still appears on the exam and is fine for one or a few accounts, or when a custom identity broker is needed.
+
+For customer-facing apps, use **Amazon Cognito**, not these workforce options (see [1.2](/learn/1.2)).
+
+**When to federate a directory with IAM roles.** If the company already has a directory (typically Microsoft Active Directory) and wants employees to use existing credentials, federate. Do not create IAM users for them.
+
+| If the stem says… | Choose |
+|---|---|
+| Many accounts, workforce SSO, central management, an existing SAML IdP | **IAM Identity Center** with the IdP as identity source |
+| Existing on-premises Active Directory, and the company wants IAM Identity Center | Connect Identity Center to AD (through AWS Managed Microsoft AD, or a self-managed AD) |
+| A single account, an existing SAML 2.0 IdP, quick to set up | IAM SAML identity provider and role, with `AssumeRoleWithSAML` |
+| AWS-hosted apps (WorkSpaces, RDS for SQL Server, and similar) need Active Directory, and the AD lives on premises | **AD Connector** or **AWS Managed Microsoft AD** with a trust |
+| Mobile or web customers sign up and sign in | **Amazon Cognito** |
+
+**AWS Directory Service options.**
+
+| | AD Connector | AWS Managed Microsoft AD |
+|---|---|---|
+| What it is | A directory *gateway* (proxy) that redirects requests to your on-premises Active Directory | A real Microsoft Active Directory run by AWS, with a highly available pair of domain controllers in different Availability Zones |
+| Where identities live | On premises only; **nothing is cached in the cloud** | In AWS; can **trust** your on-premises AD (identities stay on premises with a trust, or you keep users in the managed domain) |
+| Needs a connection to on-premises AD | Always (VPN or Direct Connect) | Only if you use a trust to on-premises AD |
+| Sharing | Cannot be shared with other accounts; one connector per on-premises domain; not multi-VPC aware | Can be shared across accounts |
+| Best for | Using existing AD for AWS apps and console sign-in with the least setup | Running AD-aware workloads (SharePoint, SQL Server, .NET) in AWS, Group Policy, LDAP, or resilience if the on-premises link is down |
+
+The older **Simple AD** is closed to new customers, so it should not be the answer to a modern question.
+
+### Choosing between IAM users, roles and federation
+
+A short decision list helps when several answers look plausible:
+
+- **A person who works at the company** → federated sign-in (IAM Identity Center), not an IAM user.
+- **An application on AWS compute** → IAM role through the service's own mechanism (instance profile, task role, execution role).
+- **An application on premises that needs AWS access** → prefer IAM Roles Anywhere (certificate-based temporary credentials) over stored access keys; use an IAM user with access keys only when nothing else works.
+- **Another AWS account** → role with a cross-account trust, or a resource-based policy.
+- **A third-party SaaS** → cross-account role with an **external ID**.
+- **A customer using the mobile app** → Cognito.
+
+## At Brightwater
+
+Aiko Tanaka, Brightwater Outfitters' security lead, inherited a single AWS account. Everything ran there: the storefront, the data lake, the card-payment service and the developers' experiments. Eleven people had IAM users, and four of those users had access keys that appeared in scripts on laptops. The root user had a password shared in a team chat and no MFA. Noor Haddad, the CTO, wanted PCI scope kept small, so the card service needed its own boundary.
+
+Aiko proposed a multi-account design and set it up with AWS Control Tower.
+
+<Diagram caption="Brightwater's access design: one external identity provider, IAM Identity Center in the management account, SCPs on OUs, and roles in each workload account.">
+  <Zone kind="onprem" label="Corporate identity">
+    <Node label="Company IdP" note="employees and groups, SAML 2.0 and SCIM" />
+  </Zone>
+  <Zone kind="account" label="Management account">
+    <Flow>
+      <Node id="iam-identity-center" note="permission sets, one point of federation" />
+      <Node id="organizations" note="OUs: Security, Workloads-Prod, Workloads-Dev" />
+      <Node id="control-tower" note="landing zone, controls, Account Factory" />
+    </Flow>
+    <Node id="scps" note="deny unapproved Regions, deny leaving the organization" />
+  </Zone>
+  <Row>
+    <Zone kind="account" label="Workloads-Prod OU: card payments account">
+      <Node id="iam" note="role from the permission set; roles for workloads" />
+      <Node id="s3" note="bucket policy allows the organization only" />
+    </Zone>
+    <Zone kind="account" label="Security OU: log archive account">
+      <Node id="kms" note="key policy: security team and CloudTrail only" />
+    </Zone>
+  </Row>
+</Diagram>
+
+- **Before:** one account, eleven IAM users, four sets of long-term keys, no MFA on the root user, no way to stop a developer from creating resources in any Region.
+- **Landing zone:** Control Tower created the log archive shared account and the OU structure. **Account Factory** gives each team a new account from a standard template. Developers no longer share a space with the card-payment service.
+- **People:** Aiko connected the company's identity provider to **IAM Identity Center** with SAML 2.0 and SCIM. A new hire is created in the company directory, shows up in Identity Center automatically, and gets a permission set per account through group membership. Nobody has a long-term AWS password. Offboarding means disabling one account in the IdP.
+- **Guardrails:** An **SCP** on the OU tree denies activity outside the three approved Regions and blocks leaving the organization. A Control Tower **detective control** reports unencrypted EBS volumes. A **preventive control** stops changes to the log-archive bucket's policy. Aiko tested each SCP on a sandbox OU first.
+- **Workloads:** Applications use **roles**. The access keys on the laptops were deleted after the scripts moved to roles that developers assume through their SSO session.
+- **Sharing data:** Rafael Ortiz's team needs to read sales exports that Jonas Feld's team writes. The exports bucket sits in the card-payments account and its **bucket policy** allows `aws:PrincipalOrgID` for read access. The data account's roles can read it, and the identity policy in the data account allows the same. A **permissions boundary** on every role that developers can create keeps developer-made roles from exceeding an agreed ceiling.
+- **Root user:** Each account's root user got MFA on two devices stored in separate safes. Member-account root credentials were removed with centralized root access. A group mailbox owns the management account's root email.
+- **Audit:** For the PCI audit, Noor's team could show the SCPs, the Control Tower controls and the Identity Center assignments from one place.
+
+The remaining problem came from Bea Kowalski. A FinOps tool vendor needed read-only access to billing data. Aiko created a **cross-account role** with a trust policy for the vendor's account and an **external ID**, instead of an IAM user with keys.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="SCPs never grant">
+  If a stem says an SCP "allows" a service and the user still gets AccessDenied, remember: an SCP only sets a ceiling. The user needs an identity-based or resource-based policy too. And an SCP does nothing to the management account, but it does limit a member account's root user.
+</Callout>
+
+<Callout title="Explicit deny beats everything, implicit deny is the default">
+  A missing allow is an implicit deny that another allow can fix. An explicit `Deny` cannot be overridden by any allow in any policy. When one statement allows and another denies, the answer is deny.
+</Callout>
+
+<Callout title="Permissions boundary versus SCP versus session policy">
+  Boundary: one user or role, set by an IAM admin, used to delegate. SCP: every user and role in member accounts, set in Organizations. Session policy: one temporary session, passed in the API call. All three only restrict. If all three are present with an identity policy, every one must allow the action.
+</Callout>
+
+<Callout title="Cross-account needs two sides">
+  For a role: a trust policy in the target account and `sts:AssumeRole` permission in the caller's account. For a resource policy: the resource's policy names the other account's principal and the caller's own policy allows the action. Missing either side means denied. Also remember that SCPs do not limit outsiders using your resources; RCPs and resource policies do.
+</Callout>
+
+<Callout title="IAM Identity Center versus per-account SAML federation versus Cognito">
+  Employees across many accounts → IAM Identity Center. One account and an existing SAML IdP → IAM SAML provider with `AssumeRoleWithSAML`. Customers of the app → Cognito. "Least operational overhead for workforce access" is almost always IAM Identity Center.
+</Callout>
+
+<Callout title="AD Connector versus AWS Managed Microsoft AD">
+  AD Connector only proxies to your on-premises AD and caches nothing, so it needs the link to be up. Managed Microsoft AD is a real AD in AWS that can trust your on-premises AD. Simple AD is closed to new customers. If the stem needs Group Policy, SharePoint or LDAP in AWS, it is Managed Microsoft AD.
+</Callout>
+
+<Callout title="Root user: what to do and what not to do">
+  Enable MFA (required on every account type), register more than one device, no access keys, group email, use only for root-only tasks. "Create access keys for the root user so automation can run" is always wrong. Pick a role instead.
+</Callout>
+
+<Callout title="Roles beat keys; chaining caps at one hour">
+  Workloads on AWS use roles, never stored keys. Role chaining limits the session to 1 hour regardless of the role's maximum session duration. Console role switching cannot assume a role that requires an external ID, and the root user cannot switch roles at all.
+</Callout>
+
+<Callout title="Control Tower or Organizations?">
+  "Set up a multi-account environment quickly with best-practice guardrails and the least effort" → Control Tower. "Write a custom restriction" → an SCP in Organizations. Control Tower's preventive controls are SCPs and RCPs, its detective controls are Config rules, and its proactive controls are CloudFormation hooks.
+</Callout>

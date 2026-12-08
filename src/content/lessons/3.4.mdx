@@ -1,0 +1,320 @@
+export const meta = {
+  taskId: '3.4',
+  updated: '2026-12-08',
+  tldr: 'Design the network in layers: plan non-overlapping CIDR blocks and public, private and data subnet tiers across at least two zones; pick the load balancer by protocol (ALB for HTTP, NLB for TCP/UDP and static IPs, GWLB for appliances); put CloudFront or Global Accelerator at the edge; and connect sites with VPN, Direct Connect or PrivateLink, joining many VPCs with Transit Gateway instead of a mesh of peerings.',
+  objectivesCovered: ['3.4.1', '3.4.2', '3.4.3', '3.4.4', '3.4.5', '3.4.6', '3.4.7', '3.4.8'],
+  services: ['vpc', 'subnets', 'nat-gateway', 'cloudfront', 'global-accelerator', 'alb', 'nlb', 'gwlb', 'site-to-site-vpn', 'direct-connect', 'privatelink', 'transit-gateway', 'vpc-peering', 'route-53'],
+  links: [
+    { title: 'VPC CIDR blocks', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html' },
+    { title: 'Subnet CIDR blocks (sizing, reserved addresses)', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html' },
+    { title: 'Configure route tables', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html' },
+    { title: 'Route table options and route priority', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html' },
+    { title: 'NAT gateways', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html' },
+    { title: 'Enable outbound IPv6 traffic using an egress-only internet gateway', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html' },
+    { title: 'Gateway endpoints (Amazon S3 and DynamoDB)', url: 'https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html' },
+    { title: 'What is AWS PrivateLink?', url: 'https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html' },
+    { title: 'What is an Application Load Balancer?', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html' },
+    { title: 'What is a Network Load Balancer?', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html' },
+    { title: 'What is a Gateway Load Balancer?', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html' },
+    { title: 'How Elastic Load Balancing works (cross-zone load balancing)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html' },
+    { title: 'What is Amazon CloudFront?', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html' },
+    { title: 'Customize at the edge (CloudFront Functions and Lambda@Edge)', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html' },
+    { title: 'What is AWS Global Accelerator?', url: 'https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html' },
+    { title: 'Global Accelerator components (listeners, endpoint groups)', url: 'https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-components.html' },
+    { title: 'CloudFront origin failover (origin groups)', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html' },
+    { title: 'Direct Connect resiliency toolkit', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html' },
+    { title: 'What is AWS Site-to-Site VPN?', url: 'https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html' },
+    { title: 'Site-to-Site VPN quotas (tunnel bandwidth)', url: 'https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html' },
+    { title: 'What is AWS Direct Connect?', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html' },
+    { title: 'Direct Connect encryption in transit (MACsec, VPN over Direct Connect)', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html' },
+    { title: 'What is AWS Transit Gateway?', url: 'https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html' },
+    { title: 'Transit gateway quotas', url: 'https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-quotas.html' },
+    { title: 'What is VPC peering?', url: 'https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html' },
+    { title: 'VPC peering connection basics and limitations', url: 'https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned the building blocks: a VPC, subnets, an internet gateway, security groups, and that CloudFront is a content delivery network. The Solutions Architect exam asks you to **assemble them into a network that is fast, reachable only where it should be, and able to grow**.
+
+Think of a network design as answering four questions in order:
+
+1. **Where do things sit?** Which resources go in public subnets (reachable from the internet), which in private subnets (reachable only from inside), and in how many Availability Zones.
+2. **How do users get in?** Through a load balancer, through a CDN at the edge, or through a global entry point with fixed IP addresses.
+3. **How do other networks connect?** Your data centre (VPN or Direct Connect), other VPCs (peering or Transit Gateway), and other services' endpoints (PrivateLink).
+4. **Will the plan still work when it is ten times larger?** Address space, number of connections, and bandwidth all have limits, and some mistakes (overlapping IP ranges) cannot be fixed later without rebuilding.
+
+A stem in this area usually asks one of these:
+
+- Which **edge service** speeds up delivery (cache the content, or accelerate the route)?
+- Which **load balancer** fits the protocol and the requirement?
+- Which **connection option** meets the bandwidth, privacy and time-to-deploy constraints?
+- How should several VPCs, accounts or Regions be **connected** with the least effort?
+
+## Key concepts
+
+### Network design: subnet tiers, routing and IP addressing
+
+A **VPC** is your private network in a Region. You divide it into **subnets**, and each subnet lives in exactly one Availability Zone. A subnet is "public" or "private" because of its **route table**, not because of its name.
+
+**The tiers.** The classic layout has three:
+
+| Tier | Subnet type | What lives there | Route to the internet |
+|---|---|---|---|
+| **Web / entry** | Public | Load balancers, NAT gateways, bastion hosts | Route to an internet gateway |
+| **Application** | Private | Web or app servers, containers, Lambda in the VPC | Outbound only, through a NAT gateway (or none) |
+| **Data** | Private (often with no internet route at all) | Databases, caches | None |
+
+Repeat each tier in at least **two Availability Zones**. Put one load balancer node and one NAT gateway in each zone so that losing a zone does not cut off the others.
+
+**Routing.** A route table holds routes, each with a destination (a CIDR block or prefix list) and a target (internet gateway, NAT gateway, peering connection, VPN connection, transit gateway and so on). Every route table has a **local** route for traffic inside the VPC. When more than one route matches, AWS uses the **most specific route**. The main parts:
+
+| Component | What it does |
+|---|---|
+| **Internet gateway** | Lets resources with public addresses reach, and be reached from, the internet |
+| **NAT gateway** | Lets instances in a private subnet start connections to the internet (a **public** NAT gateway in a public subnet with an Elastic IP), or to other VPCs and on-premises networks (a **private** NAT gateway). Outside hosts cannot start connections back |
+| **Egress-only internet gateway** | The IPv6 version of outbound-only access. NAT gateways are for IPv4 (and can translate for IPv6), and an egress-only gateway is for IPv6 |
+| **Gateway VPC endpoint** | A route-table target that gives private access to **Amazon S3 and DynamoDB** without an internet gateway or NAT device, at no extra charge for S3 |
+| **Interface VPC endpoint (PrivateLink)** | A private network interface that gives private access to many AWS services and to services in other VPCs |
+
+A gateway endpoint saves NAT gateway data charges and keeps S3 traffic private. A private subnet that downloads large files from S3 through a NAT gateway is paying for something an endpoint gives for free.
+
+**CIDR planning and IP addressing.**
+
+- An IPv4 VPC CIDR block can be from **/16** (65,536 addresses) down to **/28** (16 addresses). Subnet blocks follow the same range.
+- In every subnet, AWS reserves the **first four and the last IP address**, so a /28 subnet leaves 11 usable addresses.
+- Use the private ranges: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. You can add **secondary CIDR blocks** to a VPC later.
+- **Do not overlap.** VPC peering will not work between VPCs with matching or overlapping CIDR blocks, and routing between your VPCs and your data centre breaks if ranges collide. Plan one address plan for the whole organization, including on premises, before you build the first VPC.
+- **Leave room.** Pick a VPC size larger than today's need, and use subnets sized for growth. Containers, Lambda in a VPC and large Auto Scaling groups each use many IP addresses.
+- **IPv6.** A VPC can have an Amazon-provided IPv6 CIDR block in addition to IPv4. Instances with IPv6 addresses can be reached from the internet if routes and security groups allow it, so for outbound-only access from private subnets use an **egress-only internet gateway**, which lets instances start connections and blocks connections started from the internet. IPv6 removes the shortage of addresses and avoids overlap problems. A **dual-stack** VPC runs IPv4 and IPv6 side by side.
+
+### Edge networking: CloudFront and Global Accelerator
+
+Both services use the AWS global network and edge locations, which is why they are confused. They solve different problems.
+
+| | Amazon CloudFront | AWS Global Accelerator |
+|---|---|---|
+| **What it does** | A content delivery network. **Caches** content at edge locations and serves it from the location with the lowest latency | Gives you **static anycast IP addresses** and routes user traffic over the AWS network to the best healthy Regional endpoint. **No caching** |
+| **Protocols** | HTTP and HTTPS | TCP and UDP, any port you configure |
+| **Good for** | Static assets (images, video, JavaScript), downloads, streaming, and speeding up dynamic sites | Non-HTTP applications (gaming, voice, IoT), apps that need **fixed IP addresses** for allow-lists, and **fast regional failover** |
+| **Origins or endpoints** | S3 buckets, load balancers, EC2, custom HTTP origins | ALBs, NLBs, EC2 instances, Elastic IP addresses, in one or more Regions |
+| **Failover** | Origin groups (primary and secondary origin) | Health checks redirect traffic to a healthy endpoint, and traffic dials let you shift load between Regions |
+| **IP addresses** | Many addresses, changing | Two static IPv4 addresses (and two IPv6 for dual-stack) for the life of the accelerator |
+
+The decision question: **can the response be cached?**
+
+| If the stem says… | Choose |
+|---|---|
+| "Product images and videos for users worldwide", "reduce load on the origin", "cache" | **CloudFront** |
+| "Static IP addresses", "allow-list our IPs", "UDP or TCP game traffic", "failover between Regions in seconds" | **Global Accelerator** |
+| "Dynamic API, HTTP, global users, need lower latency" | Either: CloudFront speeds the connection to the origin too. Look for another clue (caching or fixed IPs) |
+| "Block countries", "use WAF at the edge", "custom domain with HTTPS" | CloudFront |
+
+CloudFront can also run code at the edge: **CloudFront Functions** (sub-millisecond JavaScript for simple header, URL and redirect logic at very high scale) and **Lambda@Edge** (Node.js or Python for heavier logic). Use **Amazon Route 53** routing policies (latency, geolocation, failover, weighted) when the stem is about DNS-based routing between Regional endpoints and not about caching or static IPs.
+
+### Load balancing concepts
+
+An **Elastic Load Balancing** load balancer spreads traffic across targets (instances, containers, IP addresses, Lambda functions) in one or more zones, checks their health, and sends traffic only to healthy ones. It scales itself as traffic changes. There are three current types, and you choose by the **layer** and the job.
+
+| | Application Load Balancer (ALB) | Network Load Balancer (NLB) | Gateway Load Balancer (GWLB) |
+|---|---|---|---|
+| **OSI layer** | 7 (application) | 4 (transport) | 3 (network) |
+| **Protocols** | HTTP, HTTPS, gRPC | TCP, UDP, TLS, QUIC | All IP packets, using the GENEVE protocol |
+| **Routing** | By URL path, host name, HTTP header and method, query string, source IP | By port and protocol, using a flow hash | Transparent: forwards all traffic to virtual appliances |
+| **Targets** | Instances, IP addresses, **Lambda functions**, containers | Instances, IP addresses, an ALB | Virtual appliances such as firewalls and inspection systems |
+| **Extras** | Built-in user authentication (corporate or social identities), AWS WAF integration | **Static IP per zone**, Elastic IP support, handles millions of requests per second | Deploys, scales and manages third-party appliances behind one entry and exit point |
+| **Pick it when** | Web applications and microservices, path-based routing | Extreme performance, non-HTTP protocols, fixed IP addresses, TLS pass-through, PrivateLink services | You must inspect all traffic with a firewall or intrusion-prevention appliance |
+
+**Cross-zone load balancing.** By default each load balancer node sends traffic only to targets in its own zone. With cross-zone enabled, every node can send to all targets in all enabled zones. For an **ALB** it is always on at the load balancer level. For **NLB and GWLB** it is **off by default** and can be turned on. If a stem shows uneven target counts per zone (two in one zone, eight in another) and one overloaded zone, cross-zone is the fix.
+
+Other load balancing rules of thumb:
+
+- A load balancer needs subnets in at least two zones for high availability, and each target group should have healthy targets in each enabled zone.
+- **Health checks** are per target group. Unhealthy targets receive no traffic.
+- ALB routes by **content** (the path `/api` to one target group and `/images` to another), which lets one load balancer serve many services.
+- NLB keeps a **static IP address per zone**. This is the answer to "partners need to allow-list our IP addresses" for in-Region traffic. (For a global fixed IP, use Global Accelerator in front of the load balancer.)
+- GWLB endpoints let traffic from other VPCs flow through the appliance fleet. The endpoint is a VPC endpoint, and routing is controlled with route tables.
+
+The deciding words are almost always the same: "HTTP, path, host" is ALB. "Static IP, TCP, UDP, extreme throughput" is NLB. "Firewall appliance, inspect all traffic" is GWLB.
+
+### Selecting the load balancing strategy
+
+Combine the load balancer with the way you spread work:
+
+| Requirement | Strategy |
+|---|---|
+| Web tier must survive a zone failure | Load balancer across two or more zones, targets in an Auto Scaling group across the same zones |
+| Different services behind one domain | ALB with listener rules (path or host) and one target group per service |
+| Lowest latency for users on several continents | Route 53 latency routing to Regional load balancers, or Global Accelerator in front of them |
+| Fixed IP addresses for clients | NLB (with Elastic IPs), or Global Accelerator for global static IPs |
+| Traffic must pass a firewall appliance | GWLB, with routes sending traffic to the GWLB endpoint |
+| Zone has fewer targets than another | Cross-zone load balancing |
+| Expose a service privately to other VPCs or accounts | NLB behind a PrivateLink endpoint service |
+
+### Network connection options: VPN, Direct Connect and PrivateLink
+
+Here the question is how a **site, a partner or another VPC** reaches your resources.
+
+| | Site-to-Site VPN | AWS Direct Connect | AWS PrivateLink |
+|---|---|---|---|
+| **What it is** | Encrypted IPsec tunnels over the **public internet** | A **dedicated private fibre link** from your premises to an AWS Direct Connect location | Private connectivity from a VPC to a **specific service**, using an interface endpoint |
+| **Setup time** | Minutes to hours | Weeks, because it needs physical circuits | Minutes |
+| **Bandwidth** | Each connection has two tunnels. Up to 1.25 Gbps per standard tunnel, 5 Gbps per large bandwidth tunnel (on transit gateway or Cloud WAN) | Dedicated or hosted connections, with higher bandwidth, consistent, and not shared with internet traffic | Scales with the endpoint |
+| **Latency** | Variable (internet path) | Consistent, lower | Within the AWS network |
+| **Encryption** | Yes, IPsec | **Not encrypted by default.** Add MACsec on supported connections, or run a VPN over Direct Connect | Traffic stays on the AWS network |
+| **Scope** | Whole networks | Whole networks (private, public and transit virtual interfaces) | One service at a time, one direction |
+| **Pick it when** | Quick, low-cost, backup path, modest bandwidth | Steady high bandwidth, predictable latency, large data transfers, compliance wanting a private path | Expose or consume one service privately without opening up whole networks or using the internet |
+
+Points the exam likes:
+
+- **Direct Connect plus VPN as backup.** A VPN is a quick and cheap way to back up a Direct Connect link. For high resiliency, use two connections at multiple Direct Connect locations, which protects against a fibre cut, a device failure or a whole location failing.
+- **VPN over Direct Connect** gives an IPsec-encrypted private connection. Direct Connect alone does not encrypt.
+- **Direct Connect virtual interfaces.** A **private** interface reaches a VPC. A **public** interface reaches public AWS services such as S3. A **transit** interface reaches a transit gateway. A **Direct Connect gateway** sits between the connection and your VPCs, and is associated with a transit gateway when you have several VPCs in a Region.
+- **PrivateLink is one-way.** The consumer VPC reaches the service, and the service cannot start connections back. It also **works with overlapping CIDR blocks**, because no routes between the VPCs are needed. This makes it the answer for "expose one service to many customer VPCs".
+- **Client VPN** is for individual users connecting from laptops, not for linking sites.
+- **Time pressure.** "Needs connectivity this week" rules out Direct Connect, which takes weeks.
+
+### Connecting VPCs: VPC peering versus Transit Gateway
+
+| | VPC peering | AWS Transit Gateway |
+|---|---|---|
+| **Model** | One-to-one connection between two VPCs | A **hub** that many VPCs and networks attach to |
+| **Transitive routing** | **No.** If A peers with B and B peers with C, A cannot reach C | Yes, through the hub and its route tables |
+| **Overlapping CIDR blocks** | Not allowed | Not allowed (routing needs distinct ranges) |
+| **Scale** | Number of connections grows as a mesh. Ten VPCs fully connected need 45 peerings | One attachment per VPC |
+| **Other attachments** | None | VPCs, Site-to-Site VPN, Direct Connect gateways, other transit gateways (peering across Regions), SD-WAN appliances |
+| **Cost and overhead** | No hourly charge for the connection itself, simple, low latency | Billed per attachment per hour and per GB processed. More to manage, but central control |
+| **Pick it when** | Two or three VPCs, simple needs, lowest cost | Many VPCs or accounts, hybrid connectivity, shared services, central inspection |
+
+A transit gateway supports a large number of attachments (up to 5,000 per gateway) and up to 100 Gbps per VPC attachment per Availability Zone. It can aggregate several VPN tunnels with **ECMP** (equal-cost multipath, which needs dynamic routing) to go beyond a single tunnel's bandwidth. Transit gateways in different Regions can be **peered** to build a global network.
+
+The exam logic: "Connect **two** VPCs, cheapest" is peering. "Connect **dozens** of VPCs and the on-premises network, with simple management" is Transit Gateway. "Connect VPCs that overlap" is PrivateLink (for a service) or a design change.
+
+### Creating a network topology for different architectures
+
+**Multi-tier (web, app, data).** Public subnets with ALB and NAT gateways, private application subnets, private data subnets, two or more zones. Security groups chain tiers: the app tier allows traffic only from the load balancer's security group, and the data tier allows traffic only from the app tier's.
+
+**Hybrid.** On-premises network connected by Site-to-Site VPN, Direct Connect or both, ending at a virtual private gateway for one VPC or a transit gateway for many. Use DNS forwarding (Route 53 Resolver) so names resolve both ways. Use Storage Gateway or DataSync for data (see [lesson 3.1](/learn/3.1) and [lesson 3.5](/learn/3.5)).
+
+**Global.** Users on several continents reach the closest Region through CloudFront (cacheable content) or Global Accelerator (fixed IPs, non-HTTP, quick failover), with Route 53 latency or failover routing. Each Region has its own VPC with a non-overlapping CIDR. Data replicates between Regions (Aurora Global Database, DynamoDB global tables, S3 replication) and the Regional networks are joined with transit gateway peering when they need to talk.
+
+**Multi-account.** A hub-and-spoke design: a central networking account holds a transit gateway shared to workload accounts through AWS Resource Access Manager. Shared inspection runs on GWLB or Network Firewall in an inspection VPC.
+
+### Networks that scale for future needs
+
+| Risk | Design to avoid it |
+|---|---|
+| Running out of IP addresses | Large VPC CIDR (a /16 for each major environment), subnets sized for growth, secondary CIDR blocks, or IPv6 |
+| IP ranges collide when networks are joined | One organization-wide address plan before building anything |
+| A mesh of peering connections gets unmanageable | Transit Gateway as the hub |
+| Load balancer or NAT gateway is a bottleneck | Elastic Load Balancing and NAT gateways scale automatically, but NAT gateways are per zone, so put one in each zone. Use gateway endpoints for S3 and DynamoDB to take that traffic off the NAT gateway |
+| VPN bandwidth is too low | Several tunnels with ECMP on a transit gateway, large bandwidth tunnels, or Direct Connect |
+| One Region is not enough | Global Accelerator, CloudFront, multi-Region data replication |
+
+The pattern is: choose services that **scale by themselves** (load balancers, CloudFront, NAT gateways, transit gateway, PrivateLink) and leave **address space** for growth, because address space is the one thing you cannot add easily later.
+
+### Placing resources to meet business requirements
+
+Placement means choosing the **Region, Availability Zone, subnet tier and edge location**:
+
+- **Region.** Closest to users, within data-residency law, with the services you need, and within budget.
+- **Availability Zones.** At least two for production. Spread each tier across them.
+- **Subnet tier.** Anything the internet should reach directly goes in a public subnet, and nothing else does. Databases and application servers go private.
+- **Closer to users.** CloudFront for content, Global Accelerator for entry points, Local Zones or Wavelength for compute near a city or mobile network, Outposts for on-premises needs (see [lesson 3.2](/learn/3.2)).
+- **Close together for speed.** Resources that talk constantly should be in the same zone where possible, because traffic between zones and between Regions costs more and adds latency. A cluster placement group is the extreme case.
+- **Close to the data.** Put compute in the same Region as the data it processes.
+
+## At Brightwater
+
+Brightwater Outfitters began with one VPC in one Region and one public subnet that held the web servers, the database and an admin desktop. The 10.0.0.0/24 range had been chosen without thought, and when Aiko Tanaka's security review asked for separation, the team found the head-office network already used 10.0.0.0/16.
+
+Jonas Feld, the platform and SRE lead, rebuilt the network:
+
+- **Address plan.** The organization chose 10.16.0.0/12 for AWS and divided it by environment and Region, with a /16 per VPC, so nothing overlaps with head office. Each VPC has public, application and data subnets in two or three zones.
+- **Tiers.** The ALB and NAT gateways sit in public subnets. Web servers and the order workers sit in private subnets. Aurora and ElastiCache sit in data subnets with no internet route.
+- **Gateway endpoint for S3.** Product images were passing through the NAT gateways, which were billed per GB processed. A gateway endpoint for S3 removed that traffic from the NAT gateways.
+- **Edge.** CloudFront serves the product catalogue, images and video, with S3 as the origin. For the mobile app's real-time stock sockets, which are not cacheable and need fixed IP addresses for partner allow-lists, Jonas chose **Global Accelerator** in front of an NLB.
+- **Hybrid.** Head office and the two warehouses connect with **Site-to-Site VPN** first. Noor Haddad, the CTO, approved **Direct Connect** later for the nightly stock-event and image transfers, keeping the VPN as backup.
+- **Many VPCs.** Brightwater now has separate accounts for shop, payments and data. With six VPCs and on-premises links, a peering mesh would need fifteen connections for the VPCs alone, so Jonas set up a **Transit Gateway** in a networking account.
+- **Payments.** The card-processing partner exposes its API through **PrivateLink**, so the payment service reaches it without internet routes, and the partner's overlapping range never matters.
+
+<Diagram caption="Brightwater's network after the redesign: edge services in front, a three-tier VPC across two zones, a Transit Gateway hub, and head office connected by VPN and Direct Connect.">
+  <Zone kind="edge" label="Edge">
+    <Row>
+      <Node id="cloudfront" note="catalogue, images, video" />
+      <Node id="global-accelerator" note="static IPs for the stock socket API" />
+    </Row>
+  </Zone>
+  <Zone kind="region" label="AWS Region">
+    <Zone kind="vpc" label="Shop VPC, 10.16.0.0/16">
+      <Row>
+        <Zone kind="public" label="Public subnets, zones A and B">
+          <Row>
+            <Node id="alb" note="path routing" />
+            <Node id="nat-gateway" note="one per zone" />
+          </Row>
+        </Zone>
+        <Zone kind="private" label="Private subnets, zones A and B">
+          <Row>
+            <Node id="ec2" note="web and worker fleets" />
+            <Node id="aurora" note="data subnets, no internet route" />
+          </Row>
+        </Zone>
+      </Row>
+    </Zone>
+    <Node id="transit-gateway" note="hub for six VPCs and on-premises" />
+  </Zone>
+  <Zone kind="onprem" label="Head office and warehouses">
+    <Row>
+      <Node id="site-to-site-vpn" note="backup path" />
+      <Node id="direct-connect" note="primary, steady transfers" />
+    </Row>
+  </Zone>
+</Diagram>
+
+- Users reach cacheable content at the **edge**, and non-cacheable traffic through the accelerator and the load balancers.
+- **Tiers** keep the databases unreachable from the internet. A security group on each tier allows traffic only from the tier above.
+- The **Transit Gateway** is the single place where on-premises and every VPC meet, so adding a seventh VPC means one new attachment.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="CloudFront caches, Global Accelerator does not">
+  CloudFront serves cached content from edge locations over HTTP and HTTPS. Global Accelerator gives static anycast IP addresses and routes TCP or UDP traffic over the AWS network to healthy endpoints, with no caching. "Fixed IP addresses" or "UDP" is Global Accelerator. "Cache images and video" is CloudFront.
+</Callout>
+
+<Callout title="Pick the load balancer by layer">
+  ALB: HTTP and HTTPS, routing by path, host or header, Lambda targets. NLB: TCP, UDP and TLS, static IP per zone, extreme throughput. GWLB: send all traffic through third-party appliances. A stem that mentions "firewall appliance" and picks ALB is a trap.
+</Callout>
+
+<Callout title="VPC peering is not transitive">
+  If A peers with B and B peers with C, A still cannot reach C. Overlapping CIDR blocks block peering. Many VPCs, or VPCs plus a data centre, point to Transit Gateway. Only two or three VPCs and lowest cost points to peering.
+</Callout>
+
+<Callout title="Direct Connect is private, not encrypted, and slow to order">
+  Direct Connect avoids the internet but does not encrypt traffic by default. Add MACsec or a VPN over Direct Connect if encryption is required. It takes weeks to provision, so "needed this week" means Site-to-Site VPN, and a VPN is a common backup path for Direct Connect.
+</Callout>
+
+<Callout title="PrivateLink exposes a service, not a network">
+  PrivateLink gives one-way, service-level private access that works even when CIDR blocks overlap. Peering and Transit Gateway connect whole networks and need distinct ranges. "Expose one API to many customer VPCs" is PrivateLink.
+</Callout>
+
+<Callout title="Private subnets still need a way out">
+  Instances in private subnets reach the internet through a NAT gateway placed in a public subnet (one per zone for resilience). Reaching S3 or DynamoDB is cheaper and more private through a gateway endpoint. For IPv6 outbound-only access, use an egress-only internet gateway instead of a NAT gateway.
+</Callout>
+
+<Callout title="Plan CIDR blocks before the first VPC">
+  VPC CIDR blocks run from /16 to /28, five addresses per subnet are reserved, and overlapping ranges cannot be peered or routed. Choose non-overlapping ranges across VPCs, Regions and on premises up front. Address space is the hardest thing to fix later.
+</Callout>
+
+<Callout title="Cross-zone load balancing defaults differ">
+  ALB has cross-zone on at the load balancer level. NLB and GWLB have it off by default, so uneven target counts across zones overload the smaller zone until you turn it on.
+</Callout>
+
+<Callout title="Higher limits than older notes">
+  A Site-to-Site VPN tunnel is up to 1.25 Gbps, and large bandwidth tunnels on a transit gateway reach 5 Gbps. Do not assume a VPN is always limited to the older figure when a stem asks for more bandwidth without Direct Connect.
+</Callout>

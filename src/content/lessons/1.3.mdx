@@ -1,0 +1,408 @@
+export const meta = {
+  taskId: '1.3',
+  updated: '2026-12-08',
+  tldr: 'Protect data at rest with AWS KMS keys (and CloudHSM when you need single-tenant hardware), protect data in transit with TLS certificates from ACM, and control who can use each key through key policies. Plan recovery and retention with versioning, replication, AWS Backup, Object Lock and Vault Lock, and prove compliance with Macie, Config and Artifact.',
+  objectivesCovered: ['1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9', '1.3.10', '1.3.11'],
+  services: ['kms', 'cloudhsm', 'acm', 's3', 's3-object-lock', 's3-replication', 'ebs', 'backup', 'macie', 'config', 'artifact', 'resource-policies'],
+  links: [
+    { title: 'AWS KMS key concepts', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html' },
+    { title: 'KMS key access and permissions', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/control-access.html' },
+    { title: 'Key policies in AWS KMS', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html' },
+    { title: 'Default key policy', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html' },
+    { title: 'Grants in AWS KMS', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/grants.html' },
+    { title: 'Allowing users in other accounts to use a KMS key', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html' },
+    { title: 'Rotate AWS KMS keys', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html' },
+    { title: 'EnableKeyRotation API reference', url: 'https://docs.aws.amazon.com/kms/latest/APIReference/API_EnableKeyRotation.html' },
+    { title: 'Deleting AWS KMS keys', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html' },
+    { title: 'Multi-Region keys in AWS KMS', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html' },
+    { title: 'AWS KMS key stores', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html' },
+    { title: 'Encrypt API reference (4,096 byte limit)', url: 'https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html' },
+    { title: 'What is AWS CloudHSM?', url: 'https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html' },
+    { title: 'What is AWS Certificate Manager?', url: 'https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html' },
+    { title: 'Managed certificate renewal in ACM', url: 'https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html' },
+    { title: 'Renewal for domains validated by DNS', url: 'https://docs.aws.amazon.com/acm/latest/userguide/dns-renewal-validation.html' },
+    { title: 'Import certificates into ACM', url: 'https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html' },
+    { title: 'Protecting data with server-side encryption (S3)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html' },
+    { title: 'Using server-side encryption with AWS KMS keys (SSE-KMS)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html' },
+    { title: 'Reducing the cost of SSE-KMS with S3 Bucket Keys', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html' },
+    { title: 'Dual-layer server-side encryption with KMS keys (DSSE-KMS)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html' },
+    { title: 'Server-side encryption with customer-provided keys (SSE-C)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html' },
+    { title: 'Protecting data by using client-side encryption', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html' },
+    { title: 'Amazon EBS encryption', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html' },
+    { title: 'Enable Amazon EBS encryption by default', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html' },
+    { title: 'Security best practices for Amazon S3 (HTTPS only)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html' },
+    { title: 'Locking objects with S3 Object Lock', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html' },
+    { title: 'Amazon Glacier Vault Lock', url: 'https://docs.aws.amazon.com/amazonglacier/latest/dev/vault-lock.html' },
+    { title: 'Retaining multiple versions of objects with S3 Versioning', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html' },
+    { title: 'Configuring MFA delete', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html' },
+    { title: 'Replicating objects within and across Regions', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html' },
+    { title: 'Requirements and considerations for S3 replication', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html' },
+    { title: 'What S3 replicates and does not replicate', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html' },
+    { title: 'Blocking public access to your Amazon S3 storage', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html' },
+    { title: 'What is AWS Backup?', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html' },
+    { title: 'AWS Backup Vault Lock', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html' },
+    { title: 'Creating backup copies across AWS Regions', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html' },
+    { title: 'Creating backup copies across AWS accounts', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html' },
+    { title: 'Logically air-gapped vault', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html' },
+    { title: 'What is Amazon Macie?', url: 'https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html' },
+    { title: 'What is AWS Config?', url: 'https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html' },
+    { title: 'Conformance packs for AWS Config', url: 'https://docs.aws.amazon.com/config/latest/developerguide/conformance-packs.html' },
+    { title: 'What is AWS Artifact?', url: 'https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html' },
+  ],
+}
+
+## Big idea
+
+You know from Cloud Practitioner that AWS offers encryption "at rest" and "in transit", that KMS manages keys, and that S3 has storage classes and versioning. The Solutions Architect exam asks a sharper question: **for this data and this rule, which control is the right one, and who is allowed to use it?**
+
+Data protection has four jobs, and each stem usually tests one of them:
+
+1. **Keep data confidential**: encrypt it at rest (disks, objects, databases, backups) and in transit (TLS), and manage the keys with the right amount of control.
+2. **Control access**: decide which identities may use the data and the keys that protect it, through policies.
+3. **Keep data recoverable**: survive deletion, corruption and the loss of an Availability Zone, Region or account, with versioning, replication and backups.
+4. **Prove and enforce compliance**: retain data for a required time, make it tamper-proof when required, classify it, audit configuration, and show auditors evidence.
+
+The questions this lesson answers:
+
+- Which kind of KMS key gives the control the stem asks for, and who can use it?
+- Is this encryption option about who holds the keys, how many layers apply, or how much it costs in KMS requests?
+- How do I make data impossible to delete for seven years, even for administrators?
+- Which service is evidence for an auditor, and which is a rule that checks my resources?
+
+## Key concepts
+
+### Compliance and data governance: which AWS technology answers which requirement
+
+Compliance questions usually name a requirement, and you map it to a feature. Keep this table in mind:
+
+| Requirement in the stem | Technology |
+|---|---|
+| Customer must control the keys, rotate them, audit use and be able to disable them | KMS **customer managed key** |
+| Keys must live in single-tenant hardware you control | **AWS CloudHSM** |
+| Data must be unalterable for a fixed period (WORM) | **S3 Object Lock** (compliance mode), **AWS Backup Vault Lock** |
+| Recover from accidental overwrite or delete | **S3 Versioning** (plus MFA delete for extra protection) |
+| Keep a copy in another Region, or another account | **S3 replication**, **AWS Backup** cross-Region and cross-account copies |
+| Find personal or sensitive data in S3 | **Amazon Macie** |
+| Continuously check that resources follow configuration rules, and keep a history | **AWS Config** (rules, conformance packs) |
+| Download AWS's own audit reports (SOC, ISO, PCI) or accept agreements | **AWS Artifact** |
+| Block a Region, or prevent a setting from changing, across accounts | SCPs and Control Tower controls ([1.1](/learn/1.1)) |
+| Every API call recorded for audit | **CloudTrail** |
+
+This is where the shared responsibility model returns. AWS gives you audit reports and compliant infrastructure ("security of the cloud"). Whether *your* configuration meets the rule ("security in the cloud") is your job, which is why Config and Macie exist. AWS Artifact reports describe AWS's controls. They don't make your application compliant.
+
+### AWS KMS key types and who controls them
+
+An **AWS KMS key** is a logical key that never leaves KMS unencrypted. The cryptographic work happens inside hardware security modules that KMS runs, which are FIPS 140-3 Level 3 validated. There are three ownership types.
+
+| | **AWS owned key** | **AWS managed key** | **Customer managed key** |
+|---|---|---|---|
+| **Lives in** | An account owned by the AWS service | Your account | Your account |
+| **Who creates it** | The service | The service, in your account, on your behalf | You |
+| **Visible to you** | No | Yes, with an alias like `aws/s3` | Yes |
+| **Control over policy, enable and disable, delete** | None | None (the policy cannot be changed) | **Full** |
+| **Audit key use** | No | Yes (CloudTrail) | Yes |
+| **Rotation** | The service decides | **Automatic, every year** (about 365 days); you cannot change it | **Optional**, you turn it on |
+| **Cost** | None | No monthly fee; per-use fee for requests (some services pay it for you) | Monthly fee per key, plus per-use fees |
+| **Cross-account sharing** | Easy, because the service owns the key | **Not possible**: usable only by principals in your account, through that service | **Possible**, through the key policy |
+
+An older rule worth correcting: study material says AWS managed keys rotate every three years. In May 2022 KMS changed this to **every year**.
+
+How to choose: **AWS owned** for default encryption with zero effort and no control. **AWS managed** for visible, free-to-hold keys that you do not need to control. **Customer managed** whenever the stem mentions control: custom key policy, cross-account use, rotation settings, disabling a key, audit separation of duties, or deletion.
+
+Other facts that come up:
+
+- **Scheduled deletion.** KMS never deletes a key until you schedule it and the **waiting period of 7 to 30 days** (default 30) expires. During the wait, the key cannot be used and the deletion can be cancelled. Disabling a key is the safe, reversible alternative.
+- **Multi-Region keys** are related keys in different Regions with the same key material and key ID, so data encrypted in one Region can be decrypted in another without a cross-Region call to KMS. Useful for DR and for global tables or multi-Region replication of encrypted data. You manage each one (policies, aliases, rotation) independently.
+- **Symmetric versus asymmetric keys.** Symmetric keys (the default) encrypt and decrypt with one secret. Asymmetric keys have a public and private part and suit signing or encrypting outside AWS.
+- **Imported key material.** You can bring your own key material for a customer managed key to show you control its origin. It carries more operational duty.
+- **Custom key stores** place the key material in an AWS CloudHSM cluster you own, or in an external key manager outside AWS.
+
+### Key policies, IAM policies and grants
+
+Controlling who can use a key is a major theme. KMS uses three mechanisms that work together:
+
+| Mechanism | What it is | Notes |
+|---|---|---|
+| **Key policy** | The resource-based policy attached to the key. **Every KMS key has one**, and it is the primary way to control access | Without an allow in the key policy (or a way that the key policy enables IAM policies), no principal has access |
+| **IAM policy** | An identity-based policy on a user or role | Works **only if the key policy allows it**; the default key policy does this by trusting the account |
+| **Grant** | A programmatic, delegable permission for one key, for a grantee principal or service | Allows only; cannot deny. Used for temporary permissions and by AWS services that encrypt your data (the service creates a grant, uses it, retires it) |
+
+Rules to remember:
+
+- **No implicit access.** Unlike other AWS resource policies, a KMS key policy does not automatically give permission to the account or any of its identities. Nobody has access unless a policy says so. The **default key policy** includes a statement that allows the account's root principal, which in effect lets IAM policies in the account grant access to the key. If you remove that statement, IAM policies stop working for the key, and you can lock yourself out.
+- **Console-created keys** get separate statements for **key administrators** (manage the key but are not automatically allowed to use it for encryption) and **key users** (use the key for cryptographic operations). Separating the two is a typical least-privilege and compliance pattern.
+- **Cross-account use** needs two permissions: the key policy in the key's account must allow the other account's principals, **and** an IAM policy in the other account must allow those principals to use the key. Cross-account permission works only for cryptographic operations, creating and managing grants, and a few read operations.
+- **Services that encrypt for you** need permission. For S3 SSE-KMS, the caller needs `kms:GenerateDataKey` to upload and `kms:Decrypt` to download. A typical symptom of a missing permission is AccessDenied when reading an encrypted object, even though the S3 permissions are correct.
+- A key policy can include conditions such as `kms:ViaService` (the key may only be used through a particular service, such as S3 in one Region) and encryption-context conditions.
+- Key policies are limited to 32 KB.
+
+A short key policy statement that lets a role use a key only through S3:
+
+```json
+{
+  "Sid": "AllowOrderExportRoleViaS3",
+  "Effect": "Allow",
+  "Principal": { "AWS": "arn:aws:iam::111122223333:role/order-export-writer" },
+  "Action": ["kms:GenerateDataKey", "kms:Decrypt"],
+  "Resource": "*",
+  "Condition": {
+    "StringEquals": { "kms:ViaService": "s3.eu-west-1.amazonaws.com" }
+  }
+}
+```
+
+### Envelope encryption
+
+KMS can directly encrypt only small amounts of data: the `Encrypt` operation accepts plaintext of up to **4,096 bytes**. For anything bigger, services use **envelope encryption**:
+
+1. The service asks KMS to **generate a data key** (`GenerateDataKey`). KMS returns it twice: once in plaintext and once encrypted under your KMS key.
+2. The service encrypts your data **locally** with the plaintext data key (fast, no size limit), then **discards the plaintext key**.
+3. It stores the **encrypted data key** next to the encrypted data. That pair is the "envelope".
+4. To decrypt, the service sends the encrypted data key to KMS (`Decrypt`), gets the plaintext key back (only if the caller is allowed), and decrypts the data locally.
+
+Why it matters: the big data never travels to KMS, each object can have its own key, and the master key never leaves KMS. Key rotation changes only the KMS key's material; it does **not** re-encrypt existing data or rotate the data keys. KMS decrypts old data with the older key material automatically, so applications need no changes.
+
+### Encrypting data at rest: S3, EBS and others
+
+Most AWS storage services integrate with KMS. You choose a key type and, usually, nothing else changes for the application.
+
+**Amazon S3 server-side encryption** has several flavours. Since January 5, 2023, **every new object is encrypted automatically with SSE-S3 at no extra cost**, so "encrypting an S3 bucket" is no longer an optional extra. The question is which option meets the stated control requirement.
+
+| Option | Who holds the key | What to know | Choose it when |
+|---|---|---|---|
+| **SSE-S3** | S3 manages the keys | Default for every bucket; no cost; no key policy or audit trail you control | Encryption is needed with no extra requirements |
+| **SSE-KMS** | A KMS key (AWS managed `aws/s3` or customer managed) | Key policy control, CloudTrail audit of key use, rotation. Needs KMS permissions. KMS must be in the **same Region** as the bucket. Each request can call KMS | You need to control and audit key use, or share data with specific principals |
+| **DSSE-KMS** (dual-layer) | KMS keys | **Two independent layers** of AES-256 encryption (one from a KMS data key, one from an S3-managed key). **Bucket keys are not supported.** Higher cost | A compliance rule demands multilayer encryption |
+| **SSE-C** | **You supply the key** with every request; S3 does not store it | Since April 2026, **SSE-C is disabled by default** on new general purpose buckets (and on existing buckets with no SSE-C objects); you must turn it on with `PutBucketEncryption`. Awkward for sharing | You must hold the key outside AWS and accept the burden |
+| **Client-side encryption** | You, **before** upload (for example with the S3 Encryption Client) | S3 receives ciphertext and never sees plaintext or the key | Data must never be readable by AWS, even in memory |
+
+The newer SSE-C default is a change from older study material. Treat SSE-C as a niche answer now.
+
+**S3 Bucket Keys** reduce the cost and load of SSE-KMS. Without a bucket key, S3 asks KMS for a data key for every object and calls KMS on each request. With a bucket key, S3 gets a short-lived **bucket-level key** from KMS and uses it to create data keys for new objects, which can cut KMS request costs by **up to 99 percent**. It needs no client changes. It is not supported for DSSE-KMS. The stem "high volume of objects encrypted with SSE-KMS, KMS request costs are too high" has one answer: **enable S3 Bucket Keys**.
+
+**Default encryption and enforcement.** You can set a bucket's default encryption to SSE-KMS or DSSE-KMS so that uploads without an encryption header get your chosen key. S3 does not validate the KMS key ID you set, so check it.
+
+**Amazon EBS.** EBS volumes and snapshots can be encrypted with KMS keys; the encryption happens on the servers that host the instances, protecting data at rest and data moving between instance and volume. You can turn on **encryption by default** for a Region in an account, so every new volume and copied snapshot is encrypted. It is Region-specific, it does not change existing volumes, and you cannot turn it off for single volumes in that Region. To enforce it across many accounts, combine it with a Control Tower or Config control.
+
+**Other services** (RDS, DynamoDB, EFS, Redshift, and so on) also offer KMS-based encryption at rest. Check each service's documentation for when encryption can be chosen. For EBS, copying an unencrypted snapshot with encryption on (or with encryption by default enabled) gives you an encrypted copy to restore from.
+
+### CloudHSM versus KMS
+
+KMS is a multi-tenant, managed service. **AWS CloudHSM** gives you **dedicated hardware security modules** in your VPC that you control.
+
+| | **AWS KMS** | **AWS CloudHSM** |
+|---|---|---|
+| **Tenancy** | Managed service, keys protected in AWS-operated HSMs | **Single-tenant** HSMs, in clusters you own |
+| **Control** | Policies in IAM and key policies | You control keys, algorithms and users; **AWS cannot see your keys**, and user management is **outside IAM** |
+| **Validation** | FIPS 140-3 Level 3 HSMs | FIPS 140-2 or 140-3 Level 3 in FIPS mode; a non-FIPS mode also exists |
+| **Effort** | Low; integrated with most services | Higher: you manage users and high availability (clusters across zones) and build applications with PKCS#11, JCE, CNG or KSP |
+| **Choose it when** | Almost always | A regulation or contract requires single-tenant HSMs you control, or you need full control over keys and algorithms |
+
+They can work together: a **KMS custom key store** backed by CloudHSM lets integrated AWS services use KMS APIs while the key material sits in your own HSM cluster. There are also **external key stores** for keys held outside AWS. The stem phrase to look for is "dedicated", "single-tenant" or "must control the HSM". Otherwise KMS is the answer.
+
+### Encrypting data in transit: TLS and AWS Certificate Manager
+
+Data in transit is protected by **TLS** between clients and services. **AWS Certificate Manager (ACM)** requests, stores, deploys and renews TLS certificates so you don't have to buy and install them by hand.
+
+- **Public certificates from ACM are free** and can be used on integrated services (Elastic Load Balancing, CloudFront, API Gateway and others). Certificates can also be exported for use outside AWS, and private certificates are available through AWS Private CA.
+- ACM certificates are **Regional resources**. You cannot copy them between Regions: to use the same name on load balancers in two Regions you request or import a certificate in each. **CloudFront requires the certificate in US East (N. Virginia).**
+- You prove domain ownership with **DNS validation** (a CNAME record) or **email validation**. DNS validation is the one that renews fully automatically.
+- A certificate is installed on the integrated service (for example the ALB's HTTPS listener), so the private key never sits on your instances.
+
+**Renewal rules** that the exam likes:
+
+| Certificate | Renewal |
+|---|---|
+| ACM-issued, **DNS validated**, in use by an AWS service | **Renewed automatically.** ACM checks at **45 days before expiry** that the certificate is in use and that the validation CNAME record is still in public DNS. |
+| ACM-issued, **email validated** | ACM sends email notices as expiry approaches; someone must act |
+| **Imported** certificate | **Not eligible for managed renewal.** You must obtain a new certificate from your issuer and **reimport** it (reimporting keeps the ARN and associations) and watch the expiry date yourself, for example with EventBridge notifications |
+| Private certificate issued directly by AWS Private CA `IssueCertificate` | Not eligible for ACM managed renewal |
+
+Public ACM certificate validity is now **198 days** (older certificates had 395 days), and renewal starts 45 days before expiry for 198-day certificates. If automatic validation cannot complete, ACM sends AWS Health and EventBridge events at 30, 15, 7, 3 and 1 days before expiry. Older study notes saying "13 months" and "60 days" are out of date.
+
+**Enforcing encryption in transit elsewhere:**
+
+- For S3, add a bucket policy statement that **denies requests when `aws:SecureTransport` is false**, so only HTTPS is accepted.
+- For load balancers, redirect HTTP to HTTPS and terminate TLS with an ACM certificate. For end-to-end encryption, re-encrypt to the instances.
+- For connections from on premises, use VPN or MACsec ([1.2](/learn/1.2)).
+
+### Backups, replication and recovery
+
+Recovery has several layers. Match the failure to the tool.
+
+| Failure | Protection |
+|---|---|
+| Someone overwrites or deletes an S3 object | **S3 Versioning** (a delete adds a delete marker and the older version remains) |
+| A compromised credential deletes versions or turns versioning off | **MFA delete** and **Object Lock** |
+| An Availability Zone fails | Multi-AZ design (S3 Standard already stores across zones) |
+| A Region is lost, or a compliance rule needs distance | **Cross-Region replication** or an **AWS Backup** cross-Region copy |
+| An account is compromised or deleted | **AWS Backup** cross-account copy into a separate account, ideally with a locked vault |
+| Ransomware or an insider tries to destroy backups | **Backup Vault Lock** (compliance mode) or a logically air-gapped vault |
+
+**S3 Versioning.** Off by default. When on, a delete inserts a **delete marker** and an overwrite creates a new version. Each version is stored and billed as a complete object. Versioning is required for replication and for Object Lock. **MFA delete** requires an MFA code to permanently delete a version or change a bucket's versioning state. **Only the bucket owner (root user)** can enable it, and it **cannot be enabled in the console**, only through the CLI or API.
+
+**S3 replication** copies objects automatically and **asynchronously** between buckets.
+
+- **CRR** (cross-Region) and **SRR** (same-Region) are the live forms. SRR suits log aggregation or separating data by account; CRR suits DR, lower latency for far-away users, and distance requirements.
+- **Both buckets must have versioning enabled.** S3 needs permission to replicate (an IAM role). Buckets can be in **different accounts**, in which case the destination bucket policy must allow the source owner.
+- Live replication replicates **new and updated objects only**. To copy objects that already existed, use **S3 Batch Replication**.
+- You can replicate into a **different storage class** and **change the owner** of replicas (owner override).
+- **S3 Replication Time Control** replicates 99.99 percent of new objects within 15 minutes, backed by an SLA.
+- Delete markers are not replicated by default in current-style rules, so a delete in the source does not delete replicas unless you enable delete marker replication. Replicas of replicas are not re-replicated.
+- If the source has Object Lock enabled, the destination must too.
+
+**AWS Backup** is the central, policy-based backup service across many AWS services. You define **backup plans** (schedule, retention, lifecycle) and **backup vaults** (where recovery points are stored, encrypted with a KMS key).
+
+- **Cross-Region copy** is scheduled in the plan or run on demand. The first copy is full, later ones are incremental where the service allows. The copy is **re-encrypted with the key of the destination vault**.
+- **Cross-account copy** needs both accounts in the **same AWS Organizations organization**. The destination account needs a vault with an encryption key and a **resource-based access policy**. If the source data is encrypted with a customer managed key, you must share that key with the destination account. For most resource types a customer managed key is required, because AWS managed key policies cannot be shared across accounts.
+- **Backup Vault Lock** makes a vault tamper-resistant. In **governance mode** users with enough IAM permission can remove the lock. In **compliance mode**, after a **grace time** (cooling-off period) ends, nobody can change or delete the vault lock, or backups before their retention ends, not the root user and not AWS. Check retention carefully, because locked backups cannot be removed early and keep costing storage.
+- A **logically air-gapped vault** is a special vault with Vault Lock in compliance mode built in, which can be shared with other accounts so you can restore from another account if the owning account is unreachable.
+
+### Retention and immutability: Object Lock and Glacier Vault Lock
+
+Regulations often say "keep for seven years and make it unchangeable". These are **WORM** (write once, read many) controls.
+
+**S3 Object Lock** works at the level of **object versions** and **requires versioning**. Two ideas:
+
+- **Retention period** for a fixed time (or a variable one with event holds), in one of two modes:
+  - **Compliance mode:** no user, **including the root user**, can overwrite or delete the protected version, shorten the period or change the mode, until the retention date passes. The only way to remove such an object early is to close the whole AWS account.
+  - **Governance mode:** most users cannot change it, but users with the special `s3:BypassGovernanceRetention` permission can (and send a bypass header). Good for testing, and for protection with an escape hatch.
+- **Legal hold:** the same protection with **no end date**, removed only by an authorized user. It is independent of retention periods.
+
+Object Lock protects specific versions; it does not stop new versions or delete markers being added. You can set a **default retention** on the bucket.
+
+**Amazon Glacier Vault Lock.** In the original standalone Glacier service (vaults and the 2012 API), you apply a **Vault Lock policy** (for example, "do not delete archives younger than one year") and then **lock** it. Once locked, **the policy can no longer be changed or deleted**. This original vault-based service is **closed to new customers**. AWS recommends the **S3 Glacier storage classes** instead, and for WORM there that means **S3 Object Lock**. The exam may still mention Vault Lock as the answer to "immutable compliance policy on an archive": recognize it, and prefer Object Lock in new designs.
+
+| Need | Choose |
+|---|---|
+| WORM for S3 objects | **S3 Object Lock**, compliance mode for strict, governance for flexible |
+| WORM for backups (RDS, EBS, EFS and others) | **AWS Backup Vault Lock** |
+| Policy lock on an original Glacier vault | **Glacier Vault Lock** (existing customers only) |
+| Indefinite hold during an investigation | **Legal hold** |
+
+**Lifecycle rules** complement these: they move objects to cheaper storage classes and expire them after a retention period ([3.1](/learn/3.1) covers storage classes). Retention is about *keeping* data; lifecycle is about *when to move or delete it*. They work together, but check how each behaves on locked data before you rely on it.
+
+### Data classification and governance: Macie, Config and Artifact
+
+Three services answer "how do I know my data and my settings are compliant?"
+
+- **Amazon Macie** finds **sensitive data in Amazon S3**. It inventories general purpose buckets and evaluates their security (public access, encryption, sharing), and runs **sensitive data discovery** with machine learning and pattern matching, using managed or custom identifiers. It reports **findings** that go to EventBridge or Security Hub for automation, and it can be managed centrally with a delegated administrator in Organizations. It works with S3 data only.
+- **AWS Config** **records the configuration of resources** and how it changed over time, and evaluates it against **Config rules**. Collections of rules and remediation actions deploy as **conformance packs**, including AWS managed ones for common frameworks. Typical rules: "S3 buckets must have default encryption", "EBS volumes must be encrypted", "root user must have MFA". Findings show compliant or non-compliant resources and can trigger **remediation** through Systems Manager Automation. Config is the **continuous compliance check**. (It is also what powers Control Tower's detective controls, [1.1](/learn/1.1).)
+- **AWS Artifact** is the portal for **AWS's own compliance documents**: on-demand downloads of audit reports such as SOC, ISO and PCI, certifications, and the agreements you accept and track for your accounts. It is free. These documents show auditors how AWS meets controls. They do not describe your own workload.
+
+| If the stem says… | Choose |
+|---|---|
+| "Find credit card numbers or personal data in S3" | **Macie** |
+| "Check that all buckets are encrypted and alert on drift; keep a history of changes" | **Config** |
+| "Give the auditor AWS's SOC 2 or PCI report" | **Artifact** |
+| "Who called this API and when" | **CloudTrail** |
+| "Block the setting org-wide" | SCP or Control Tower control |
+
+### Rotating keys and renewing certificates
+
+Rotation reduces the amount of data protected by one key and limits the effect of exposure. For **KMS customer managed keys**:
+
+- **Automatic rotation** is optional and off by default for customer managed keys. When on, KMS creates new key material **every year (365 days) by default**. You can set a **custom rotation period from 90 to 2,560 days**. The key ID, ARN, aliases and policies do **not change**, so applications need no change, and old ciphertext still decrypts because KMS keeps old key material.
+- **On-demand rotation** lets you rotate immediately, without changing the automatic schedule.
+- Automatic and on-demand rotation apply to **symmetric encryption** KMS keys. **Asymmetric keys, HMAC keys and keys in custom key stores** are rotated **manually**: create a new key and point applications or an **alias** at it. Manual rotation is also what you do when you want a new key ID.
+- **AWS managed keys** rotate automatically every year and you cannot change it. **AWS owned keys** are rotated as the service decides.
+- Rotation **does not re-encrypt existing data** and does not help if a data key was compromised. KMS charges for the first and second rotation of a key's material (check pricing).
+- **Multi-Region keys with imported material:** you must import the same new key material into each replica before rotating the primary.
+
+For **certificates**: ACM renews DNS-validated certificates automatically; imported certificates need a manual reimport; email-validated ones need someone to act. **Secrets Manager** rotates database credentials ([1.2](/learn/1.2)).
+
+<Callout title="Remember the logic">
+  Rotation of a customer managed KMS key is annual by default and transparent. Replacing a key (manual rotation) gives a new key ID, so you must update aliases or applications. If the stem needs automatic and zero-change, it wants automatic rotation on a symmetric customer managed key.
+</Callout>
+
+### Policies for data access, lifecycle and protection
+
+Putting the access controls together for data in S3 ([1.1](/learn/1.1) covers policy evaluation):
+
+- **Block Public Access** overrides bucket policies and ACLs that would make data public. You can set it per bucket, per account and across an organization.
+- **Bucket policies** (resource-based) grant or deny access, including to other accounts or the whole organization (`aws:PrincipalOrgID`), and can enforce TLS (`aws:SecureTransport`), encryption headers, VPC endpoints (`aws:SourceVpce`), and MFA for sensitive deletes.
+- **IAM policies** for the principals. For SSE-KMS data, the principal also needs permissions on the KMS key.
+- **Access points** give different applications their own policies on a shared bucket.
+- **Lifecycle configuration**, **Object Lock** and **versioning** protect the data over time.
+
+For the exam, remember that a data-access question often has a **two-part answer**: the S3 policy *and* the KMS key policy.
+
+## At Brightwater
+
+Aiko Tanaka's audit list for the card-payment platform had five items: encrypt everything, control who can use the keys, make order records tamper-proof for the legal retention period, survive the loss of a Region or an account, and give the auditor evidence. Noor Haddad, the CTO, set a deadline: the PCI review in eight weeks.
+
+<Diagram caption="Brightwater's data protection: a customer managed key guards the order data, backups are copied to a separate account and Region under a locked vault, and Macie, Config and Artifact supply the evidence.">
+  <Zone kind="account" label="Production account, primary Region">
+    <Row>
+      <Node id="s3" note="order exports: SSE-KMS with Bucket Key, versioning, Object Lock" />
+      <Node id="kms" note="customer managed key, annual rotation, key policy for security roles" />
+      <Node id="acm" note="TLS certificate for the storefront, DNS validated" />
+    </Row>
+    <Row>
+      <Node id="ebs" note="encrypted by default" />
+      <Node id="backup" note="daily plan, copies out of the account" />
+    </Row>
+  </Zone>
+  <Zone kind="account" label="Backup account, second Region">
+    <Node label="Locked backup vault" note="compliance mode Vault Lock, own KMS key" />
+  </Zone>
+  <Zone kind="account" label="Security account">
+    <Flow>
+      <Node id="macie" note="finds card numbers in S3" />
+      <Node id="config" note="encryption and public-access rules, conformance pack" />
+      <Node id="artifact" note="AWS PCI and SOC reports for the auditor" />
+    </Flow>
+  </Zone>
+</Diagram>
+
+- **Keys.** Aiko created a **customer managed KMS key** for order data and enabled automatic rotation. The key policy separates **administrators** (the security team, who manage the key but are not granted decryption) from **users** (the order service role and Rafael Ortiz's analytics role). The analytics account uses the key through a cross-account key policy statement plus an IAM policy on its role.
+- **S3.** The exports bucket uses **SSE-KMS with the customer managed key** and an **S3 Bucket Key**. Rafael's nightly job reads millions of objects, and the Bucket Key cut the KMS request charges that Bea Kowalski, the FinOps analyst, had flagged. A bucket policy denies any request that does not use TLS. **Block Public Access** is on for the whole account.
+- **Immutability.** Legal requires order records to be unchangeable for the retention period. Aiko turned on **versioning** and **Object Lock in compliance mode** on the records bucket. A less strict **governance mode** is used for working copies.
+- **Disks.** **EBS encryption by default** is enabled in each Region in use, so new volumes are always encrypted. An old database snapshot was copied into an encrypted snapshot, and the volume was restored from it.
+- **Certificates.** The storefront's certificate comes from **ACM**, validated by DNS so it renews itself. A partner's legacy endpoint uses an **imported** certificate. That one is the exception: Jonas Feld's team added an EventBridge notification and a calendar item, because ACM will not renew it.
+- **Backups.** **AWS Backup** runs a daily plan across RDS, EBS and EFS. Each recovery point is **copied to a vault in a separate backup account in a second Region**, re-encrypted with that vault's key. The destination vault has **Vault Lock in compliance mode** after a test in governance mode. Even a stolen administrator credential in production cannot delete the copies.
+- **Evidence.** **Macie** scans the order-export buckets for card numbers. **Config** has a conformance pack that checks for unencrypted volumes, unencrypted buckets and public buckets. For the auditor, Aiko downloaded AWS's PCI and SOC reports from **Artifact**, and attached the Config and Macie reports as proof of Brightwater's own controls.
+
+One question remained from the audit. A vendor asked whether Brightwater could use **CloudHSM**. Aiko decided that KMS is enough, since no contract demands single-tenant hardware, and kept CloudHSM as a later option if the payment processor requires it.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="AWS owned, AWS managed, customer managed">
+  AWS owned: invisible, no control, free. AWS managed: visible in your account, cannot edit its policy, rotates every year automatically, cannot be shared across accounts. Customer managed: you control policy, rotation, disabling and deletion, and can share across accounts. Any stem about custom policy, cross-account use or audit separation needs a customer managed key.
+</Callout>
+
+<Callout title="KMS key policy first, IAM second">
+  A KMS key is the one resource where an IAM allow is not enough on its own: the key policy must allow the principal, or enable IAM policies for the account (the default key policy does). Cross-account needs the key policy to allow the other account and an IAM policy on the caller. AccessDenied on an SSE-KMS object while S3 permissions look fine usually means missing `kms:Decrypt` or `kms:GenerateDataKey`.
+</Callout>
+
+<Callout title="SSE-S3, SSE-KMS, DSSE-KMS, SSE-C, client-side">
+  Who holds the key and why: SSE-S3 (S3 holds it, default), SSE-KMS (you control and audit the KMS key), DSSE-KMS (two layers, for a multilayer rule, no bucket keys), SSE-C (you supply the key on each request, now blocked by default on new buckets), client-side (you encrypt before upload, S3 never sees plaintext). KMS request costs too high with SSE-KMS → S3 Bucket Key.
+</Callout>
+
+<Callout title="CloudHSM only for dedicated hardware">
+  KMS is the default answer for managed keys. Pick CloudHSM only when the stem says single-tenant, dedicated, a contract or regulation requiring HSMs you control, or non-AWS-managed key users. A KMS custom key store can combine both.
+</Callout>
+
+<Callout title="Certificate renewal: DNS-validated renews, imported does not">
+  ACM renews DNS-validated certificates in use by an integrated service on its own. Imported certificates are not renewed; you reimport a new one. Certificates are Regional, and CloudFront needs the certificate in US East (N. Virginia). Don't copy certificates between Regions: request or import in each.
+</Callout>
+
+<Callout title="Compliance mode versus governance mode">
+  Compliance mode: nobody, not even root, can delete or shorten retention. Governance mode: users with bypass permission can. Both need versioning for S3 Object Lock. A legal hold has no expiry. "Even administrators must not be able to delete" → compliance mode. Glacier Vault Lock is the same idea for the original Glacier vaults, but that service is closed to new customers.
+</Callout>
+
+<Callout title="Replication is not a backup, and not retroactive">
+  S3 replication needs versioning on both buckets, is asynchronous, and copies only new objects (use Batch Replication for existing ones). It also copies bad changes: a corrupted object is replicated too. Delete markers are not replicated by default. For point-in-time recovery and ransomware resilience, add versioning, Object Lock or AWS Backup with Vault Lock.
+</Callout>
+
+<Callout title="Macie, Config, Artifact, CloudTrail">
+  Macie finds sensitive data in S3. Config checks resource configuration against rules over time. Artifact gives AWS's own compliance reports and agreements (it does not check your resources). CloudTrail records API calls. Pick by the verb in the stem: find, evaluate, download, record.
+</Callout>
+
+<Callout title="Key rotation does not re-encrypt data">
+  Rotating a KMS key changes the key material for new operations only; old data stays encrypted under the old material, which KMS still keeps for decryption. Automatic rotation works for symmetric customer managed keys (default 365 days, custom 90 to 2,560). Asymmetric, HMAC and custom key store keys need manual rotation. AWS managed keys now rotate yearly, not every three years.
+</Callout>

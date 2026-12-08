@@ -1,0 +1,427 @@
+export const meta = {
+  taskId: '4.4',
+  updated: '2026-12-08',
+  tldr: 'Network cost is mostly data transfer and per-hour charges for gateways and links. Keep traffic inside one AZ and one Region where you can, send AWS-service traffic through free gateway endpoints instead of NAT gateways, serve repeat content from CloudFront, pick Direct Connect only for steady large flows, size VPN and Direct Connect to the real load, and throttle clients so the backend never has to scale for abuse.',
+  objectivesCovered: [
+    '4.4.1', '4.4.2', '4.4.3', '4.4.4', '4.4.5', '4.4.6', '4.4.7',
+    '4.4.8', '4.4.9', '4.4.10', '4.4.11', '4.4.12', '4.4.13', '4.4.14',
+  ],
+  services: [
+    'nat-gateway',
+    'nat-instance',
+    'vpc-endpoints',
+    'privatelink',
+    'transit-gateway',
+    'vpc-peering',
+    'direct-connect',
+    'site-to-site-vpn',
+    'cloudfront',
+    'global-accelerator',
+    'route-53',
+    'api-gateway',
+    'alb',
+    'nlb',
+  ],
+  links: [
+    { title: 'Amazon EC2 on-demand pricing: data transfer rules', url: 'https://aws.amazon.com/ec2/pricing/on-demand/' },
+    { title: 'Amazon VPC pricing (NAT gateway, regional NAT gateway)', url: 'https://aws.amazon.com/vpc/pricing/' },
+    { title: 'NAT gateway basics', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html' },
+    { title: 'Pricing for NAT gateways', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html' },
+    { title: 'Regional NAT gateways for automatic multi-AZ expansion', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html' },
+    { title: 'Compare NAT gateways and NAT instances', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html' },
+    { title: 'Gateway endpoints', url: 'https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html' },
+    { title: 'AWS PrivateLink pricing', url: 'https://aws.amazon.com/privatelink/pricing/' },
+    { title: 'What is VPC peering?', url: 'https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html' },
+    { title: 'What is AWS Transit Gateway?', url: 'https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html' },
+    { title: 'AWS Transit Gateway pricing', url: 'https://aws.amazon.com/transit-gateway/pricing/' },
+    { title: 'What is Direct Connect?', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html' },
+    { title: 'Direct Connect dedicated connections (port speeds)', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/dedicated_connection.html' },
+    { title: 'Direct Connect hosted connections (port speeds)', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html' },
+    { title: 'AWS Direct Connect pricing', url: 'https://aws.amazon.com/directconnect/pricing/' },
+    { title: 'AWS Direct Connect Resiliency Toolkit', url: 'https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html' },
+    { title: 'Tunnel options for your Site-to-Site VPN connection', url: 'https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html' },
+    { title: 'Site-to-Site VPN quotas (bandwidth)', url: 'https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html' },
+    { title: 'AWS Site-to-Site VPN pricing', url: 'https://aws.amazon.com/vpn/pricing/' },
+    { title: 'Accelerated Site-to-Site VPN connections', url: 'https://docs.aws.amazon.com/vpn/latest/s2svpn/accelerated-vpn.html' },
+    { title: 'What is Amazon CloudFront?', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html' },
+    { title: 'CloudFront flat-rate pricing plans', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html' },
+    { title: 'Amazon CloudFront pricing', url: 'https://aws.amazon.com/cloudfront/pricing/' },
+    { title: 'Amazon CloudFront FAQs (free tier, price classes, Origin Shield)', url: 'https://aws.amazon.com/cloudfront/faqs/' },
+    { title: 'Manage how long content stays in the CloudFront cache', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html' },
+    { title: 'What is AWS Global Accelerator?', url: 'https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html' },
+    { title: 'AWS Global Accelerator pricing', url: 'https://aws.amazon.com/global-accelerator/pricing/' },
+    { title: 'Amazon Route 53 pricing', url: 'https://aws.amazon.com/route53/pricing/' },
+    { title: 'Choosing between alias and non-alias records', url: 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html' },
+    { title: 'Throttle requests to your REST APIs in API Gateway', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html' },
+    { title: 'Elastic Load Balancing pricing', url: 'https://aws.amazon.com/elasticloadbalancing/pricing/' },
+    { title: 'How Elastic Load Balancing works (cross-zone load balancing)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html' },
+    { title: 'Network Load Balancers (cross-zone charges)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html' },
+    { title: 'Identifying opportunities with Cost Optimization Hub', url: 'https://docs.aws.amazon.com/cost-management/latest/userguide/cost-optimization-hub.html' },
+    { title: 'Detecting unusual spend with AWS Cost Anomaly Detection', url: 'https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html' },
+  ],
+}
+
+## Big idea
+
+[Task 3.4](/learn/3.4) designed networks for performance and reach. This task asks: **what does that traffic cost, and can the same result be had more cheaply?** Network spend is easy to overlook because it has no obvious "server" behind it. It comes from three places:
+
+1. **Data transfer.** AWS charges for data that leaves a service, crosses an Availability Zone, crosses a Region, or goes to the internet. Data coming **in** from the internet is free.
+2. **Per-hour charges for network components.** NAT gateways, interface endpoints, Transit Gateway attachments, VPN connections, Direct Connect ports, load balancers and accelerators all bill by the hour while they exist.
+3. **Per-GB processing charges** on top of the hours. A NAT gateway, an interface endpoint and a Transit Gateway each charge for every gigabyte that passes through.
+
+The cost-optimization moves follow from that: **keep traffic local, take the free path where one exists, cache what repeats, remove components you don't need, and size the rest to the real load.** The exam stems tell you the traffic pattern (who talks to whom, how much, how often) and ask for the cheapest design that still meets the stated requirement.
+
+A stem will usually answer these questions for you:
+
+- Does the traffic stay in one AZ, cross AZs, cross Regions, or leave to the internet?
+- Is the destination an AWS service that has a gateway endpoint (S3 or DynamoDB)?
+- Is the content cacheable, or personalised for each user?
+- Is the on-premises link steady and large, or occasional?
+- Is the traffic legitimate, or does it need rate limiting?
+
+## Key concepts
+
+### Cost allocation tags and multi-account billing for networking
+
+[Task 4.1](/learn/4.1) explains both in full. For networking:
+
+- **Many network costs sit on one resource that serves everyone**: a NAT gateway, a Transit Gateway or a Direct Connect port. Tag them (`Project`, `Environment`) and **activate** the tags so you can find the owner of a high NAT bill.
+- **Network cost is easier to see per account.** A shared networking account that owns the Transit Gateway and Direct Connect shows what the hub costs, and the data processing it generates, separately from the workloads.
+- **Data transfer out to the internet is priced in tiers** based on your aggregate usage across several services (EC2, S3, RDS and others), so the per-GB rate falls as volume grows.
+
+### Cost Explorer, Budgets and Cost and Usage Reports for networking
+
+[Task 4.1](/learn/4.1) has the full comparison. For networking:
+
+- **Cost Explorer** grouped by service and usage type shows which part of the bill is data transfer, NAT gateway hours and processing, or load balancer capacity.
+- **AWS Budgets** can alert when network-heavy services cross a threshold. **Cost Anomaly Detection** uses machine learning to flag unusual spend patterns, such as a deployment that suddenly sends terabytes through a NAT gateway.
+- **The Cost and Usage Report** gives line items per resource, so you can see which NAT gateway or endpoint caused the charge.
+
+### Data transfer cost rules
+
+This is the most testable part of the lesson. The rules below come from the EC2 data transfer pricing page. Prices are not stated here because they change. What matters is **whether a path is free or charged**.
+
+| Traffic | Charged? |
+|---|---|
+| **From the internet into AWS** (in) | **Free** |
+| **From AWS out to the internet** | Charged per GB, in tiers. The first **100 GB per month is free**, aggregated across all services and Regions (except China and GovCloud) |
+| **Between resources in the same AZ, using private IPs** (EC2, RDS, Redshift, ElastiCache, network interfaces) | **Free** |
+| **Between AZs in the same Region** | Charged **in each direction**: the sender pays for out and the receiver for in |
+| **Using a public or Elastic IPv4 address**, even between instances in one Region | Charged in each direction. Use **private IPs** inside the VPC |
+| **Between Regions** | Charged per GB leaving the source Region |
+| **EC2 to Amazon S3, DynamoDB and several other services in the same Region, through endpoints** | Data transfer is **free** (but a service in the path, such as a NAT gateway, a PrivateLink endpoint or Transit Gateway, adds its own processing charge) |
+| **From an AWS origin (S3, ALB, API Gateway) to CloudFront** | Free. CloudFront itself bills for delivery to viewers |
+| **Between an ALB and EC2 instances in the same VPC over private IPs** | Free |
+
+The patterns that follow:
+
+- **Keep chatty tiers in the same AZ** where the availability requirement allows. Spreading across AZs is right for production resilience, but a development environment that does the same pays for no benefit.
+- **Use private addresses and endpoints** instead of public paths.
+- **Put data where it is used.** Copying large data sets between Regions repeatedly is a recurring bill.
+- **Serve the internet from CloudFront, not directly.** Delivery from edge locations replaces much of the data transfer out of your Region, and a repeated request may not reach your origin at all.
+
+### Load balancing concepts and cost
+
+[Task 4.2](/learn/4.2) covers the choice between ALB, NLB and GWLB. The network cost angle:
+
+- Load balancers bill **per hour plus capacity units used per minute** (LCU, NLCU, GLCU).
+- **One Application Load Balancer can host many services** with path- or host-based rules, so avoid one load balancer per service.
+- **Cross-zone load balancing** is always on for an ALB, and **off by default for NLB and GWLB**. Turning it on for an NLB brings EC2 data transfer charges, because traffic then crosses AZs.
+- Traffic between an ALB and its targets in the same VPC over private IPs is free.
+
+### NAT gateways: NAT instance costs compared with NAT gateway costs
+
+A **NAT gateway** lets resources in private subnets reach the internet without being reachable from it. Its bill has two parts: **each hour the gateway exists**, and **each gigabyte it processes**, regardless of the traffic's source or destination. The processing charge is why NAT gateways surprise people: it is paid on top of any data transfer charge.
+
+| | NAT gateway | NAT instance |
+|---|---|---|
+| Managed by | AWS | You (patching, failover scripts, source/destination check disabled, building a NAT AMI) |
+| Availability | Redundant within its AZ. One per AZ for zone independence | A single instance unless you script failover |
+| Bandwidth | 5 Gbps, scaling automatically up to 100 Gbps | Limited by the instance type and size |
+| Cost basis | Hours plus per-GB processing | Instance hours (type and size) plus EBS. **No per-GB processing charge** |
+| Extra uses | None | Can act as a bastion host and do port forwarding |
+
+AWS recommends NAT gateways for their availability, bandwidth and low administration. The **NAT instance** can be cheaper for **very small, non-critical traffic**, such as a development account where the saving on hours and per-GB charges outweighs the work, and it is cheaper in per-GB terms for **moderate traffic** because it has no processing fee. It is the wrong choice for production: it is a single point of failure, someone must patch it, and its bandwidth is capped by the instance.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Lowest cost, small dev environment, small outbound traffic, can accept operational work" | NAT instance |
+| "Production, highly available, least operational overhead" | NAT gateway |
+| "Large outbound traffic and high throughput" | NAT gateway |
+| "Most of the NAT traffic is going to S3 or DynamoDB" | Gateway endpoint, not a NAT at all |
+
+### Configuring NAT gateway types: shared compared with one per Availability Zone
+
+A **zonal NAT gateway** lives in one AZ. That gives two designs for a three-AZ VPC:
+
+| Design | Hours cost | Data cost | Availability |
+|---|---|---|---|
+| **One shared NAT gateway** | Lowest (one) | Resources in other AZs send traffic **across AZs** to reach it, which adds cross-AZ data transfer | If its AZ fails, resources in the other AZs lose internet access |
+| **One NAT gateway per AZ**, each AZ's route table pointing at its own | Highest (one per AZ) | Traffic stays in its AZ | Zone-independent. AWS's recommendation |
+
+The decision is about the requirement. **Production** needs a NAT gateway per AZ for availability. **Dev and test** can use a single shared NAT gateway, accepting the cross-AZ charge and the single point of failure. AWS's own NAT pricing guidance says the same: keep resources in the same AZ as the NAT gateway, or create a NAT gateway in each AZ that has resources.
+
+**Regional NAT gateways** are a newer option. A regional NAT gateway is created for the **VPC** and **automatically expands and contracts across AZs** where your workloads run, so you use one NAT gateway ID and one route and no public subnet is needed.
+
+- You are billed for the **hours in each AZ where it operates**, plus data processing. A regional NAT running across three AZs bills three NAT gateway-hours for each hour.
+- Expansion to a new AZ can take **up to 60 minutes**, and until then traffic from that AZ is processed through an existing zone.
+- It supports **up to 32 IP addresses per AZ**, against 8 for a zonal gateway.
+- It **does not support private NAT**. Use zonal gateways for that.
+- It is the simpler answer for **availability with the least operational effort**, but it does not make NAT cheaper by itself. It automates the "one per AZ" design.
+
+### VPC endpoints: gateway compared with interface
+
+When resources in a private subnet call an AWS service, the traffic can go through a NAT gateway and out to the public endpoint, or through a **VPC endpoint** that stays on the AWS network.
+
+| | Gateway endpoint | Interface endpoint (AWS PrivateLink) |
+|---|---|---|
+| Services | **Amazon S3 and DynamoDB only** | Many AWS services, and your own or partner services |
+| How it works | A route in the route table points to the endpoint | A network interface with a private IP in your subnet |
+| Cost | **No additional charge** | **Billed per hour in each AZ** where it exists, plus **per GB processed** |
+
+The classic cost fix: **a private subnet reading and writing large amounts to S3 through a NAT gateway pays the NAT processing fee on every gigabyte. A free S3 gateway endpoint removes it.** For services without a gateway endpoint, an interface endpoint can still be cheaper than a NAT gateway when traffic is heavy, but it is not free: AWS's own NAT guidance tells you to weigh it with the PrivateLink pricing.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Private instances copy large data to S3 and the NAT bill is high" | S3 **gateway** endpoint |
+| "Same, for DynamoDB" | DynamoDB **gateway** endpoint |
+| "Private access to an AWS service that is not S3 or DynamoDB" | **Interface** endpoint |
+| "Reach a partner's service privately" | Interface endpoint (PrivateLink) |
+
+### Network routing, topology and peering: Transit Gateway compared with VPC peering
+
+| | VPC peering | AWS Transit Gateway |
+|---|---|---|
+| Model | One-to-one link between two VPCs, same or different account or Region | A central hub that many VPCs, VPNs and Direct Connect connections attach to |
+| Transitive routing | **No**: a VPC doesn't reach VPCs that it is not directly peered with | **Yes**, through the hub's route tables |
+| Cost | **No charge to create**. Data over a peering connection is **free within an AZ**, and charged across AZs and Regions | **Per hour for each attachment**, plus **per GB** of data sent from attachments to the gateway |
+| Scale | Becomes a mesh of connections as VPCs grow | One attachment per VPC |
+| Overlapping CIDRs | Not allowed between peered VPCs | Plan address ranges so they don't overlap |
+
+How to choose on cost:
+
+- **A few VPCs that exchange a lot of data** → **peering**. It has no hourly or processing fee.
+- **Many VPCs, on-premises connections, and a need for central routing and inspection** → **Transit Gateway**. You pay attachment-hours and data processing, in exchange for much simpler operations.
+- **High-volume traffic between two VPCs, even when a Transit Gateway exists** → consider a **direct peering** for that pair, so that the volume avoids the processing charge.
+
+Peering is cheaper per GB. Transit Gateway is cheaper in effort once the number of VPCs grows. The exam asks which constraint matters.
+
+### Network connectivity and connections: Direct Connect compared with VPN compared with internet
+
+Connecting an on-premises site to AWS has three options:
+
+| | Internet (public endpoints) | Site-to-Site VPN | AWS Direct Connect |
+|---|---|---|---|
+| Path | Public internet | Encrypted tunnels **over the internet** | **Dedicated private line** to an AWS location |
+| Cost basis | Data transfer out per GB; data in is free | **Per VPN connection-hour**, plus data transfer out | **Port-hours** for capacity, plus **data transfer out per GB**; **data transfer in is free** |
+| Setup | None | Quick: a configuration on both ends | Slower: needs a physical circuit at a Direct Connect location |
+| Throughput | Variable | Per tunnel limit (below) | 1, 10, 100 or 400 Gbps dedicated ports; hosted connections from 50 Mbps |
+| Consistency | Variable | Depends on the internet | Predictable |
+
+The cost-optimized choice depends on the traffic:
+
+- **Small or occasional traffic, or a quick start** → internet with TLS, or **VPN**. A VPN is the cheapest private option.
+- **Steady, large volume or latency-sensitive traffic** → **Direct Connect**. Its fixed cost is only worth paying when traffic is steady and large.
+- **A temporary link while Direct Connect is being installed, or as its backup** → **VPN**. Using a VPN as a low-cost backup path for a Direct Connect link is a common design (see the AWS Direct Connect Resiliency Toolkit for the resilience models).
+- **Many VPCs across Regions** → Direct Connect **gateway** with a transit virtual interface to a Transit Gateway.
+
+Direct Connect uses **virtual interfaces**: a **public** one for public services such as S3, a **private** one for a VPC, and a **transit** one for a Transit Gateway.
+
+### Selecting the appropriate bandwidth: one VPN compared with several, and Direct Connect speed
+
+**Site-to-Site VPN:**
+
+- Every VPN connection has **two tunnels**, in different AZs, for redundancy. Traffic from on premises to AWS uses both. AWS to on premises prefers one and fails over.
+- A **standard tunnel** supports **up to 1.25 Gbps**. A **large bandwidth tunnel** supports **up to 5 Gbps** and is available for connections that attach to a **Transit Gateway or Cloud WAN**.
+- To go beyond one connection's limit, use **ECMP** (equal-cost multipath) across several tunnels or connections, which needs a **Transit Gateway** and **dynamic routing** (BGP). ECMP is not supported with static routing.
+- You pay per VPN connection-hour, so more connections cost more. Add them only when measured traffic needs the bandwidth. ECMP aggregation is documented for VPN connections on a transit gateway.
+- An **accelerated VPN** uses AWS Global Accelerator to route traffic through the AWS edge location nearest the customer gateway, for a poor internet path. Check the pricing before using it, since it adds Global Accelerator to the design.
+
+**Direct Connect speed:**
+
+- **Dedicated connections**: 1, 10, 100 or 400 Gbps. **You can't change the port speed** after the request, so you create a new connection to change it.
+- **Hosted connections** from a Direct Connect Partner: 50, 100, 200, 300, 400 or 500 Mbps, or 1, 2, 5, 10 or 25 Gbps (25 Gbps only where 100 Gbps ports exist, and only some partners can offer 1 Gbps and above). The partner **can change the speed**.
+- **Size it to the load**, with headroom. For a site that moves about 200 Mbps of stock events, a 1 Gbps dedicated port is oversized, and a 200 or 500 Mbps hosted connection fits. Over-buying a 10 Gbps port bills port-hours for capacity that no one uses.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Need 3 Gbps to a VPC at the lowest cost, using the existing internet link" | VPN attached to a Transit Gateway with large bandwidth tunnels, or several VPN connections with ECMP |
+| "Steady 800 Mbps, low cost, may grow" | A hosted Direct Connect connection, since the partner can change speed |
+| "Steady 10 Gbps or more, ongoing" | Dedicated Direct Connect |
+| "Single VPN connection is a bottleneck" | More tunnels with ECMP on a Transit Gateway, or a large bandwidth tunnel |
+
+### Network services with use cases (DNS and Amazon Route 53)
+
+Route 53 is cheap, but there are ways to make it cheaper or dearer:
+
+- **Hosted zones** are billed per zone per month. A hosted zone deleted within 12 hours of creation isn't charged. Don't leave unused test zones around.
+- **Queries on public hosted zones are billed per million**, except **alias** queries to certain AWS resources, which are **free**. Those include **load balancers, CloudFront distributions, Elastic Beanstalk environments, API Gateway endpoints, VPC endpoints and S3 website endpoints**. A **CNAME** query is billed, and a CNAME pointing to another record in a Route 53 zone is billed as two queries.
+- **Queries on private hosted zones are free.**
+
+So the cost-aware design uses **alias records** to point the domain to CloudFront and load balancers, which is cheaper and also works at the zone apex, where a CNAME is not allowed. 
+
+### Determining strategic needs for content delivery networks and edge caching
+
+**Amazon CloudFront** caches content at edge locations. Repeat requests are served from the edge, so they don't use your origin, your compute or your Region's data transfer.
+
+Cost facts:
+
+- **Data transfer from AWS origins (S3, ALB, API Gateway) to CloudFront is free.** You pay CloudFront for delivery, not twice.
+- **Free tier:** under pay-as-you-go pricing, CloudFront includes **1 TB of data transfer out and 10 million requests per month**, across the account.
+- **Flat-rate pricing plans** are an alternative to pay-as-you-go: **Free, Pro, Business and Premium** tiers that bundle CloudFront delivery with WAF and DDoS protection, Route 53 DNS, a TLS certificate and S3 storage credits, with **no overage charges** and **no annual commitment**. They suit predictable monthly budgets. Pay-as-you-go suits custom configuration or large predictable spikes.
+- **Price classes** let you exclude the most expensive edge locations from a distribution, lowering delivery cost for a less global audience.
+- **Origin Shield** adds a central caching layer so fewer requests reach the origin.
+- A **longer cache duration** (TTL) means more requests served from the edge and fewer to the origin. Set long TTLs for images and static files, and use versioned file names to update them.
+
+Use a CDN when **content is cacheable and requested repeatedly by many users**, such as product images, video, CSS and JavaScript. Use it less when every response is personal and uncacheable, though CloudFront still helps with TLS termination and the optimized path to the origin.
+
+**AWS Global Accelerator** is **not a cache**. It gives you **static anycast IP addresses** (CloudFront now offers Anycast Static IPs as well, mainly for apex domains and IP allow-lists) and routes users over the AWS global network to the nearest healthy endpoint (ALB, NLB, EC2 or Elastic IP). You pay a **fixed hourly fee for each accelerator**, enabled or not, plus a **data transfer premium** per GB on the dominant traffic direction.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Cacheable static content, lowest cost to serve global users" | CloudFront |
+| "Reduce load and data transfer cost of an S3 origin" | CloudFront in front of S3 |
+| "Non-HTTP protocol (TCP or UDP), static IPs, fast regional failover" | Global Accelerator |
+| "Fast regional failover for TCP or UDP endpoints behind static IP addresses" | Global Accelerator |
+
+### Selecting an appropriate throttling strategy
+
+**Throttling** limits how many requests a client or the whole API can make, so that a burst or an abusive client can't drive your backend to scale (and bill) without limit, and so one tenant can't starve the others. It is also a cost control.
+
+**Amazon API Gateway** throttles with a **token bucket** (a steady rate plus a burst). When a client exceeds the limit it gets **HTTP 429 Too Many Requests** and should retry with back-off. There are four layers:
+
+- **AWS-wide limits** per Region that you can't change.
+- **Per-account limits** per Region, raised by request.
+- **Per-API, per-stage or per-method limits** that you set.
+- **Per-client limits** through **usage plans**: you create API keys for clients, attach them to a usage plan and set a **rate, a burst and a quota** (a cap on total requests over a period).
+
+Usage plans let Brightwater give partners different tiers, such as a small free plan and a larger paid one. Throttles and quotas apply on a best-effort basis, so treat them as targets, not hard guarantees.
+
+Other places to cap spend by limiting load:
+
+- **Lambda reserved concurrency** caps the concurrency of a function, so a flood can't drain the account's concurrency or overload a downstream database.
+- **DynamoDB**: provisioned capacity with a sensible maximum on auto scaling, or a maximum throughput on an on-demand table ([task 4.3](/learn/4.3)).
+- **Auto Scaling maximum size** limits how far a fleet can grow.
+- **A queue (Amazon SQS) in front of the backend** flattens bursts, so the backend can be sized for the average and not the peak ([task 3.2](/learn/3.2)).
+
+| If the stem says… | Choose… |
+|---|---|
+| "Different request limits for different customers" | API Gateway usage plans with API keys |
+| "A burst of requests must not make the database scale up" | Throttle at API Gateway and buffer with a queue |
+| "Protect one critical Lambda function from the rest" | Reserved concurrency |
+
+Don't mix up **throttling** (reject or slow excess requests) with **caching** (answer repeats without reaching the backend). Caching lowers cost for repeated requests. Throttling limits cost for excess ones.
+
+### Configuring network routes to minimize transfer costs
+
+This brings the rules together. For each flow, **choose the cheapest path that still meets the requirement**:
+
+| Flow | Expensive path | Cheaper path |
+|---|---|---|
+| Private subnet to S3 or DynamoDB | NAT gateway to the public endpoint | **Gateway endpoint** (free) |
+| Private subnet to another AWS service | NAT gateway | **Interface endpoint**, if traffic is heavy enough to justify its hourly cost |
+| Instance to instance, same Region | Public or Elastic IP | **Private IP**, same AZ where possible |
+| App tier to database across AZs | Cross-AZ on every call | Keep the busy pair in one AZ where the availability rule allows, or read from a replica in the same AZ |
+| Region to Region, repeated copies | Repeated inter-Region transfer | Copy once, cache, or place compute where the data is |
+| Content to internet users | Direct out of the Region | **CloudFront** (and free origin transfer) |
+| On premises to AWS, steady and large | Internet or VPN | **Direct Connect** |
+| VPC to VPC, heavy data | Through a Transit Gateway | **VPC peering** for the busy pair |
+| Users far from a Region, uncacheable | Public internet | **Global Accelerator**, or accelerated VPN for site links |
+
+### Reviewing existing workloads for network optimizations
+
+A network cost review is a short investigation with a fixed order:
+
+1. **Find where the money is.** In **Cost Explorer**, group by service and usage type, and look at data transfer, NAT gateway, load balancer and Transit Gateway lines. Use **Cost Anomaly Detection** to catch spikes. Use the **Cost and Usage Report** with Athena to find the specific resource.
+2. **Find what is sending the traffic.** **VPC Flow Logs** show which instances talk to which destinations and how much. **CloudWatch metrics** for a NAT gateway show bytes processed.
+3. **Match each finding to a fix**: gateway endpoint for S3 and DynamoDB traffic through NAT, CloudFront for repeated downloads, private IPs for public-IP traffic inside the VPC, same-AZ placement for chatty tiers, peering for heavy VPC-to-VPC flows.
+4. **Remove idle components.** Unused NAT gateways, idle interface endpoints, unattached Elastic IPs, forgotten VPN connections and load balancers with no targets all bill by the hour. **Cost Optimization Hub** collects recommendations across accounts.
+5. **Resize what stays.** Direct Connect and VPN capacity should match measured traffic.
+6. **Tag and budget.** So that the next change is visible.
+
+## At Brightwater
+
+After the first multi-account month, Bea Kowalski, the FinOps analyst, brings Jonas Feld, the platform and SRE lead, a surprise. The data transfer and NAT lines are larger than the compute for the data lake. Cost Explorer, grouped by usage type, and the NAT gateway CloudWatch metrics show three causes:
+
+- Rafael Ortiz's pipelines in private subnets write terabytes to S3 **through the NAT gateway**, paying processing on every gigabyte.
+- The product images are served to customers straight from S3 and the web tier. Customers in Europe and Asia-Pacific fetch the same photos again and again.
+- The development VPC has a NAT gateway in each of its three AZs, and the staging load balancer fronts nothing.
+
+Noor Haddad, the CTO, also asks about the warehouse sites, which send stock events through a VPN that is regularly saturated, and the partner API, which was flooded by one partner's retry bug last month.
+
+<Diagram caption="Brightwater's network after the review: a free S3 gateway endpoint, CloudFront in front of images, a VPN hub with ECMP, and throttled partner APIs.">
+  <Zone kind="edge" label="Edge">
+    <Flow>
+      <Node id="route-53" note="alias to CloudFront" />
+      <Node id="cloudfront" note="caches product images" />
+    </Flow>
+  </Zone>
+  <Zone kind="account" label="Production account">
+    <Zone kind="vpc" label="Data and web VPC">
+      <Row>
+        <Zone kind="private" label="Private subnets">
+          <Node label="Pipelines" note="write to S3" />
+        </Zone>
+        <Zone kind="public" label="Public subnets">
+          <Node id="alb" note="one ALB, path rules" />
+          <Node id="nat-gateway" note="one per AZ in production" />
+        </Zone>
+      </Row>
+      <Node id="vpc-endpoints" note="S3 gateway endpoint: no NAT processing" />
+    </Zone>
+    <Node id="api-gateway" note="usage plans and throttling for partners" />
+  </Zone>
+  <Zone kind="onprem" label="Warehouses">
+    <Flow>
+      <Node id="site-to-site-vpn" note="large bandwidth tunnels" />
+      <Node id="transit-gateway" note="hub with ECMP" />
+    </Flow>
+  </Zone>
+</Diagram>
+
+What changed:
+
+- **S3 gateway endpoint.** A free gateway endpoint for S3 goes into the VPC, and the route tables send S3 traffic to it. The NAT processing charge on the pipeline traffic disappears.
+- **CloudFront.** Product images are served through **CloudFront** with long cache durations and versioned names. Transfer from S3 to CloudFront is free, and most requests no longer reach S3. Route 53 uses an **alias** record to CloudFront, which is not billed per query.
+- **NAT gateways.** Production keeps one NAT gateway per AZ for resilience. In development and staging, Jonas Feld's team uses a **single shared NAT gateway**, accepting that they cross AZs and that a zone failure takes out internet access for a dev environment. Idle staging load balancers and unattached Elastic IPs are deleted.
+- **Warehouse links.** Each warehouse had two VPN connections and still hit the limit. The sites move to a **Transit Gateway** with **large bandwidth tunnels** and ECMP over dynamic routing. If sustained load keeps growing, a hosted Direct Connect connection sized to the measured traffic is the next step, with the VPN as backup. Aiko Tanaka, the security lead, confirms that encryption in transit stays on.
+- **Partner throttling.** The partner API uses API Gateway **usage plans**: each partner has an API key, a rate, a burst and a monthly quota. The partner with the retry bug now gets HTTP 429 responses instead of making the backend scale.
+- **Review loop.** A **budget** with anomaly alerts is set on the networking account, and Bea Kowalski reviews data transfer by usage type each month.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="Which data transfer is free?">
+  Into AWS from the internet is free. Within one AZ over private IPs is free. Through a gateway endpoint to S3 or DynamoDB in the same Region is free. Across AZs is charged in each direction. Using public or Elastic IPs inside a Region is charged. Out to the internet is charged after the first 100 GB a month.
+</Callout>
+
+<Callout title="NAT gateway processing is the hidden cost">
+  A NAT gateway bills hours plus every gigabyte processed. Heavy traffic from private subnets to S3 or DynamoDB should use a free gateway endpoint instead. Interface endpoints are not free: they bill per hour in each AZ and per GB.
+</Callout>
+
+<Callout title="One NAT gateway or one per AZ?">
+  One shared NAT gateway is the cheapest on hours, but it adds cross-AZ data charges and is a single point of failure for the other AZs. Production uses one per AZ, and dev or test can share one. A regional NAT gateway automates the per-AZ design, bills for each AZ it operates in, and does not support private NAT.
+</Callout>
+
+<Callout title="NAT instance or NAT gateway?">
+  The NAT instance has no per-GB processing fee and can be cheapest for small, non-critical traffic, but you manage it and it is a single point of failure with limited bandwidth. For production or high throughput, AWS recommends the NAT gateway.
+</Callout>
+
+<Callout title="Peering or Transit Gateway?">
+  VPC peering has no hourly or processing fee but isn't transitive and needs one link per pair. Transit Gateway adds attachment-hours and per-GB processing in exchange for hub-and-spoke routing. Few VPCs with heavy traffic means peering. Many VPCs with central routing means Transit Gateway.
+</Callout>
+
+<Callout title="Direct Connect is not always the cheap answer">
+  Direct Connect charges port-hours and data out per GB (data in is free), and it takes time to set up. It pays off for steady, large flows. A VPN is the cheaper private option for small traffic, and a good backup path. Dedicated port speeds can't be changed, while a partner can change a hosted connection's speed.
+</Callout>
+
+<Callout title="VPN bandwidth limits and ECMP">
+  A standard VPN tunnel carries up to 1.25 Gbps, and a large bandwidth tunnel up to 5 Gbps on a Transit Gateway or Cloud WAN connection. Adding bandwidth beyond that needs ECMP with dynamic routing on a Transit Gateway. Static routing can't use ECMP.
+</Callout>
+
+<Callout title="CloudFront, Global Accelerator and throttling are different tools">
+  CloudFront caches, and origin-to-CloudFront transfer is free. Global Accelerator gives static IPs and a faster path but no cache, and bills a fixed hourly fee plus a data transfer premium. API Gateway usage plans throttle per client, and throttling limits excess requests while caching answers repeated ones.
+</Callout>

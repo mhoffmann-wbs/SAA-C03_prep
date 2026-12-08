@@ -1,0 +1,381 @@
+export const meta = {
+  taskId: '4.3',
+  updated: '2026-12-08',
+  tldr: 'Database cost comes from instance or capacity hours, storage, I/O, backups and licences. Use DynamoDB on-demand for unpredictable load and provisioned (with reserved capacity or Database Savings Plans) for steady load, Aurora Serverless v2 for variable relational load, caching and RDS Proxy before bigger instances, short backup retention, the right engine to avoid licence fees, and DMS to move to it.',
+  objectivesCovered: [
+    '4.3.1', '4.3.2', '4.3.3', '4.3.4', '4.3.5', '4.3.6', '4.3.7', '4.3.8', '4.3.9',
+    '4.3.10', '4.3.11', '4.3.12', '4.3.13', '4.3.14',
+  ],
+  services: [
+    'dynamodb',
+    'dynamodb-capacity-modes',
+    'aurora',
+    'rds',
+    'read-replicas',
+    'rds-proxy',
+    'elasticache',
+    'redshift',
+    'dms',
+    'backup',
+    'savings-plans',
+    'cost-allocation-tags',
+  ],
+  links: [
+    { title: 'DynamoDB throughput capacity (on-demand and provisioned)', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html' },
+    { title: 'DynamoDB provisioned capacity mode', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html' },
+    { title: 'DynamoDB on-demand capacity mode', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html' },
+    { title: 'DynamoDB reserved capacity', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/reserved-capacity.html' },
+    { title: 'Considerations when choosing a DynamoDB table class', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithTables.tableclasses.html' },
+    { title: 'Using time to live (TTL) in DynamoDB', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html' },
+    { title: 'Using Aurora serverless', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html' },
+    { title: 'How Aurora serverless works (ACUs and capacity)', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html' },
+    { title: 'Scaling to zero ACUs with automatic pause and resume', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html' },
+    { title: 'Amazon Aurora storage and reliability (Standard and I/O-Optimized)', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html' },
+    { title: 'Reserved DB instances for Amazon RDS', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html' },
+    { title: 'Savings Plans types (Database Savings Plans)', url: 'https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html' },
+    { title: 'Database Savings Plans', url: 'https://aws.amazon.com/savingsplans/database-pricing/' },
+    { title: 'Working with DB instance read replicas', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html' },
+    { title: 'Amazon RDS Proxy', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html' },
+    { title: 'Amazon RDS Proxy pricing', url: 'https://aws.amazon.com/rds/proxy/pricing/' },
+    { title: 'Caching strategies for Amazon ElastiCache', url: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html' },
+    { title: 'What is Amazon ElastiCache?', url: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html' },
+    { title: 'Introduction to backups (Amazon RDS)', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html' },
+    { title: 'Backup retention period (Amazon RDS)', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html' },
+    { title: 'Amazon RDS Extended Support', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support.html' },
+    { title: 'Licensing for Amazon RDS for Oracle', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Oracle.Concepts.Licensing.html' },
+    { title: 'Amazon Redshift cluster management (node types and managed storage)', url: 'https://docs.aws.amazon.com/redshift/latest/mgmt/working-with-clusters.html' },
+    { title: 'Amazon Redshift columnar storage', url: 'https://docs.aws.amazon.com/redshift/latest/dg/c_columnar_storage_disk_mem_mgmnt.html' },
+    { title: 'Amazon Redshift reserved nodes', url: 'https://docs.aws.amazon.com/redshift/latest/mgmt/purchase-reserved-node-instance.html' },
+    { title: 'Pausing and resuming an Amazon Redshift cluster', url: 'https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html' },
+    { title: 'What is Amazon Timestream for LiveAnalytics?', url: 'https://docs.aws.amazon.com/timestream/latest/developerguide/what-is-timestream.html' },
+    { title: 'What is AWS Database Migration Service?', url: 'https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html' },
+    { title: 'Working with AWS DMS Serverless', url: 'https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.html' },
+    { title: 'Running homogeneous data migrations in AWS DMS', url: 'https://docs.aws.amazon.com/dms/latest/userguide/dm-migrating-data.html' },
+    { title: 'Organizing and tracking costs using AWS cost allocation tags', url: 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html' },
+    { title: 'Managing your costs with AWS Budgets', url: 'https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html' },
+  ],
+}
+
+## Big idea
+
+[Task 3.3](/learn/3.3) was about choosing a database for performance and scale. This task asks the cost question: **given the access pattern, which database, in which capacity mode, with what retention, costs the least?** Databases are expensive in four ways, and a stem will pull on one of them:
+
+1. **Compute capacity.** An RDS or Aurora instance bills for every hour it runs, however busy it is. DynamoDB bills for the capacity you provision, or for each request in on-demand mode.
+2. **Storage and I/O.** Storage grows, and some engines charge for each I/O request.
+3. **Backups and copies.** Snapshots, replicas and cross-Region copies all cost money to keep.
+4. **Licences and support.** Commercial engines add a licence fee to the hour. An old engine version past its support date adds a fee for extended support.
+
+The exam's answers follow a few patterns: **pay per use when load is unpredictable, commit when it is steady, add a cache or proxy before buying a bigger instance, keep only the backups you need, and choose an engine without a licence fee when the stem allows a migration.**
+
+A stem will usually answer these questions for you:
+
+- Is the load steady, spiky, or mostly idle?
+- Are reads repeated (cacheable), or each one different?
+- How long must backups and data be kept?
+- Is a commercial licence in play, and can the engine change?
+- Is the data relational, key-value, columnar for analytics, or time series?
+
+## Key concepts
+
+### Cost allocation tags and multi-account billing for databases
+
+[Task 4.1](/learn/4.1) explains both in full. For databases:
+
+- **Tag every database resource**: RDS instances and clusters, DynamoDB tables, ElastiCache clusters and their snapshots, so that `Project` and `Environment` show up once activated as cost allocation tags. Snapshots cost money long after an instance is deleted, and untagged snapshots are the usual source of mystery database spend.
+- **Consolidated billing in AWS Organizations** shares commitments across accounts. A Database Savings Plan or an RDS Reserved Instance bought centrally can apply to databases in other accounts.
+- **One account per environment** makes the production database bill separate from development in Cost Explorer without any tagging effort.
+
+### Cost Explorer, Budgets and Cost and Usage Reports for databases
+
+[Task 4.1](/learn/4.1) has the full comparison. The database uses:
+
+- **Cost Explorer** shows database cost by service and by usage type. The DynamoDB documentation itself says to use Cost Explorer and the Cost and Usage Report to compare storage cost and throughput cost when you choose a table class. It also gives Reserved Instance and Savings Plans recommendations.
+- **AWS Budgets** can alert on RI and Savings Plans utilization and coverage.
+- **The Cost and Usage Report** (CUR 2.0 through Data Exports) lets you query per-resource database cost, such as the cost of every snapshot, with Athena.
+
+### Database types and services
+
+Match the data model first, because the wrong model costs more than any discount can recover. [Task 3.3](/learn/3.3) has the full list. The cost angle:
+
+| Data and access | Service | Cost shape |
+|---|---|---|
+| Relational, transactions, SQL | **Amazon RDS** | Instance hours, storage, I/O (engine-dependent), backups, licence |
+| Relational, high scale, MySQL or PostgreSQL compatible | **Amazon Aurora** | Instance or ACU hours, storage, and I/O (unless I/O-Optimized) |
+| Key-value or document at any scale, single-digit millisecond | **Amazon DynamoDB** | Per request (on-demand) or per provisioned capacity unit, plus storage |
+| In-memory cache | **Amazon ElastiCache** | Node hours, or serverless usage |
+| Analytics over large data (columnar) | **Amazon Redshift** | Node or serverless compute, plus managed storage |
+
+The cost rule: **a purpose-built service avoids paying for the wrong features.** Forcing a key-value workload into a large RDS instance, or analytics into an OLTP database, burns money on both sides.
+
+### Database capacity planning (capacity units)
+
+Each service has its own unit of capacity, and the exam tests the units.
+
+**DynamoDB** counts in **capacity units**. For an item up to 4 KB, one **read capacity unit (RCU)** is one strongly consistent read per second, or two eventually consistent reads per second. One **write capacity unit (WCU)** is one write per second for an item up to 1 KB. Larger items use more units. In on-demand mode the same ideas are billed per request as read and write **request units**.
+
+| Mode | You pay | Choose it when… |
+|---|---|---|
+| **On-demand** | Per read and write request. No capacity to plan. Scales instantly to any previously reached traffic level, and AWS calls it the default and recommended option for most workloads | Traffic is unpredictable, spiky, new, or mostly idle. You pay only for the requests made, plus storage |
+| **Provisioned** | The capacity you provision per hour, **used or not** | Traffic is steady and predictable. **Auto scaling** adjusts the provisioned capacity as load changes |
+| **Provisioned plus reserved capacity** | A one-time partial upfront payment and a discounted hourly rate for a committed amount | Steady traffic you can forecast for a year or more |
+
+Reserved capacity facts:
+
+- It is for **provisioned** tables in the **Standard** table class only. It is not available for on-demand mode or the Standard-IA class.
+- You buy in blocks of **100 RCUs or WCUs**, for **one year** (or three years in select Regions), in one Region. You can't sell, cancel or transfer it.
+- You pay for the committed amount whether you use it or not, and capacity above it is billed at normal provisioned rates.
+
+On-demand mode can also **cap** throughput. You can set a maximum read or write rate per table or index to keep a surprise surge from becoming a surprise bill.
+
+**DynamoDB table classes.** **Standard** has lower throughput cost. **Standard-IA** has lower storage cost, with the same performance. Standard-IA helps when **storage is the dominant cost**, specifically when storage exceeds about half of the table's throughput cost. Think order history and logs.
+
+**Aurora Serverless v2** counts in **Aurora capacity units (ACUs)**. One ACU is about 2 GiB of memory plus matching CPU and networking. You set a minimum and a maximum, and Aurora scales between them. Billing is by ACU-hour.
+
+**RDS and Aurora provisioned** count in instance hours of a chosen class. Capacity planning means choosing the smallest class that meets load, which [Compute Optimizer](/learn/4.2) can recommend for RDS and Aurora.
+
+### Determining cost-effective database services (DynamoDB compared with RDS, and serverless)
+
+Use these checks:
+
+| If the stem says… | Choose… |
+|---|---|
+| "Key-value lookups, unpredictable traffic, no capacity planning" | DynamoDB on-demand |
+| "Key-value lookups, steady, forecastable for a year" | DynamoDB provisioned with auto scaling, plus reserved capacity |
+| "Relational, SQL joins, variable or spiky load" | Aurora Serverless v2 |
+| "Relational, steady load, 24/7" | Provisioned RDS or Aurora, with a Reserved Instance or Database Savings Plan |
+| "Dev or test database that is idle at night" | Aurora Serverless v2 with auto-pause, or stop the RDS instance |
+| "Relational data, but only simple key lookups" | Consider DynamoDB: no instance hours at all |
+
+**Aurora Serverless v2** is the only serverless version of Aurora now, since v1 reached end of life. It scales in small steps, and you can set the minimum to **zero ACUs**. A cluster at zero **auto-pauses** when it has no connections for a set time, and while paused you aren't charged for instance capacity (storage still is). Resume typically takes about 15 seconds, and 30 seconds or more if the instance was paused more than 24 hours, so it suits dev, test and rarely used applications and not a latency-sensitive front end.
+
+Serverless is not always cheaper. A database busy all day, every day, usually costs less on provisioned instances with a commitment. Serverless pays off when load **varies a lot** or the database is **idle for long stretches**.
+
+**Commitments for relational databases:**
+
+- **RDS Reserved Instances** commit to a one- or three-year term for a specific Region, engine, instance type and licence type. For RDS for MySQL, MariaDB and PostgreSQL they are **size-flexible** within the same family, so the discount follows a resize. They are not size-flexible for SQL Server and Oracle License Included.
+- **Database Savings Plans** are new: a **one-year** commitment, in dollars per hour, that applies across Aurora, RDS, DynamoDB, ElastiCache, DocumentDB, Neptune, Keyspaces, DMS, OpenSearch Service and Timestream, for provisioned and serverless usage, whatever the engine, family, size or Region. For one workload you **can't combine** a Database Savings Plan with RDS Reserved Instances or DynamoDB reserved capacity, but you can use each on different workloads. Choose a Database Savings Plan when engines or sizes will change, and Reserved Instances or reserved capacity when the configuration is fixed.
+
+### Aurora Standard compared with Aurora I/O-Optimized
+
+Aurora storage has two configurations:
+
+| | Aurora Standard | Aurora I/O-Optimized |
+|---|---|---|
+| I/O charges | Per million I/O requests | **None** |
+| Instance and storage price | Lower | Higher |
+| Cheaper when… | I/O is under about 25 percent of total Aurora spend | I/O is **25 percent or more** of total Aurora spend |
+| Switching | To I/O-Optimized once every 30 days | Back to Standard at any time |
+
+The test is a ratio. Read the stem for "I/O-intensive", "unpredictable I/O charges" or "I/O is a large share of the bill", and choose I/O-Optimized. A low-traffic database whose I/O is small stays on Standard. I/O-Optimized also makes the bill more predictable.
+
+### Database replication and read replicas
+
+A **read replica** is a read-only copy of the database kept in sync asynchronously. It is a way to **scale reads**, and to move reporting queries off the primary ([task 3.3](/learn/3.3)).
+
+Cost facts:
+
+- RDS read replicas are **billed as standard DB instances** at the rate of their class. A replica is a second instance you pay for.
+- Replicating inside a Region has **no data transfer charge**. A **cross-Region** replica does add transfer cost.
+- Replicas don't reduce the primary's cost. They let it avoid growing.
+
+Use a replica when reads are **varied and need fresh data**, such as reporting. Don't add one just to handle repeated reads of the same data. That is a job for a cache.
+
+### Caching strategies and the cost of reads
+
+A cache stores answers in memory so repeated requests don't reach the database. ElastiCache supports the **Valkey, Memcached and Redis OSS** engines, in **serverless** or **node-based** form.
+
+| Strategy | How it works | Cost angle |
+|---|---|---|
+| **Lazy loading** | Load into the cache only on a miss | The cache holds only data that is asked for. A miss costs a database read |
+| **Write-through** | Update the cache whenever the database is written | Fresher data and fewer misses, but you cache data that may never be read |
+| **Adding TTL** | Expire entries after a time | Limits stale data and keeps memory use in check |
+
+When is caching cheaper than a read replica, or a bigger instance?
+
+| Situation | Cheapest answer |
+|---|---|
+| Many repeated reads of the same hot items (product pages, sessions, leaderboards) | **Cache.** One cache hit replaces a database read, so a small cache can stand in for several replicas |
+| Many different, complex queries, such as reports | **Read replica**, since each query is different and can't be served from a cache |
+| Read volume is moderate, and the main problem is peaks | Cache plus auto scaling |
+| Brief peaks on a DynamoDB table | Provisioned capacity with auto scaling, or on-demand. For heavy repeated reads, DynamoDB Accelerator is a cache built for DynamoDB |
+
+The principle: **reduce the number of expensive operations before you buy capacity for them.**
+
+### Database connections and proxies
+
+Every database connection uses memory on the database server. Applications that open many short connections, such as Lambda functions or large web fleets, can exhaust connections and force you to **buy a larger instance just to hold connections**.
+
+**Amazon RDS Proxy** sits between the application and the database. It **pools and shares connections**, queues or throttles requests it can't serve at once, and reconnects to a standby during failover while keeping client connections. It can enforce IAM authentication and keep credentials in AWS Secrets Manager.
+
+Cost view:
+
+- RDS Proxy is billed **per vCPU per hour** of the database instance for provisioned instances, or **per ACU-hour** for Aurora Serverless. So it is a cost you add.
+- It pays off when it lets you **run a smaller instance** and stops connection storms from causing outages and over-sizing.
+- The proxy must be in the same VPC as the database and can't be publicly accessible.
+
+Choose RDS Proxy for **spiky connection counts, Lambda to RDS and fast failover**. Don't add it to a steady application with few connections.
+
+### Data retention policies
+
+**Retention** is the rule for how long data stays in each place. Cost grows with everything you keep, so each data set needs a rule:
+
+- **Delete expired data automatically.** **DynamoDB TTL** removes expired items without consuming write capacity, typically within a few days of expiry.
+- **Archive instead of keeping hot.** Old rows can be exported to S3, then moved by lifecycle rules to cheaper classes ([task 4.1](/learn/4.1)). Keeping seven years of orders in the primary database means paying instance and I/O cost for data nobody queries.
+- **Use the right table class.** DynamoDB Standard-IA for rarely read data that must stay in the table.
+- **Align with compliance.** The legal minimum sets the earliest deletion. The business need sets the real one. Document both.
+
+### Designing appropriate backup and retention policies (snapshot frequency)
+
+RDS creates **automated backups**, which support point-in-time recovery, and you can take **manual snapshots**.
+
+- **Retention period.** For automated backups, **0 to 35 days**. A value of 0 turns automated backups off. The default is 7 days when you create a DB instance in the console, and 1 day through the API or CLI.
+- **Free allowance.** RDS provides free backup storage equal to **100 percent of the total provisioned database storage** in the account and Region. You pay for backup storage beyond that.
+- **Manual snapshots stay until you delete them.** They outlive the instance, and they are a common source of cost. When you delete a DB instance you can choose whether to retain its automated backups.
+- **Copies add cost.** A snapshot copied to another Region adds storage in that Region, and the transfer.
+
+How to pick the policy:
+
+| Requirement | Policy |
+|---|---|
+| Restore to any point in the last week | Automated backups, 7 days |
+| Dev and test, rebuildable | Short retention (1 to 3 days), or none |
+| Long-term compliance copies | A small number of manual or AWS Backup snapshots, expiring on schedule |
+| Disaster recovery in another Region | Cross-Region copies of only the critical databases |
+
+Snapshot **frequency** matters less than **retention**: the cost is in keeping hundreds of snapshots for years, not in taking one more. Storage is billed for the total of all backups beyond the free allowance. Use AWS Backup plans to apply the same expiring schedule across databases.
+
+### Determining an appropriate database engine (MySQL compared with PostgreSQL, and licensing)
+
+Engine choice has a cost side:
+
+- **Open-source engines** (MySQL, MariaDB, PostgreSQL) carry **no licence fee**. Aurora is MySQL- and PostgreSQL-compatible, so no engine licence either.
+- **Commercial engines** (Oracle, SQL Server, Db2) add a licence cost to the hourly price. RDS for Oracle has two options: **License Included** or **Bring Your Own License (BYOL)**. BYOL helps only if you already own licences that qualify.
+- **Reserved Instances** match the licence type, so a BYOL discount doesn't apply to a licence-included instance.
+- **Dedicated Hosts** are one way to meet host-based licence terms ([task 4.2](/learn/4.2)).
+- **Old versions cost extra.** **RDS Extended Support** lets you keep running a major version after its end of standard support, for an additional cost. Upgrading removes the charge. A cost review should list databases still enrolled.
+
+Choosing between MySQL and PostgreSQL is usually a **compatibility** question, not a cost one: both are free engines. The exam answer follows the application. If the stem says "the application uses PostgreSQL extensions", choose PostgreSQL. If it is MySQL-based, choose MySQL. Cost then comes from Aurora, instance size and commitments.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Reduce licensing cost of a commercial database" | Migrate to an open-source or Aurora engine (heterogeneous migration) |
+| "Keep existing Oracle licences" | RDS for Oracle with BYOL |
+| "Database past end of standard support is billing extra" | Upgrade the major version |
+
+### Determining cost-effective database types (columnar compared with time series)
+
+**Columnar (Amazon Redshift).** A column store keeps each column together, so an analytic query that touches a few columns reads far less data. That is why it is cheaper and faster than running big aggregations on an OLTP database.
+
+- **RA3 and RG nodes** use **managed storage**: compute and storage are scaled and billed **separately**, and data beyond the local SSDs moves to S3 automatically at the same storage rate.
+- **Redshift Serverless** removes node management and scales with the query load.
+- **Reserved nodes** give a discount for a one- or three-year commitment on steady warehouses.
+- **Pause and resume** a provisioned cluster that is only needed at certain times. While paused, on-demand billing is suspended and **only storage is charged**.
+
+Use Redshift for large analytic scans and aggregations. Don't use it for high-rate single-row transactions.
+
+**Time series.** A **time series database** stores values stamped with time (sensor readings, metrics) and is built to ingest at high rate, query by time range, and age data into cheaper storage. **Amazon Timestream** is AWS's purpose-built option. It keeps recent data in memory and moves older data to a lower-cost tier by a policy you define. It is not on the exam guide's service list, so you should recognize the concept more than the product. Today AWS's documentation points readers looking for similar capabilities to Timestream for InfluxDB. Time series data can also be stored in DynamoDB (with TTL and Standard-IA) or in S3 for analysis. The cost question is the same: **keep hot data in a fast store only as long as it is queried.**
+
+| If the stem says… | Choose… |
+|---|---|
+| "Analytic queries over terabytes, few columns per query" | Redshift (columnar) |
+| "A warehouse used only at month end" | Redshift Serverless, or pause the cluster |
+| "High-rate time-stamped readings, recent data hot, old data cheap" | A time series store with tiered retention |
+| "Key lookups by ID" | DynamoDB |
+
+### Migrating schemas and data to different locations or engines
+
+**AWS Database Migration Service (DMS)** moves databases and keeps the source and target in sync, for one-time or ongoing change replication. It has several parts:
+
+- **DMS Fleet Advisor** discovers your source servers, databases and schemas.
+- **DMS Schema Conversion** (and the downloadable **AWS Schema Conversion Tool**) assesses and **converts schemas** when the engine changes.
+- **DMS replication** moves the data and ongoing changes. At its base, DMS is a server in AWS that runs replication software, and the **DMS Serverless** option **provisions and scales that capacity for you** and bills for use, so you don't pay for an idle or oversized replication instance.
+- **Homogeneous data migrations** use the native database tools to move data to the **same engine** (for example MySQL to RDS for MySQL, or to Aurora, or Amazon DocumentDB).
+
+| Migration | Tool | Cost note |
+|---|---|---|
+| Same engine to AWS (MySQL to RDS for MySQL) | DMS homogeneous migration, or native backup and restore | Simplest, no schema conversion |
+| Different engine (Oracle to Aurora PostgreSQL) | DMS plus Schema Conversion | Removes the commercial licence, but conversion and testing are effort |
+| Continuous replication during cutover | DMS ongoing replication | Pay for the replication capacity only while it runs. Stop it after cutover |
+| Large one-off with spare time | Native dump and load | May avoid DMS cost |
+
+Plan to **stop DMS resources after cutover**, since replication capacity bills while it runs.
+
+## At Brightwater
+
+Noor Haddad, the CTO, asks Bea Kowalski, the FinOps analyst, why the database line is the second-biggest item on the bill. Bea groups Cost Explorer by tag and usage type and, with Rafael Ortiz from data engineering, finds five causes:
+
+- The orders database is an Oracle instance on a large size, with **License Included**, mostly because it needs many connections from Lambda functions.
+- The **product catalogue** table in DynamoDB is provisioned for the flash-sale peak all year.
+- A **reporting** read replica runs the same large queries every hour, and a second replica handles the same product lookups the website repeats.
+- The recommendations data mart is a **provisioned** RDS database that is idle overnight.
+- Manual **snapshots** from two years of tests fill the backup storage.
+
+<Diagram caption="Brightwater's databases after the cost review: Aurora with a proxy and cache, DynamoDB on-demand for the catalogue, Redshift for analytics, and DMS for the migration.">
+  <Zone kind="account" label="Production account">
+    <Zone kind="vpc" label="Orders VPC">
+      <Row>
+        <Node id="lambda" note="many short connections" />
+        <Node id="rds-proxy" note="pools connections" />
+        <Node id="aurora" note="PostgreSQL-compatible, I/O-Optimized" />
+      </Row>
+      <Row>
+        <Node id="elasticache" note="caches repeated product lookups" />
+        <Node id="dynamodb-capacity-modes" note="catalogue on-demand, Standard-IA for order history" />
+      </Row>
+    </Zone>
+  </Zone>
+  <Zone kind="account" label="Data account">
+    <Row>
+      <Node id="redshift" note="analytics, paused outside reporting hours" />
+      <Node id="dms" note="Oracle to Aurora, then stopped" />
+    </Row>
+  </Zone>
+</Diagram>
+
+What changed:
+
+- **Engine.** With Aiko Tanaka, the security lead, reviewing the data handling, Rafael's team uses **DMS with Schema Conversion** to move the orders database from Oracle to **Aurora PostgreSQL-compatible**, which removes the licence fee. They stop the DMS tasks once cutover is done.
+- **Connections.** **RDS Proxy** pools connections from Lambda so that the database no longer needs a large instance only to hold them.
+- **I/O.** The order database does a lot of I/O. Bea compares the cost and finds I/O is above a quarter of Aurora spend, so the cluster switches to **I/O-Optimized**.
+- **Caching.** The repeated product lookups go to **ElastiCache** with lazy loading and a TTL, and the second replica is removed. The reporting replica stays, because the report queries are different every time.
+- **DynamoDB.** The catalogue moves to **on-demand** with a maximum throughput cap, since traffic is spiky. The order history table moves to the **Standard-IA** class, because storage is its main cost.
+- **Analytics.** The recommendations mart moves to **Redshift Serverless**, and the legacy provisioned cluster is paused outside reporting hours until it is retired.
+- **Backups and retention.** Automated backups stay at seven days for production and one day for development. Old manual snapshots are deleted, and the long-term copies move to a single AWS Backup plan that expires them on schedule. DynamoDB TTL deletes expired carts.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="DynamoDB: on-demand or provisioned?">
+  Unpredictable, spiky or new tables → on-demand (AWS now calls it the default and recommended mode). Steady, predictable load → provisioned with auto scaling, and reserved capacity when it is forecastable for a year. Reserved capacity does not apply to on-demand tables or to the Standard-IA class.
+</Callout>
+
+<Callout title="Aurora Serverless v2 is not always cheaper">
+  It wins when load varies a lot or the database is idle for long periods, especially with a minimum of zero ACUs and auto-pause. A database that is busy all day usually costs less on provisioned instances with a commitment. Aurora Serverless v1 no longer exists.
+</Callout>
+
+<Callout title="Aurora Standard or I/O-Optimized">
+  Compare I/O spend with total Aurora spend. At about 25 percent or more, I/O-Optimized is cheaper and removes per-request I/O charges. Below that, Standard is cheaper.
+</Callout>
+
+<Callout title="Replica or cache?">
+  A read replica is a second instance you pay for, good for varied queries that need fresh data. A cache is cheaper per read when the same items are read again and again. The cheapest answer to repeated reads is usually the cache.
+</Callout>
+
+<Callout title="RDS Proxy saves instance size, not requests">
+  RDS Proxy pools connections, so it helps spiky connection counts such as Lambda to RDS, and it speeds failover. It is billed per vCPU of the database, so it is an extra cost that must be won back by a smaller instance.
+</Callout>
+
+<Callout title="Database Savings Plans compared with Reserved Instances">
+  Database Savings Plans are a one-year dollars-per-hour commitment that follows you across engines, sizes and Regions, and cover serverless too. RDS Reserved Instances and DynamoDB reserved capacity fit a fixed configuration. You can't stack both on the same workload.
+</Callout>
+
+<Callout title="Backups: retention, not frequency, drives cost">
+  Automated backup retention is 0 to 35 days, with free backup storage up to the size of provisioned storage. Manual snapshots stay until deleted, so they are the usual hidden cost, and cross-Region copies add storage and transfer.
+</Callout>
+
+<Callout title="Licence fees and Extended Support">
+  A commercial engine adds a licence fee, and an old major version adds an Extended Support fee. Moving to an open-source or Aurora engine with DMS and Schema Conversion removes the licence fee. Redshift's columnar storage suits analytics, not transactions, and pausing a cluster stops compute billing but not storage.
+</Callout>

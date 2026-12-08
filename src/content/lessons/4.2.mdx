@@ -1,0 +1,431 @@
+export const meta = {
+  taskId: '4.2',
+  updated: '2026-12-08',
+  tldr: 'Compute cost comes from how much you run, how well it is sized, and how you pay for it. Run the right size (Compute Optimizer), scale in when idle, cover the steady baseline with Savings Plans or Reserved Instances, use Spot for work that can be interrupted, pick Lambda or Fargate where utilization is low or spiky, and switch non-production environments off when nobody uses them.',
+  objectivesCovered: [
+    '4.2.1', '4.2.2', '4.2.3', '4.2.4', '4.2.5', '4.2.6', '4.2.7', '4.2.8', '4.2.9',
+    '4.2.10', '4.2.11', '4.2.12', '4.2.13', '4.2.14', '4.2.15',
+  ],
+  services: [
+    'ec2',
+    'ec2-auto-scaling',
+    'spot-instances',
+    'savings-plans',
+    'reserved-instances',
+    'on-demand-instances',
+    'dedicated-hosts',
+    'capacity-reservations',
+    'compute-optimizer',
+    'ec2-hibernation',
+    'lambda',
+    'fargate',
+    'outposts',
+    'alb',
+  ],
+  links: [
+    { title: 'Savings Plans types', url: 'https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html' },
+    { title: 'What are Savings Plans?', url: 'https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html' },
+    { title: 'Reserved Instances for Amazon EC2 overview', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html' },
+    { title: 'Types of Reserved Instances (offering classes)', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-types.html' },
+    { title: 'Regional and zonal Reserved Instances (scope)', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-scope.html' },
+    { title: 'Purchasing On-Demand Instances for Amazon EC2', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-on-demand-instances.html' },
+    { title: 'Amazon EC2 Spot Instances', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html' },
+    { title: 'Spot Instance interruptions', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html' },
+    { title: 'Auto Scaling groups with multiple instance types and purchase options', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html' },
+    { title: 'Allocation strategies for multiple instance types', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/allocation-strategies.html' },
+    { title: 'Which is the best fleet method to use? (EC2 Fleet and Spot Fleet)', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/which-fleet-method-to-use.html' },
+    { title: 'Amazon EC2 Dedicated Hosts', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html' },
+    { title: 'Reserve compute capacity with EC2 On-Demand Capacity Reservations', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html' },
+    { title: 'Capacity Reservation pricing and billing', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/capacity-reservations-pricing-billing.html' },
+    { title: 'What is AWS Compute Optimizer?', url: 'https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html' },
+    { title: 'AWS Graviton', url: 'https://aws.amazon.com/ec2/graviton/' },
+    { title: 'Hibernate your Amazon EC2 instance', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html' },
+    { title: 'How Amazon EC2 instance hibernation works (limitations)', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-hibernate-overview.html' },
+    { title: 'Scaling the size of your Auto Scaling group', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html' },
+    { title: 'Instance Scheduler on AWS', url: 'https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html' },
+    { title: 'AWS Lambda pricing', url: 'https://aws.amazon.com/lambda/pricing/' },
+    { title: 'Lambda instruction set architectures (arm64)', url: 'https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html' },
+    { title: 'Configuring Lambda function memory', url: 'https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html' },
+    { title: 'AWS Fargate pricing', url: 'https://aws.amazon.com/fargate/pricing/' },
+    { title: 'Elastic Load Balancing pricing', url: 'https://aws.amazon.com/elasticloadbalancing/pricing/' },
+    { title: 'How Elastic Load Balancing works (cross-zone load balancing)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html' },
+    { title: 'Network Load Balancers (cross-zone charges)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html' },
+    { title: 'What is an Application Load Balancer?', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html' },
+    { title: 'Choosing between CloudFront Functions and Lambda@Edge', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html' },
+    { title: 'What is AWS Outposts?', url: 'https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html' },
+    { title: 'AWS Outposts rack pricing', url: 'https://aws.amazon.com/outposts/rack/pricing/' },
+    { title: 'Organizing and tracking costs using AWS cost allocation tags', url: 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html' },
+    { title: 'Consolidating billing for AWS Organizations', url: 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html' },
+    { title: 'Managing your costs with AWS Budgets', url: 'https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html' },
+    { title: 'Amazon EC2 on-demand pricing (data transfer rules)', url: 'https://aws.amazon.com/ec2/pricing/on-demand/' },
+  ],
+}
+
+## Big idea
+
+[Task 3.2](/learn/3.2) taught how to choose compute that scales and performs. This task asks the cost version: **how do I pay the least for the compute this workload needs?** Four levers cover almost every stem:
+
+1. **Right size.** Don't run a larger instance, or more of them, than the load needs. An idle or oversized instance costs the same as a busy one.
+2. **Right model.** EC2 charges while it runs. Lambda charges per request and duration. Fargate charges for the vCPU and memory a task requests. Which one is cheapest depends on how busy the workload is.
+3. **Right commitment.** Pay On-Demand for the unknown, commit to Savings Plans or Reserved Instances for the steady baseline, and use Spot for work that can be interrupted.
+4. **Right time.** Scale in when load falls, and switch off what nobody uses at night and at weekends.
+
+The most common mistake is treating all workloads the same. Production needs availability. A development environment doesn't, and a nightly batch job can tolerate being interrupted. A cost-optimized design gives each class of workload the cheapest option that still meets its availability needs.
+
+A stem will usually answer these questions for you:
+
+- Is the load steady, spiky, or predictable by time of day?
+- Can the work be interrupted and restarted?
+- Does the workload need to run all the time, or only during working hours?
+- How long can the company commit?
+- Is there a licence, compliance or capacity rule that limits the options?
+
+## Key concepts
+
+### Cost allocation tags and multi-account billing for compute
+
+[Task 4.1](/learn/4.1) explains cost allocation tags and consolidated billing in full. The compute-specific points:
+
+- **Tag compute resources at launch.** Use launch templates and tag specifications on EC2 instances, Auto Scaling groups and their volumes so that `Project` and `Environment` appear in cost reports once activated.
+- **Tags also drive automation.** The Instance Scheduler on AWS uses resource tags to decide which instances to stop outside working hours.
+- **Consolidated billing shares commitments.** Savings Plans and Reserved Instance discounts bought in one account can apply to matching usage in other accounts in the organization. One account can buy the commitment for the whole company, and a central FinOps team such as Bea Kowalski's can manage it.
+
+### Cost Explorer, Budgets and Cost and Usage Reports for compute
+
+[Task 4.1](/learn/4.1) has the full comparison. The compute uses:
+
+- **Cost Explorer** shows Savings Plans and Reserved Instance **recommendations** and the history behind them, and lets you group EC2 cost by instance type, Region, linked account or tag.
+- **AWS Budgets** can track **Savings Plans and Reserved Instance utilization and coverage**, and alert when utilization drops (you bought more than you use) or coverage falls (steady usage is running On-Demand).
+- **The Cost and Usage Report** gives per-hour, per-resource data, which is how you prove that a particular Auto Scaling group costs a particular amount.
+
+### AWS global infrastructure and compute cost (Regions and Availability Zones)
+
+Where compute runs affects its cost in three ways:
+
+- **Region.** Prices differ from one Region to another, so a stem that has no latency or data-residency rule may allow the cheaper Region. Brightwater has rules: customer data in Europe must stay in Europe.
+- **Availability Zones.** Running in more than one AZ means more instances (spare capacity so one zone can fail) and more cross-AZ data transfer, which is charged in each direction. Production needs that. A development environment usually doesn't, so a single AZ there is a deliberate saving.
+- **Edge and zones near users.** Putting some processing at the edge can cut the cost of the work that reaches the Region (see "Distributed compute strategies" below).
+
+Compute Savings Plans follow your usage across Regions. Zonal Reserved Instances do not: they are tied to an AZ, and regional ones are tied to a Region.
+
+### AWS purchasing options: On-Demand and Savings Plans
+
+| Option | You commit to | Flexibility | Best for |
+|---|---|---|---|
+| **On-Demand** | Nothing. Billed per second with a 60-second minimum | Full | Short-term, irregular or unpredictable workloads; testing before you commit |
+| **Compute Savings Plans** | A spend in dollars per hour for one or three years | Applies to EC2 whatever the family, size, Region, OS or tenancy, and also to **Fargate and Lambda** | Steady baseline that may change shape, or move between EC2, Fargate and Lambda |
+| **EC2 Instance Savings Plans** | A dollars-per-hour spend on one instance **family in one Region** | Any size, OS or tenancy within the family | Steady, well-understood workloads on one family, for a bigger discount than Compute Savings Plans |
+| **Database Savings Plans** | A dollars-per-hour spend on database services for one year | Across engines, instance families, sizes and Regions, and serverless usage | Database baselines, see [task 4.3](/learn/4.3) |
+| **SageMaker AI Savings Plans** | A dollars-per-hour spend on SageMaker AI | Across family, size, Region and component | Machine learning workloads |
+
+Facts to remember:
+
+- **Savings Plans now come in four types**: Compute, EC2 Instance, Database and SageMaker AI. Older notes list two or three.
+- The commitment is a **spend per hour**, not a particular instance. Usage up to the commitment gets the discount. Usage above it is billed On-Demand. If you use less than you committed, you still pay the commitment.
+- Terms are **one or three years**, with **All, Partial or No Upfront** payment, and **can't be changed after purchase**. You add more plans as usage grows.
+- AWS recommends Savings Plans over Reserved Instances because they are simpler and more flexible, with similar maximum discounts.
+- Cost Explorer produces a recommended commitment from your usage history.
+
+### AWS purchasing options: Reserved Instances
+
+A **Reserved Instance** (RI) is not an instance. It is a **billing discount** that applies to On-Demand usage matching its attributes: instance type, Region, tenancy and platform. You commit for one or three years.
+
+| | Standard RI | Convertible RI |
+|---|---|---|
+| Discount | Larger | Smaller |
+| Exchange for different attributes | **No** | **Yes**, for another Convertible RI (family, type, platform, scope, tenancy) |
+| Sell in the Reserved Instance Marketplace | Yes | No |
+| Modify some attributes | Yes | Yes |
+
+And a second axis, **scope**:
+
+| | Regional RI | Zonal RI |
+|---|---|---|
+| Reserves capacity | **No** | **Yes**, in that AZ |
+| Applies in other AZs | Yes | No |
+| Instance size flexibility | Yes, within a family (Linux or Unix, default tenancy) | No |
+| Price | Same | Same |
+
+How to choose between the two commitments:
+
+- **Savings Plans** when you want flexibility: instance families will change, or workloads may move to Fargate or Lambda.
+- **Standard RIs** when the configuration is fixed and the biggest discount matters, and you may want to resell.
+- **Convertible RIs** when you want a reservation-style commitment but expect to change family or OS.
+- **Zonal RIs or Capacity Reservations** when you must be sure capacity exists in one AZ.
+
+RIs are also what RDS and ElastiCache offer ([task 4.3](/learn/4.3)). The exam still tests the Standard versus Convertible difference.
+
+### AWS purchasing options: Spot Instances
+
+**Spot Instances** use spare EC2 capacity at a steep discount, in exchange for the possibility that EC2 takes the capacity back. Use them for work that is **flexible and fault tolerant**: batch jobs, data analysis, CI/CD builds, rendering, containerized workers, and stateless web tiers.
+
+How interruption works:
+
+- EC2 reclaims capacity mostly to repurpose it. Spot gives a **two-minute interruption notice**. Before that, a **rebalance recommendation** signal warns that an instance is at elevated risk.
+- On interruption EC2 **terminates, stops or hibernates** the instance, as you chose in the request.
+- The Spot price changes slowly with long-term supply and demand. Setting a **maximum price** is optional, and AWS notes that if you set one, interruptions can be more frequent. Most designs don't set one.
+- A **persistent** request is resubmitted automatically after an interruption. A **one-time** request is not.
+
+How to use Spot well:
+
+- **Diversify.** Offer many instance types and sizes across several AZs, so a shortage in one capacity pool doesn't stop you. A capacity pool is one instance type in one AZ.
+- **Use Auto Scaling groups with mixed instances.** One Amazon EC2 Auto Scaling group can combine **On-Demand and Spot**, and use Savings Plans or Reserved Instance discounts on the On-Demand part. A common design keeps a small On-Demand base and fills the rest with Spot.
+- **Use the recommended allocation strategy.** `price-capacity-optimized` is the recommended default. The `lowest-price` strategy is not recommended because it has the highest interruption risk.
+- **Design for interruption.** Stateless workers, queues so the work can be retried (see [task 3.2](/learn/3.2)), checkpoints for long jobs, and a handler for the two-minute notice.
+- **Spot Fleet and EC2 Fleet** launch many instances in one request. AWS recommends Auto Scaling groups instead, because they add health checks and load balancer integration. If you can't use Auto Scaling, EC2 Fleet is CLI-only, and **Spot Fleet uses a legacy API with no planned investment**.
+- **Fargate Spot** runs interrupt-tolerant Amazon ECS tasks on spare capacity at a discount. Lambda has no Spot option.
+
+| If the stem says… | Choose… |
+|---|---|
+| "Fault-tolerant, flexible batch job, lowest cost" | Spot Instances |
+| "Must not be interrupted" or "database primary" | Not Spot |
+| "Stateless web tier, keep a baseline of guaranteed capacity" | Mixed instances Auto Scaling group: On-Demand base, Spot for the rest |
+| "Steady 24 hour workload for three years" | Savings Plans or Reserved Instances |
+| "Short, unpredictable, cannot be interrupted" | On-Demand |
+
+### AWS purchasing options: Dedicated Hosts and Capacity Reservations
+
+These two cost money for reasons other than compute price:
+
+- **Dedicated Hosts** are physical servers dedicated to you. You are billed **per host**, not per instance. Choose them when you need **licence compliance** (bring your own per-socket, per-core or per-VM licences such as Windows Server or SQL Server), or visibility of sockets and cores, or host affinity. They cost more than shared hardware, so use them only when a rule demands it. **Dedicated Instances** run on hardware used by one account without the host-level control, billed per instance.
+- **On-Demand Capacity Reservations** hold capacity in **one AZ**, with no term commitment for immediate use, and you can cancel at any time. You pay the On-Demand rate for the reserved capacity **whether or not you run instances in it**. When an instance uses the reservation, you pay just for the instance. Savings Plans and **regional** Reserved Instances apply to Capacity Reservations, so you can combine the discount with the guarantee.
+
+The exam pattern is that a Capacity Reservation guarantees **availability** and does not lower the price. A Savings Plan lowers the price and, on its own, does not guarantee capacity. Zonal RIs do both.
+
+### Distributed compute strategies (edge processing)
+
+Moving some work to the edge can lower cost by reducing what reaches the Region:
+
+- **CloudFront Functions** and **Lambda@Edge** run code at CloudFront edge locations. CloudFront Functions suits short, simple work such as cache key normalization, header changes, redirects and token checks. Lambda@Edge suits heavier work: longer-running functions, more memory, third-party libraries and network calls.
+- **Edge caching** (CloudFront) means repeat requests never reach your compute or origin ([task 4.4](/learn/4.4)).
+- **AWS Outposts, Local Zones and Wavelength** place compute near users or sites for latency or data-residency reasons. They are rarely cheaper than a Region, so they are chosen for a requirement, not for savings.
+
+The cost question is: **does the work have to happen near the user?** If the answer is yes for only a small part (redirects, header rewrites), do that part at the edge and leave the rest in the Region.
+
+### Hybrid compute options (AWS Outposts)
+
+**AWS Outposts** puts AWS-managed infrastructure in your own data centre. AWS operates it as part of a Region, and you use the same APIs and tools to run EC2 instances, EBS volumes, ECS clusters and RDS instances there. It exists for **low latency to local systems, local data processing and data residency**, not for saving money.
+
+- For **Outposts racks**, you purchase capacity for a **three-year term** with All, Partial or No Upfront payment. Capacity you buy is paid for whether or not you use it, so size it for the local workload only.
+- It is the cost-effective answer only when the stem demands on-premises compute that behaves like AWS. If the stem only says "reduce data centre cost", migrate to a Region instead.
+- **ECS Anywhere and EKS Anywhere** run container workloads on your own servers when you don't want AWS hardware at all.
+
+### Instance types, families and sizes
+
+An instance type name has a **family**, a **generation**, optional **attributes** and a **size**: `m7g.xlarge` means the m family, generation 7, Graviton processor (`g`), size xlarge. The cost points are:
+
+| Family type | Examples | Cost-effective when… |
+|---|---|---|
+| **General purpose** | M, T | Balanced CPU and memory. T instances are **burstable**: cheap for light, spiky workloads, and poor for sustained load |
+| **Compute optimized** | C | CPU-bound work such as batch, encoding, web servers: you don't pay for memory you don't need |
+| **Memory optimized** | R, X | In-memory databases and caches: you don't buy extra CPU to get RAM |
+| **Storage optimized** | I, D | High local disk I/O |
+| **Accelerated computing** | P, G | GPU, machine learning. Expensive, so schedule and share |
+
+Other cost levers on instance choice:
+
+- **Graviton** (`g` suffix, such as m7g, c7g, r7g) is AWS's Arm-based processor family, designed to deliver the best price performance on EC2. It needs software that runs on **arm64**. Lambda functions can also use arm64, and AWS describes up to 34 percent better price performance for them. Fargate supports Arm for ECS tasks.
+- **Operating system and licence.** Windows and SQL Server licences add to the hourly price. Linux is cheaper.
+- **Burstable (T)** instances cost less than fixed ones, with a limit on sustained CPU. Use them for dev servers and small websites, not steady high load.
+
+### Optimization of compute utilization (containers, serverless, microservices)
+
+The cost question is **utilization**: how much of what you pay for does work?
+
+- **Containers** pack several services onto shared instances (ECS or EKS on EC2), so one larger instance is used more fully than many small, half-idle ones. That is **bin packing**.
+- **Fargate** removes the instances. You pay for the vCPU, memory, operating system, architecture and storage that each task requests, per second, from the time the image starts downloading until the task stops. You can't leave unused capacity on a server, but you also pay a premium over well-utilized EC2.
+- **Lambda** charges per request and by duration, and your function costs nothing when it isn't running. It is cheapest when traffic is **spiky or low**.
+- **Microservices** let each part scale by itself. The search service scales up on Saturday without scaling the checkout service. Each service can then use its own cheapest model.
+
+A rule of thumb for the exam: **low or unpredictable utilization favours Lambda or Fargate. High and steady utilization favours EC2 with Savings Plans.**
+
+### Scaling strategies (Auto Scaling and hibernation)
+
+Scaling saves money when it **removes capacity as well as adding it**. Amazon EC2 Auto Scaling provides:
+
+- **Manual scaling** by changing the desired capacity.
+- **Scheduled scaling** for known patterns, for example more capacity at 08:00 and less at 20:00.
+- **Dynamic scaling**, where target tracking holds a metric such as average CPU at a target value.
+- **Predictive scaling**, which uses history to scale ahead of recurring load.
+
+Set a sensible **minimum** (so the group is not larger than the baseline) and a **maximum** (a cost guardrail). Scale in as readily as you scale out. [Task 3.2](/learn/3.2) covers how scaling works.
+
+**Hibernation** stops an instance and saves its memory (RAM) to the encrypted EBS root volume. On start, the memory is reloaded and processes resume where they were. While hibernated, **you pay no instance charge**, only for the EBS storage (including the RAM contents) and for any Elastic IP addresses.
+
+Hibernation limits:
+
+- The root volume must be **encrypted** and large enough to hold the RAM.
+- Linux instances with more than **150 GiB of RAM** can't hibernate, and Windows instances with more than 16 GiB can't.
+- An instance **can't hibernate for more than 60 days**.
+- **Instance store data is lost.**
+- You **can't hibernate an instance that is in an Auto Scaling group** or used by Amazon ECS.
+
+Hibernation suits a developer's workstation or a slow-to-warm application that is used some of the day. It doesn't suit an Auto Scaling fleet.
+
+### Determining an appropriate load balancing strategy
+
+| Load balancer | Layer | Use it for | Cost angle |
+|---|---|---|---|
+| **Application Load Balancer (ALB)** | 7 (application) | Path-based routing to separate services, and AWS WAF | One ALB can serve **many services** through listener rules with path conditions, so many microservices can share one load balancer |
+| **Network Load Balancer (NLB)** | 4 (TCP, UDP, TLS) | Extreme throughput, static IP addresses, non-HTTP protocols, PrivateLink | Use when you need Layer 4 behaviour. Don't buy one when an ALB's routing is enough |
+| **Gateway Load Balancer (GWLB)** | Gateway for appliances | Inserting firewalls and inspection appliances into the traffic path | Only when you run third-party virtual appliances |
+
+Cost facts:
+
+- Load balancers are billed **per hour** and by **capacity units used per minute**: LCUs for ALB, NLCUs for NLB and GLCUs for GWLB.
+- **Consolidate.** Running one ALB per microservice multiplies the hourly charge. Path-based or host-based routing lets several services share one ALB.
+- **Cross-zone load balancing.** On an ALB it is always on at the load balancer level, and you can turn it off per target group. On an NLB or GWLB it is **off by default**, and for an NLB, enabling it brings EC2 data transfer charges (cross-AZ transfer is billed in each direction, see [task 4.4](/learn/4.4)). For a cost-sensitive Layer 4 design with evenly spread targets, leaving it off keeps traffic in the zone.
+
+| If the stem says… | Choose… |
+|---|---|
+| "HTTP routing by path or host, least cost, many services" | One ALB with listener rules |
+| "TCP or UDP, static IPs, very high throughput" | NLB |
+| "Route traffic through a third-party firewall appliance" | GWLB |
+
+### Determining appropriate scaling methods for elastic workloads
+
+| Method | What it means | Cost angle |
+|---|---|---|
+| **Horizontal** (scale out and in) | Add or remove instances | Elastic: you pay only for what runs, and a failed instance costs little. Needs stateless design. Preferred for variable load |
+| **Vertical** (scale up and down) | Change the instance size | Needs a stop and start, and is limited by the biggest size. Suits a single-node workload that can't be spread out, and it is how you **right-size** |
+| **Hibernation** | Stop with memory saved | Zero instance cost while hibernated, with fast resume. Single instances only |
+| **Scheduled** | Scale at known times | Cheapest for predictable patterns |
+
+Horizontal scaling is the exam's default answer for elasticity. Vertical scaling is the answer for **right-sizing** an instance that is always too big or too small.
+
+### Determining cost-effective compute services (Lambda, EC2, Fargate)
+
+| Service | You pay for | Cheapest when… | Watch out for |
+|---|---|---|---|
+| **AWS Lambda** | Requests and duration (GB-seconds). CPU grows with the memory you set | Event-driven, spiky or low-volume work that runs for short periods | Long, steady, CPU-heavy load can cost more than EC2. Memory is also the CPU dial: more memory costs more per second but can shorten the run |
+| **AWS Fargate** | vCPU, memory and storage requested by running tasks, per second | Containers where you don't want to manage servers, or utilization would be low on EC2 | A premium over fully used EC2. Fargate Spot for interruption-tolerant ECS tasks |
+| **Amazon EC2** | Instance time (per second) plus EBS, whether busy or idle | High, steady utilization, special hardware, licences, or when you can use Spot and Savings Plans | Paying for idle time |
+
+Rules of thumb:
+
+- **Spiky, low or unpredictable, short tasks** → Lambda.
+- **Containers without instance management** → Fargate. For lowest cost on batch containers, Fargate Spot.
+- **Steady, high, long-running** → EC2 with Savings Plans or Reserved Instances.
+- **Compute Savings Plans cover EC2, Fargate and Lambda**, so you can mix models and keep one commitment.
+
+Lambda right-sizing: Lambda gives CPU in proportion to memory, so measure with CloudWatch and tune. Using the **arm64** architecture can lower the per-second price.
+
+### Determining the required availability for different classes of workloads
+
+Availability costs money, so give each class only what it needs:
+
+| Class | Typical design | Cost choices |
+|---|---|---|
+| **Production, customer-facing** | Multi-AZ, Auto Scaling, load balancer | Pay for the redundancy. Commit the baseline with Savings Plans or RIs |
+| **Production, internal or batch** | May accept a short outage | Single AZ or Spot, depending on the recovery requirement |
+| **Non-production (dev, test, staging)** | One AZ, small sizes, no HA | **Scheduled off** outside working hours, Spot where possible, smaller instances |
+| **Disaster recovery** | Depends on RTO and RPO ([task 2.2](/learn/2.2)) | Backup and restore is cheapest, warm standby and active-active cost more |
+
+The biggest non-production saving is simply **turning it off**. The **Instance Scheduler on AWS** uses tags and Lambda to stop and start EC2 and RDS instances on a schedule. AWS's own example: reducing the weekly hours of an instance from 168 to 50 can cut cost by up to 70 percent for instances only needed in business hours. Stopped instances don't bill for compute, but their EBS volumes still do, and an Elastic IP address still bills. Hibernation can be used for the stopped instances too.
+
+### Selecting the appropriate instance family
+
+Work from the workload's bottleneck to the family, then to the cheapest generation and architecture:
+
+1. **Which resource limits it?** CPU → compute optimized (C). Memory → memory optimized (R, X). Balanced → general purpose (M). Light, spiky → burstable (T). GPU → accelerated.
+2. **Prefer a current generation** that the application supports, and compare price and performance on the instance pages.
+3. **Consider Graviton** if the software runs on arm64.
+4. **Check the licence.** An Oracle or SQL Server licence may be priced per vCPU, which pushes toward fewer, faster cores.
+
+Using a memory-heavy family for a CPU-bound job pays for RAM you never use. Using a compute family for a memory-bound job forces you to buy more cores to get the RAM.
+
+### Selecting the appropriate instance size
+
+**Right-sizing** means choosing the smallest instance that comfortably meets measured demand. **AWS Compute Optimizer** analyses configuration and utilization metrics and recommends sizes for **EC2 instances, Auto Scaling groups, EBS volumes, Lambda functions, ECS services on Fargate, and Aurora and RDS databases**. It also finds **idle resources** to stop or delete, and gives cross-account and cross-Region views if you opt in as the management account of an organization.
+
+A cost-conscious sequence:
+
+1. **Right-size first.** Fix the size, then buy commitments, so you don't commit to capacity you are about to shrink.
+2. **Commit to the steady baseline** with Savings Plans or RIs.
+3. **Use Spot for the flexible part** and scaling for the variable part.
+4. **Review again** after load changes.
+
+Vertical scaling is how you apply a resize. Smaller sizes in a family usually cost proportionally less, so one size down can halve the bill for an instance that was always mostly idle.
+
+## At Brightwater
+
+Noor Haddad, the CTO, asks Bea Kowalski, the FinOps analyst, to cut the compute bill before the next flash sale without hurting production. Bea starts in Cost Explorer and **Compute Optimizer**, and finds four problems:
+
+- The storefront's web instances run at about a fifth of their CPU, most of the time.
+- Jonas Feld's recommendation-model training jobs run overnight On-Demand and restart cleanly from checkpoints.
+- Development and test environments run all day every day, though the engineers work from 08:00 to 19:00 on weekdays.
+- A nightly image-resize job uses a permanently running EC2 server for ten minutes of work.
+
+<Diagram caption="Brightwater's compute after the review: Savings Plans for the baseline, Spot for training, Lambda for the resize job, and non-production scheduled off.">
+  <Zone kind="account" label="Production account">
+    <Zone kind="region" label="Region">
+      <Row>
+        <Node id="alb" note="one ALB, path rules for storefront and API" />
+        <Node id="ec2-auto-scaling" note="On-Demand base covered by Savings Plans, Spot above it" />
+      </Row>
+      <Row>
+        <Node id="spot-instances" note="overnight training, checkpoints" />
+        <Node id="lambda" note="image resize on upload" />
+      </Row>
+    </Zone>
+  </Zone>
+  <Zone kind="account" label="Development account">
+    <Row>
+      <Node id="ec2" note="stopped 19:00 to 08:00 and at weekends" />
+      <Node id="compute-optimizer" note="recommends smaller sizes" />
+    </Row>
+  </Zone>
+  <Zone kind="account" label="Management account">
+    <Flow>
+      <Node id="savings-plans" note="Compute Savings Plan for the baseline" />
+      <Node label="Budgets" note="alerts on utilization and coverage" />
+    </Flow>
+  </Zone>
+</Diagram>
+
+What changed:
+
+- **Right-size first.** Compute Optimizer recommends smaller sizes for the web tier. Jonas Feld's team resizes during a low-traffic window, then lets the Auto Scaling group scale on request count.
+- **Commit the baseline.** With the size fixed, Bea buys a **Compute Savings Plan** in the management account for the steady minimum. Compute plans were chosen over EC2 Instance plans because the team is moving some services to Fargate and Graviton, and the commitment follows them. Budgets alerts if utilization or coverage drifts.
+- **Spot for training.** The recommendation training jobs run on **Spot Instances** across several instance types and AZs with `price-capacity-optimized`. They save a checkpoint to S3 so a two-minute interruption notice costs minutes of work, not hours.
+- **Lambda for the resize job.** The server is gone. The job now runs as Lambda on upload and costs nothing when no images arrive.
+- **Non-production off.** The **Instance Scheduler on AWS** stops tagged dev and test instances at night and at weekends. The dev account uses one AZ and smaller sizes.
+- **One load balancer.** The storefront, API and admin each had an ALB. Path rules on one ALB replace the other two.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="Savings Plans: the types, and what they do not do">
+  There are four types: Compute, EC2 Instance, Database and SageMaker AI. Compute Savings Plans cover EC2, Fargate and Lambda across families and Regions. A Savings Plan lowers the price but does not reserve capacity. If a stem needs guaranteed capacity in an AZ, add a Capacity Reservation or buy a zonal Reserved Instance.
+</Callout>
+
+<Callout title="Standard versus Convertible Reserved Instances">
+  Standard: bigger discount, cannot be exchanged, can be sold in the Marketplace. Convertible: smaller discount, can be exchanged for other attributes, cannot be sold. Regional RIs give flexibility in AZ and size and reserve no capacity. Zonal RIs reserve capacity in one AZ.
+</Callout>
+
+<Callout title="Spot is for interruptible work only">
+  Spot gives a two-minute notice and can terminate, stop or hibernate the instance. It suits batch, stateless and fault-tolerant tasks, not databases or single points of failure. Diversify instance types and AZs, use `price-capacity-optimized`, and prefer an Auto Scaling group over the legacy Spot Fleet API.
+</Callout>
+
+<Callout title="Dedicated Hosts are for licences and compliance, not savings">
+  A Dedicated Host is billed per host and is chosen for bring-your-own licences or host-level visibility. A Capacity Reservation is billed at the On-Demand rate whether used or not. Neither is the lowest-cost option unless a stem has a licence or capacity rule that requires it.
+</Callout>
+
+<Callout title="Hibernation limits">
+  Hibernation saves RAM to an encrypted EBS root volume and charges no instance time while hibernated. It is not available for instances in an Auto Scaling group, for more than 60 days, or for very large RAM. Instance store data is lost.
+</Callout>
+
+<Callout title="Lambda, Fargate and EC2: utilization decides">
+  Low, spiky or short work → Lambda. Containers without server management → Fargate. High, steady, long-running work → EC2 with Savings Plans. Compute Savings Plans cover all three, so a mix can share one commitment.
+</Callout>
+
+<Callout title="Right-size before you commit">
+  Buying a Savings Plan or Reserved Instance for an oversized fleet locks in the waste. Use Compute Optimizer first, then commit to the smaller baseline.
+</Callout>
+
+<Callout title="ALB, NLB or GWLB, and the cost of many load balancers">
+  ALB for HTTP routing, and one ALB can serve many services through path rules. NLB for TCP or UDP, static IPs and very high throughput. GWLB only for virtual appliances. Cross-zone is always on for ALB, but off by default for NLB and GWLB.
+</Callout>

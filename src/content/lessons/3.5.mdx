@@ -1,0 +1,521 @@
+export const meta = {
+  taskId: '3.5',
+  updated: '2026-12-08',
+  tldr: 'Choose the ingestion path by how fast data must arrive and where it comes from: DataSync, Transfer Family or Storage Gateway for files, Kinesis Data Streams, Firehose or MSK for streams. Land everything in an S3 data lake, catalogue it with Glue, secure it with Lake Formation, convert CSV to Parquet, query it with Athena, and show it in Quick.',
+  objectivesCovered: ['3.5.1', '3.5.2', '3.5.3', '3.5.4', '3.5.5', '3.5.6', '3.5.7', '3.5.8', '3.5.9', '3.5.10', '3.5.11', '3.5.12', '3.5.13', '3.5.14'],
+  services: ['kinesis', 'firehose', 'managed-flink', 'msk', 'datasync', 'storage-gateway', 'transfer-family', 'snow-family', 'glue', 'lake-formation', 'athena', 'emr', 'quick', 's3', 'redshift'],
+  links: [
+    { title: 'What is Amazon Kinesis Data Streams?', url: 'https://docs.aws.amazon.com/streams/latest/dev/introduction.html' },
+    { title: 'Choose the right mode to stream in (Kinesis capacity modes)', url: 'https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html' },
+    { title: 'Kinesis Data Streams quotas and limits', url: 'https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html' },
+    { title: 'Change the data retention period (Kinesis Data Streams)', url: 'https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html' },
+    { title: 'Enhanced fan-out consumers (Kinesis Data Streams)', url: 'https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html' },
+    { title: 'Use Kinesis Data Streams with interface VPC endpoints', url: 'https://docs.aws.amazon.com/streams/latest/dev/vpc.html' },
+    { title: 'Data protection in Kinesis Data Streams (server-side encryption)', url: 'https://docs.aws.amazon.com/streams/latest/dev/server-side-encryption.html' },
+    { title: 'What is Amazon Data Firehose?', url: 'https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html' },
+    { title: 'Convert input data format in Amazon Data Firehose', url: 'https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html' },
+    { title: 'Partition streaming data in Amazon Data Firehose', url: 'https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html' },
+    { title: 'What is Amazon Managed Service for Apache Flink?', url: 'https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html' },
+    { title: 'What is Amazon MSK?', url: 'https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html' },
+    { title: 'What is MSK Serverless?', url: 'https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html' },
+    { title: 'Mutual TLS client authentication for Amazon MSK', url: 'https://docs.aws.amazon.com/msk/latest/developerguide/msk-authentication.html' },
+    { title: 'What is AWS DataSync?', url: 'https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html' },
+    { title: 'What is AWS Transfer Family?', url: 'https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html' },
+    { title: 'Create a Transfer Family server in a virtual private cloud', url: 'https://docs.aws.amazon.com/transfer/latest/userguide/create-server-in-vpc.html' },
+    { title: 'What is Amazon S3 File Gateway?', url: 'https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html' },
+    { title: 'AWS Snowball', url: 'https://aws.amazon.com/snowball/' },
+    { title: 'What is Snowball Edge?', url: 'https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html' },
+    { title: 'What is AWS Glue?', url: 'https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html' },
+    { title: 'Using crawlers to populate the Data Catalog', url: 'https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html' },
+    { title: 'Tracking processed data using job bookmarks', url: 'https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html' },
+    { title: 'Streaming ETL jobs in AWS Glue', url: 'https://docs.aws.amazon.com/glue/latest/dg/add-job-streaming.html' },
+    { title: 'Data discovery and cataloging in AWS Glue (Data Catalog)', url: 'https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html' },
+    { title: 'What is AWS Lake Formation?', url: 'https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html' },
+    { title: 'Lake Formation: how it works (permissions)', url: 'https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html' },
+    { title: 'Lake Formation tag-based access control', url: 'https://docs.aws.amazon.com/lake-formation/latest/dg/tag-based-access-control.html' },
+    { title: 'What is Amazon Athena?', url: 'https://docs.aws.amazon.com/athena/latest/ug/what-is.html' },
+    { title: 'When should I use Athena?', url: 'https://docs.aws.amazon.com/athena/latest/ug/when-should-i-use-ate.html' },
+    { title: 'Use columnar storage formats (Parquet and ORC) in Athena', url: 'https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html' },
+    { title: 'Partition your data (Athena)', url: 'https://docs.aws.amazon.com/athena/latest/ug/partitions.html' },
+    { title: 'Examples of CTAS queries', url: 'https://docs.aws.amazon.com/athena/latest/ug/ctas-examples.html' },
+    { title: 'CREATE TABLE AS (Athena)', url: 'https://docs.aws.amazon.com/athena/latest/ug/create-table-as.html' },
+    { title: 'Use Amazon Athena Federated Query', url: 'https://docs.aws.amazon.com/athena/latest/ug/federated-queries.html' },
+    { title: 'What is Amazon EMR?', url: 'https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html' },
+    { title: 'What is Amazon EMR Serverless?', url: 'https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html' },
+    { title: 'What is Amazon EMR on EKS?', url: 'https://docs.aws.amazon.com/emr/latest/EMR-on-EKS-DevelopmentGuide/emr-eks.html' },
+    { title: 'What is AWS Quick? (Quick Sight)', url: 'https://docs.aws.amazon.com/quick/latest/userguide/what-is.html' },
+    { title: 'Amazon Quick Sight', url: 'https://aws.amazon.com/quicksight/' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned that S3 stores objects and that Kinesis handles streaming data. The Solutions Architect exam asks you to build the whole **pipeline**: bring data in from many sources, store it so that many tools can use it, reshape it, protect it, and make it easy to analyze and see.
+
+Think of the pipeline as five steps, and note which service owns each one:
+
+| Step | Question | Typical services |
+|---|---|---|
+| **Ingest** | How does data arrive, how fast, and in what volume? | Kinesis Data Streams, Amazon Data Firehose, MSK, DataSync, Transfer Family, Storage Gateway |
+| **Store** | Where does it rest so that many tools can read it? | Amazon S3 (the data lake) |
+| **Catalogue and govern** | What is in it, and who may see which part? | AWS Glue Data Catalog, AWS Lake Formation |
+| **Transform** | Does it need cleaning, joining or a better format? | AWS Glue, Amazon EMR, Athena CTAS |
+| **Analyze and visualize** | How do people query it and look at it? | Amazon Athena, Amazon Redshift, Amazon Quick |
+
+Three ideas decide most stems:
+
+1. **Frequency and latency.** Does the business need answers in seconds (streaming) or is a nightly load fine (batch)? Streaming costs more and takes more design, so use it only when the stem demands it.
+2. **Source and size.** Files on a server, a database, application events, or terabytes in a warehouse each call for a different entry point, and the amount of data against the available bandwidth decides whether to transfer online or offline.
+3. **Format and access.** Raw CSV is easy to write but slow and costly to query at scale. Columnar formats such as Parquet make queries cheaper and faster.
+
+A stem in this area usually asks one of these:
+
+- Which **service ingests** this data at this speed with the **least operational overhead**?
+- How should data be **transformed** (format, schema) before analysis?
+- How do you **secure** the lake and the entry points, and give each team only its slice?
+- Which **tool** answers ad-hoc queries, runs big-data processing, or builds dashboards?
+
+## Key concepts
+
+### Data ingestion patterns and frequency
+
+Ingestion is moving data from its source into AWS. The first decision is **how often and how fast**.
+
+| Pattern | Frequency | Example | Usual services |
+|---|---|---|---|
+| **Batch** | Hourly, nightly, weekly | A nightly export from the warehouse system, a daily copy of files | DataSync, Transfer Family, Glue jobs, DMS full load, S3 upload |
+| **Micro-batch** | Every minute or few minutes | Logs delivered to S3 every five minutes | Amazon Data Firehose (buffers data before delivery) |
+| **Streaming (real time)** | Continuous, seconds | Clickstream, IoT readings, payment events | Kinesis Data Streams, MSK, Managed Service for Apache Flink |
+| **Change data capture** | Continuous, from a database | Replicating order tables into the lake | DMS with ongoing replication |
+| **One-time bulk** | Once | Moving an archive of hundreds of terabytes | DataSync, or an offline device (see the Snow Family section) |
+
+How to read the stem:
+
+- **"Near real time", "within a minute"** often means Firehose is enough. It buffers data by size or time before it delivers.
+- **"Real time", "sub-second", "multiple consumers reading the same data"** means Kinesis Data Streams or MSK.
+- **"Nightly", "daily"** means batch. A streaming service is the wrong answer: it is more expensive and needs more work.
+- **"Existing Kafka application"** means MSK.
+
+**Push or pull.** Producers either push data to an ingestion endpoint (an app writes to a stream) or a service pulls it (DataSync reads from a file share on a schedule, DMS reads a database log). The push model needs the endpoint to be reachable and secured; the pull model needs the service to reach your source.
+
+### Sizes and speeds needed to meet business requirements
+
+Sizing means matching the service to **volume** (how much data, how many records) and **velocity** (how fast). Two checks matter.
+
+**1. Transfer time for bulk data.** Do the arithmetic. A 1 Gbps link moves at most about 125 MB per second, which is roughly 10.8 TB a day at full speed and perfect use. So:
+
+| Data size | At 1 Gbps (ideal) | At 100 Mbps (ideal) |
+|---|---|---|
+| 10 TB | about 1 day | about 9 days |
+| 100 TB | about 9 days | about 93 days |
+
+Real links never run at 100 percent, and the line is usually shared with business traffic. If the time works out too long, you have three levers: a faster link (Direct Connect), a purpose-built transfer service (DataSync is built for fast, verified transfers), or moving the data physically. The offline option is covered under the Snow Family.
+
+**2. Streaming throughput.** For Kinesis Data Streams, capacity is counted in **shards**. Each shard supports writes of up to **1 MB per second or 1,000 records per second**, and reads of up to **2 MB per second** shared by all standard consumers. A stream's capacity is the sum of its shards. If a stem gives a data rate, divide by the per-shard limit and round up. For example, 6 MB per second of writes at 1 MB per shard needs at least six shards. If the same stem has 2,500 records per second of small records, the record limit needs three shards, so the larger figure wins.
+
+| Need | Service property |
+|---|---|
+| More write throughput | More shards (or on-demand mode) |
+| Several consumers each need full read speed | **Enhanced fan-out**: up to 2 MB per second per shard, dedicated to each registered consumer |
+| Keep data for replay | Longer **retention**: 24 hours by default, up to 365 days |
+| Large records | A record payload can be up to 10 MiB |
+
+### Streaming data services: Kinesis Data Streams
+
+**Amazon Kinesis Data Streams (KDS)** collects and stores streaming data so that applications can read and process it in real time. Producers write **records**, each with a **partition key** that decides which **shard** receives it. Records within a shard keep their order. Several consumers can read the same stream, and each can replay data within the retention period.
+
+Capacity modes:
+
+| Mode | You manage | Use when |
+|---|---|---|
+| **On-demand** (Standard) | Nothing. Kinesis manages shards for you and scales automatically as traffic changes. New on-demand streams start at 4 MB per second write and 8 MB per second read | Unpredictable or spiky traffic, new workloads, no wish to plan capacity |
+| **On-demand Advantage** | An account-level mode with extra capabilities, such as warming a stream's write capacity ahead of an event and a simpler pricing structure | Events with known bursts, many consumers |
+| **Provisioned** | The **number of shards**. You split or merge shards, or update the shard count, to scale | Steady, predictable throughput where you want cost control |
+
+You can switch a stream between provisioned and on-demand twice in 24 hours.
+
+Key behaviours:
+
+- **Partition key design matters.** A key with uneven use makes a **hot shard**: writes throttle on that shard while others sit idle. On-demand mode adapts to uneven patterns but cannot exceed one shard's limit for a single key. Use a key with many distinct values, such as a customer or device ID.
+- **ProvisionedThroughputExceeded errors** mean writes or reads exceeded a shard's limit. Add shards (provisioned), or spread the keys.
+- **Producers** write with the AWS SDK or libraries such as the Kinesis Producer Library. **Consumers** are applications on EC2, Lambda, Managed Service for Apache Flink, or Firehose.
+- Records are stored durably in the stream until retention expires, which makes KDS the answer when **several different consumers** must read the same data, or when data must be **replayed**.
+
+### Amazon Data Firehose
+
+**Amazon Data Firehose** (formerly Kinesis Data Firehose) is a fully managed service that **delivers** streaming data to a destination. You do not write consumers. You create a Firehose stream, point producers at it, and pick a destination.
+
+- **Destinations** include Amazon S3, Amazon Redshift, Amazon OpenSearch Service, Apache Iceberg tables, Splunk, and custom HTTP endpoints, including several third-party providers.
+- **Sources.** Producers send data directly, or you configure the stream to read from an existing Kinesis data stream.
+- **Buffering.** Firehose collects data until a buffer size (in MB) or a buffer interval (in seconds) is reached, then delivers. That is why it is **near real time**, not real time.
+- **Transformation.** It can transform records with a Lambda function, and for S3 it can **convert JSON to Apache Parquet or ORC** before delivery. Format conversion reads the JSON and needs a schema, which you take from the AWS Glue Data Catalog. A record can be up to 1,000 KB.
+- **Dynamic partitioning** groups delivered data by keys in the records (for example a customer ID) into matching S3 prefixes, which makes later Athena queries cheaper.
+- For a Redshift destination, Firehose delivers to S3 first and then issues a COPY command.
+
+| If the stem says… | Choose |
+|---|---|
+| "Load streaming data into S3 or Redshift with no code", "least operational overhead" | **Firehose** |
+| "Several consumers read the same stream", "replay", "custom processing in real time" | **Kinesis Data Streams** |
+| Both: custom real-time processing and archiving to S3 | Data Streams, with Firehose as one of its consumers |
+
+### Managed Service for Apache Flink
+
+**Amazon Managed Service for Apache Flink** (formerly Kinesis Data Analytics) lets you process and analyze streaming data with Java, Scala, Python or SQL, using the open-source Apache Flink framework. AWS runs the infrastructure: it provisions compute, handles automatic scaling, recovers across zones and backs up application state as checkpoints and snapshots.
+
+Use it for **continuous, stateful processing**: time-series analytics (orders per minute), real-time metrics and dashboards, streaming ETL and continuous applications. Sources include Kinesis Data Streams and MSK. It has two forms: Managed Service for Apache Flink for long-running applications built in an IDE, and **Studio** notebooks for interactive exploration of streaming data.
+
+The pairing to remember: **Data Streams collects, Flink computes, Firehose delivers.**
+
+### Amazon MSK
+
+**Amazon Managed Streaming for Apache Kafka (Amazon MSK)** runs open-source Apache Kafka for you. Choose it when the team **already uses Kafka**, needs Kafka's APIs and tooling, or wants to migrate a Kafka workload with no change to the code.
+
+- **MSK Provisioned** has two broker types, Standard and Express. You choose the number of brokers per Availability Zone (at least one per zone).
+- **MSK Serverless** runs Kafka without managing or scaling cluster capacity. It provisions and scales automatically and is billed on throughput.
+- **MSK Connect** moves data into and out of Kafka, and **MSK Replicator** copies data between clusters in the same or different Regions.
+- **Authentication.** Options include IAM, mutual TLS (which needs an AWS Private CA), and Kafka ACLs to control topic access. Security groups control network access.
+
+| Kinesis Data Streams | Amazon MSK |
+|---|---|
+| AWS-native API, no cluster concepts (shards or on-demand) | Kafka API and ecosystem (topics, partitions, brokers) |
+| Simplest to start | Best when Kafka compatibility is a requirement |
+| IAM-based access | Several authentication options, Kafka tooling |
+
+The exam rule: **"Kafka" in the stem means MSK. "Least operational overhead" and no Kafka mention means Kinesis.**
+
+### Data transfer services: DataSync, Transfer Family and Storage Gateway
+
+These move or expose **files**, not streams.
+
+**AWS DataSync** is a managed, high-speed **online** transfer service for file and object data.
+
+- **Sources and targets.** On-premises NFS, SMB, HDFS and object storage, AWS storage (S3, EFS, FSx), and storage in other clouds. Transfers go to, from and between them.
+- **Use cases.** One-time migration, recurring replication, archiving cold data into S3 Glacier storage classes, and moving data in or out for processing.
+- **Features.** Scheduled tasks, automatic encryption, and data integrity checks during and after transfer.
+
+**AWS Transfer Family** gives **managed file transfer endpoints** that store data directly in **S3 or EFS**.
+
+- **Protocols.** SFTP, FTPS, FTP, AS2 and browser-based transfers.
+- **Use when** partners or customers already upload with SFTP, FTPS or FTP, and you want to stop running your own servers.
+- Endpoints can be hosted **in your VPC**, with security groups for control and Elastic IP addresses if the endpoint is internet-facing, so only allowed source addresses can connect.
+
+**AWS Storage Gateway** gives on-premises applications **ongoing** access to cloud storage through a local cache, with S3 File Gateway, FSx File Gateway, Volume Gateway and Tape Gateway ([lesson 3.1](/learn/3.1)).
+
+| If the stem says… | Choose |
+|---|---|
+| "Migrate or replicate terabytes of files over the network, on a schedule, verify them" | **DataSync** |
+| "Partners upload files by SFTP", "replace our SFTP server" | **Transfer Family** |
+| "On-premises applications keep using an NFS or SMB share, backed by S3, with a local cache" | **Storage Gateway (S3 File Gateway)** |
+| "Backup software that writes to tape" | Storage Gateway (Tape Gateway) |
+| "Continuous event or record stream" | Not these: Kinesis, Firehose or MSK |
+
+### The Snow Family: status and alternatives
+
+The **AWS Snow Family** moves large amounts of data **offline**: AWS ships a rugged device, you fill it, and you ship it back. Check its current status before choosing it in a design:
+
+- **AWS Snowball Edge is no longer available to new customers.** AWS points new customers to **DataSync** for online transfers, **AWS Data Transfer Terminal** for secure physical transfers, and **AWS Outposts** for edge computing.
+- AWS has announced that on **31 December 2026** it will discontinue support for AWS Snowball devices in all commercial Regions.
+
+The exam guide still lists the Snow Family, so you should recognize the use case: **very large data (hundreds of terabytes to petabytes), poor or no bandwidth, or a transfer that would take weeks or months online**. For a design written today, the right online alternative is DataSync, perhaps over Direct Connect. Do not pick a Snow device when the stem asks for a new design that must be available for years.
+
+### AWS Glue: crawlers, the Data Catalog and ETL jobs
+
+**AWS Glue** is a serverless data integration service. It has three parts that you must keep apart.
+
+| Part | What it does |
+|---|---|
+| **Crawler** | Scans a data store (S3 and others), uses classifiers to infer the **format and schema**, and creates or updates **table definitions** in the Data Catalog. Can be run on demand or on a schedule |
+| **Data Catalog** | A central **metadata** store: databases, tables, schemas and locations. Athena, EMR, Redshift Spectrum and Glue jobs all read it. It holds **no data**, only descriptions of data |
+| **ETL job** | Runs code to **extract, transform and load** data. Job types include **Spark** jobs, **Python shell** jobs, and **streaming** ETL jobs that run continuously from Kinesis Data Streams, Kafka or MSK. Glue Studio gives a visual editor |
+
+Features to know:
+
+- **Job bookmarks** remember which data a job has already processed, so a scheduled job handles only **new** data on the next run and does not reprocess old files.
+- Glue is **serverless**: no clusters to manage, and you pay as you go.
+- The catalog is the **shared schema** for the lake. Firehose reads it to convert formats. Athena reads it to run SQL.
+
+| If the stem says… | Choose |
+|---|---|
+| "Discover the schema of data in S3 automatically" | Glue crawler |
+| "Central metadata so Athena and EMR see the same tables" | Glue Data Catalog |
+| "Serverless ETL job, convert and clean data" | Glue ETL job |
+| "Run only on new files each night" | Glue job bookmark |
+
+### Data lakes: building and securing
+
+A **data lake** is a central store of raw and processed data in its native format, kept in **Amazon S3**, that many tools can analyze. S3 suits it because it is durable, scales without limit and is cheap per gigabyte, and because Athena, EMR, Redshift, Glue and Quick can all read from it.
+
+**Building a lake**
+
+1. **Ingest** into S3 with the services above. Keep the raw data as it arrived.
+2. **Organize** in zones, commonly raw, cleaned (transformed) and curated (ready for analysis), as separate prefixes or buckets.
+3. **Catalogue** with Glue crawlers so each dataset becomes a table.
+4. **Transform** with Glue, EMR or Athena into columnar, **partitioned** formats.
+5. **Govern** access with Lake Formation.
+6. **Analyze** with Athena, Redshift, EMR and Quick.
+
+**AWS Lake Formation** helps you centrally govern, secure and share data for analytics. Its permissions model augments IAM:
+
+- You manage **fine-grained access** (database, table and column level) on data in S3 and its metadata in the Data Catalog, with simple **grant and revoke** statements, as in a relational database. This replaces a pile of complex bucket policies and IAM policies.
+- **Tag-based access control (LF-TBAC)** attaches **LF-Tags** to catalogue resources and grants permissions on the tags. AWS recommends it when there are many catalogue objects.
+- Lake Formation can **share data** across accounts and organizations.
+- Registered S3 locations are accessed through Lake Formation on behalf of integrated engines such as Athena, so users do not need direct S3 access.
+- **Hybrid access mode** lets you move to Lake Formation permissions step by step, one use case at a time.
+
+**Securing the lake** is layered:
+
+| Layer | Control |
+|---|---|
+| **Who may query which table, column or row** | Lake Formation permissions |
+| **Who may reach the bucket** | IAM policies, bucket policies, S3 Block Public Access |
+| **Encryption at rest** | S3 server-side encryption with AWS KMS keys |
+| **Encryption in transit** | TLS to every service endpoint |
+| **Network path** | VPC endpoints so traffic stays on the AWS network |
+| **Audit** | AWS CloudTrail |
+
+For multi-account lakes, put the data and the catalogue in a central account and share to analytics accounts through Lake Formation.
+
+### Securing ingestion access points
+
+Each entry point is an attack surface. Control **who can write**, **how the data travels**, and **where the endpoint is exposed**.
+
+| Entry point | Controls |
+|---|---|
+| **Kinesis Data Streams** | IAM policies for producers and consumers, **server-side encryption with KMS**, and **interface VPC endpoints (AWS PrivateLink)** so traffic never leaves the Amazon network |
+| **Firehose** | IAM role that Firehose assumes to write to the destination, encryption with KMS, source data in S3 backed up to a separate bucket |
+| **MSK** | Clusters in your VPC with security groups, client authentication (IAM, mutual TLS), Kafka ACLs, encryption in transit and at rest |
+| **Transfer Family** | Hosting the endpoint in a **VPC** with security groups, Elastic IP addresses for internet-facing endpoints. Use the **VPC** endpoint type, because the older VPC_ENDPOINT type is discontinued for new use |
+| **DataSync** | IAM roles for access, automatic encryption in transit and data integrity checks |
+| **Storage Gateway** | A gateway appliance in your network that connects to AWS storage |
+
+The pattern in a stem is "ingest privately": **VPC endpoint or private endpoint type, least-privilege IAM, KMS encryption, security groups.**
+
+### Data transformation: AWS Glue, EMR and Athena
+
+Three tools transform data. Choose by the size of the job, the skills and the operating effort.
+
+| | AWS Glue | Amazon EMR | Amazon Athena |
+|---|---|---|---|
+| **Model** | Serverless ETL jobs (Spark, Python shell, streaming) | Managed clusters (or serverless) running Spark, Hadoop, Hive and others | Serverless SQL on S3 |
+| **Best for** | Scheduled ETL, schema discovery, format conversion, least operational overhead | Large-scale or specialized big data processing with full framework control, existing Spark or Hadoop code | One-off or occasional SQL transformations, CTAS conversions, ad-hoc exploration |
+| **Control** | Less | Most | Least |
+| **Operations** | None | Some (cluster sizing), none with EMR Serverless | None |
+
+### Selecting compute for data processing: Amazon EMR
+
+**Amazon EMR** is a managed platform for big data frameworks such as Apache Spark, Hadoop and Hive. It has three deployment options:
+
+| Option | What it is | Choose when |
+|---|---|---|
+| **EMR on EC2** | A cluster of EC2 instances that you size | You need the most control: instance types, custom software, long-running clusters |
+| **EMR on EKS** | EMR jobs run on an existing Kubernetes cluster, sharing it with other applications | The team already runs EKS and wants better utilization |
+| **EMR Serverless** | No clusters to configure, secure or operate. It works out the resources a job needs and releases them afterwards | You want open-source frameworks with the **least operational overhead** |
+
+In an EMR cluster, **task nodes** do work without holding data, so they are the usual place to use **Spot Instances** to cut cost.
+
+| If the stem says… | Choose |
+|---|---|
+| "Existing Spark or Hadoop jobs", "full control of the framework", "petabyte-scale processing" | EMR |
+| "Serverless ETL, discover schemas, minimal management" | Glue |
+| "Run SQL on S3 now, no setup" | Athena |
+| "Data warehouse with repeated complex queries and many users" | Amazon Redshift |
+
+### Transforming data between formats: CSV to Parquet
+
+**CSV** is a text, row-based format: easy to produce but every query reads whole rows. **Parquet** and **ORC** are **columnar** formats. They offer:
+
+- **Compression by column**, which saves space in S3 and reduces I/O.
+- **Predicate pushdown**: statistics let a query skip blocks that cannot match.
+- **Splittable files**, so many readers work in parallel.
+- A query on three columns reads only those three columns.
+
+The result is **faster queries that scan less data, and lower cost**, because Athena's cost and run time follow the amount of data a query reads. Combine columnar formats with **partitioning** (folders by date or country), so a query for one day reads only that day's files, and with **compression**.
+
+Ways to convert:
+
+| Method | How | Choose when |
+|---|---|---|
+| **Athena CTAS** (`CREATE TABLE AS SELECT`) | A query reads the source table and writes a new table in Parquet or ORC, with optional partitioning and compression | One-off or occasional conversion, SQL skills, no ETL infrastructure |
+| **Glue ETL job** | A Spark job reads CSV and writes Parquet, scheduled, with job bookmarks for new data | Recurring pipelines, larger transformations |
+| **Glue crawler plus job** | Crawler catalogues the CSV, job converts | Schema is not known in advance |
+| **Firehose format conversion** | Converts incoming JSON to Parquet or ORC while delivering to S3 (CSV must go through a Lambda function to JSON first) | Streaming data landing in S3 |
+| **EMR** | Spark jobs on a cluster | Very large volumes or existing Spark code |
+
+A CTAS example. Partition columns must come last in the `SELECT` list:
+
+```sql
+CREATE TABLE sales_parquet
+WITH (
+  format = 'PARQUET',
+  write_compression = 'SNAPPY',
+  external_location = 's3://brightwater-lake-curated/sales/',
+  partitioned_by = ARRAY['sale_date']
+)
+AS SELECT order_id, sku, quantity, total, sale_date
+FROM sales_csv;
+```
+
+The `format` property accepts ORC, PARQUET, AVRO, JSON or TEXTFILE. The default compression for Parquet is GZIP, and the example selects Snappy instead. After the table exists, queries against `sales_parquet` scan columns and partitions instead of the whole CSV.
+
+### Data analytics and visualization: Athena, Redshift, Lake Formation and Quick
+
+**Amazon Athena** is a serverless, interactive query service that runs standard SQL **directly on data in S3**. There is nothing to provision, and you pay for the queries you run. It reads the Glue Data Catalog, handles CSV, JSON, Parquet and ORC, and scales by running queries in parallel. It also supports **Federated Query** to reach data outside S3, and Apache Spark notebooks.
+
+Athena best practices come straight from the exam guide's theme: use **columnar formats**, **partition** the data, and compress, so each query reads less.
+
+**Choosing the analytics service**
+
+| If the stem says… | Choose |
+|---|---|
+| "Ad-hoc SQL on files in S3, no infrastructure" | **Athena** |
+| "Data warehouse, many concurrent BI users, complex joins, repeated queries" | **Amazon Redshift** |
+| "Spark or Hadoop processing" | **EMR** |
+| "Search and log analytics" | Amazon OpenSearch Service |
+| "Govern who sees which columns" | **Lake Formation** |
+| "Dashboards and business reports" | **Amazon Quick (Quick Sight)** |
+
+**Amazon Quick and Quick Sight.** Amazon QuickSight is now **Quick Sight**, a feature of **AWS Quick**. Quick Sight provides **interactive dashboards, data visualization and business intelligence**, connects to data sources (including Athena), and supports embedding analytics in applications. Quick Sight's in-memory engine is **SPICE**, which is encrypted at rest: for each dataset you choose whether to import into SPICE (fast, and takes load off the source) or to run **direct query** against the source. The product name has changed, but the API and SDK names for QuickSight continue to work.
+
+### Implementing visualization strategies
+
+Choose the visualization approach from the audience and the data:
+
+| Situation | Approach |
+|---|---|
+| Business users want dashboards without writing SQL | Quick Sight on top of Athena or Redshift |
+| Query speed matters for many viewers | Import into SPICE |
+| Data must be current to the minute | Direct query on a fast source (for example Athena over recent partitions, or Redshift), or streaming into a live data store |
+| Different viewers should see different rows or columns | Dataset permissions in Quick, plus Lake Formation for the underlying lake |
+| Dashboards must appear inside Brightwater's own app | Embedded analytics |
+| Engineers want to explore metrics and logs | Grafana or CloudWatch dashboards (outside this lesson) |
+
+Good practice: build dashboards on **curated, partitioned Parquet tables**, not raw CSV, so the dashboard stays fast and cheap, and secure through Lake Formation so the dashboards and the SQL users see the same rules.
+
+### Designing data streaming architectures
+
+Common building blocks and how they combine:
+
+| Goal | Architecture |
+|---|---|
+| Collect clickstream and keep it in the lake, no custom code | Producers to **Firehose** to S3 (convert to Parquet, partition by date) |
+| Real-time metrics, alerts and archiving | Producers to **Kinesis Data Streams**, with **Managed Service for Apache Flink** for aggregations, and **Firehose** as another consumer to S3 |
+| Existing Kafka applications | Producers to **MSK**, with MSK Connect or Flink to S3 or a database |
+| React to each record with small code | Data Streams to **Lambda** |
+| Replay events after a bug fix | **Data Streams** with enough retention (the default is 24 hours, up to 365 days) |
+| Database changes into the lake | **DMS** with ongoing replication to S3 or a stream |
+
+The key design rules: **decouple** producers from consumers with a stream, size shards by the per-shard limits (or choose on-demand), use partition keys that spread load, and choose the delivery service (Firehose) over custom consumers whenever the destination is one of its supported targets.
+
+### Designing data transfer solutions
+
+| Source and need | Solution |
+|---|---|
+| File server or NAS, copy terabytes to S3, then keep in sync | DataSync on a schedule |
+| Partners upload with SFTP | Transfer Family into an S3 bucket |
+| Office keeps an SMB share, data lands in S3 | Storage Gateway (S3 File Gateway) |
+| Database to lake | DMS (full load, then change data capture) |
+| SaaS applications (Salesforce and others) to S3 | Amazon AppFlow |
+| Huge data, little bandwidth | Offline device, now limited: see the Snow status above. Otherwise Direct Connect with DataSync |
+| Streaming events | Kinesis, Firehose or MSK |
+
+Always check the **network path**: for sensitive data, use Direct Connect or a VPN plus VPC endpoints, not the public internet, and check bandwidth against volume with the arithmetic shown earlier.
+
+### Selecting appropriate ingestion configurations
+
+Settings that stems turn into answers:
+
+| Setting | Effect |
+|---|---|
+| Kinesis capacity mode (on-demand or provisioned) | No planning versus predictable cost |
+| Shard count and partition key | Throughput and hot shards |
+| Retention period | How far back consumers can replay |
+| Enhanced fan-out | Dedicated read throughput for each consumer |
+| Firehose buffer size and interval | Delivery delay versus number and size of files. Bigger buffers mean fewer, larger files |
+| Firehose format conversion and dynamic partitioning | Lands query-ready Parquet in partitioned prefixes |
+| DataSync schedule and task options | Frequency and what is transferred |
+| Glue job bookmarks | Process only new data |
+| Glue crawler schedule | How soon new data appears in the catalog |
+| Athena partitions | Less data scanned |
+
+Small files hurt analytics. A stream that delivers a file every few seconds creates thousands of tiny objects that Athena and EMR handle poorly. Larger Firehose buffers, or a periodic compaction job, produce fewer, bigger files.
+
+## At Brightwater
+
+Brightwater Outfitters' data lake grew by accident: warehouse stock exports were copied by hand to S3 as CSV, clickstream logs sat on web servers, and the data team's dashboards ran on a database that the shop also used.
+
+Rafael Ortiz, the data engineering lead, rebuilt the flow:
+
+- **Clickstream** from the web and mobile apps goes to a **Kinesis data stream** on **on-demand** mode, because sale traffic is unpredictable. Two consumers read it: a **Managed Service for Apache Flink** application that counts product views per minute for the "trending now" strip, and a **Firehose** stream that delivers to S3 in Parquet, partitioned by date.
+- **Warehouse stock events** arrive nightly as CSV files from three warehouses. **DataSync** copies them to S3 on a schedule, and a **Glue job with a bookmark** converts only the new files to Parquet.
+- **A freight partner** uploads shipping manifests by SFTP, so Jonas Feld set up **Transfer Family** with a VPC endpoint and an Elastic IP address that the partner allow-lists.
+- **The head-office catalogue team** keeps its file share through an S3 File Gateway (see [lesson 3.1](/learn/3.1)).
+- A **Glue crawler** catalogues every prefix. **Athena** is the default query tool. Rafael ran a **CTAS** query to turn two years of historical sales CSV into partitioned Parquet, which cut query times from minutes to seconds on the same questions.
+- **Lake Formation** governs the lake. Aiko Tanaka, the security lead, used LF-Tags so that finance sees order totals while the marketing team sees customer segments with card-related and personal columns hidden. Everything is encrypted with KMS, and the producers reach Kinesis through a VPC endpoint.
+- **Quick Sight** dashboards for Bea Kowalski and Noor Haddad read the curated tables through Athena, with the daily sales dashboard imported into SPICE so it opens instantly.
+- The recommendation model's heavy feature jobs run on **EMR Serverless**, since the team already has Spark code and does not want to run clusters.
+
+<Diagram caption="Brightwater's data lake: streaming and file ingestion into S3, cataloguing and governance, then analysis and dashboards.">
+  <Zone kind="region" label="AWS Region">
+    <Flow>
+      <Node id="kinesis" note="clickstream, on-demand mode" />
+      <Node id="firehose" note="converts to Parquet, partitioned by date" />
+      <Node id="s3" note="data lake: raw, cleaned, curated" />
+    </Flow>
+    <Row>
+      <Node id="datasync" note="nightly warehouse CSV files" />
+      <Node id="transfer-family" note="partner SFTP uploads" />
+      <Node id="glue" note="crawler, Data Catalog, ETL job" />
+    </Row>
+    <Flow>
+      <Node id="lake-formation" note="column and row permissions" />
+      <Node id="athena" note="SQL on S3, CTAS" />
+      <Node id="quick" note="Quick Sight dashboards" />
+    </Flow>
+  </Zone>
+</Diagram>
+
+- **Streams and files** both end up in S3, in Parquet where possible.
+- **Glue** describes the data, and **Lake Formation** decides who sees what. Athena and Quick Sight follow those rules.
+- The **same lake** serves the product team's "trending" feature, finance's reports and the recommendations model.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="Kinesis Data Streams, Firehose or MSK?">
+  Data Streams: custom real-time processing, several consumers, replay. Firehose: load streaming data to S3, Redshift, OpenSearch or Splunk with no consumer code, in near real time because of buffering. MSK: the stem says Kafka. A stem that needs "no code, deliver to S3" and picks Data Streams with custom consumers is over-built.
+</Callout>
+
+<Callout title="Batch does not need streaming">
+  "Nightly" or "daily" means batch: DataSync, Transfer Family, a Glue job. Streaming services are more expensive and more complex. "Near real time" can still be Firehose, not a full streaming platform.
+</Callout>
+
+<Callout title="DataSync, Transfer Family and Storage Gateway">
+  DataSync copies data across the network, once or on a schedule, and verifies it. Transfer Family offers SFTP, FTPS, FTP and AS2 endpoints in front of S3 or EFS. Storage Gateway gives on-premises applications a local, cached view of cloud storage. Match the verb: copy, receive uploads, or keep using.
+</Callout>
+
+<Callout title="Glue crawler, Data Catalog, ETL job">
+  The crawler discovers schemas and writes to the catalog. The Data Catalog holds metadata only, never data. An ETL job moves and transforms data. A job bookmark prevents reprocessing old data. "Serverless ETL" is Glue, and "Spark on a cluster I control" is EMR.
+</Callout>
+
+<Callout title="Parquet beats CSV for queries">
+  Columnar, compressed, partitioned data means less scanned, faster queries and lower cost. For a one-off conversion with SQL skills, Athena CTAS is the least-effort answer. For a recurring pipeline, a Glue job. For streaming JSON into S3, Firehose format conversion.
+</Callout>
+
+<Callout title="Lake Formation governs, it does not store or move">
+  Lake Formation manages fine-grained permissions (database, table and column) over S3 data and the Data Catalog. The data stays in S3. "Different teams see different columns of the same table" is Lake Formation, not separate buckets or hand-written bucket policies.
+</Callout>
+
+<Callout title="Athena, EMR or Redshift?">
+  Athena: serverless SQL on S3 for ad-hoc queries. EMR: Spark and Hadoop processing, with Serverless for the least operations. Redshift: a data warehouse for many concurrent BI users and repeated complex queries. Quick Sight is the dashboard layer on top of them.
+</Callout>
+
+<Callout title="Names and statuses have changed">
+  Kinesis Data Firehose is now Amazon Data Firehose, and Kinesis Data Analytics is now Amazon Managed Service for Apache Flink. Amazon QuickSight is now Quick Sight inside AWS Quick. Snowball Edge is closed to new customers and Snowball support ends on 31 December 2026, so for a new design prefer DataSync (online) over a Snow device.
+</Callout>
+
+<Callout title="Shard arithmetic: take the larger answer">
+  Each shard takes 1 MB per second or 1,000 records per second of writes. Compute shards needed for both limits and use the larger. Hot partition keys throttle one shard even when the rest are idle, and on-demand mode does not remove that limit.
+</Callout>

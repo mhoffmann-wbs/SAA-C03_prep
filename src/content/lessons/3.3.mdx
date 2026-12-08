@@ -1,0 +1,458 @@
+export const meta = {
+  taskId: '3.3',
+  updated: '2026-12-08',
+  tldr: 'Choose the database from the access pattern: relational (RDS, Aurora) for joins and transactions, DynamoDB for key-value access at any scale, and an in-memory cache (ElastiCache, DAX) in front of whichever one is read-heavy. Scale reads with replicas and caching, scale connections with RDS Proxy, size I/O with Provisioned IOPS, and use DMS with schema conversion when the engine changes.',
+  objectivesCovered: ['3.3.1', '3.3.2', '3.3.3', '3.3.4', '3.3.5', '3.3.6', '3.3.7', '3.3.8', '3.3.9', '3.3.10', '3.3.11', '3.3.12', '3.3.13'],
+  services: ['rds', 'aurora', 'aurora-serverless', 'rds-multi-az', 'read-replicas', 'rds-proxy', 'dynamodb', 'dynamodb-capacity-modes', 'dax', 'elasticache', 'documentdb', 'neptune', 'keyspaces', 'dms'],
+  links: [
+    { title: 'What is Amazon Relational Database Service (Amazon RDS)?', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html' },
+    { title: 'Amazon RDS DB instance storage', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html' },
+    { title: 'Working with DB instance read replicas', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html' },
+    { title: 'Multi-AZ DB instance deployments for Amazon RDS', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html' },
+    { title: 'Amazon RDS Proxy', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html' },
+    { title: 'What is Amazon Aurora?', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html' },
+    { title: 'Amazon Aurora storage and reliability (cluster volume, I/O-Optimized)', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html' },
+    { title: 'Replication with Amazon Aurora', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html' },
+    { title: 'Amazon Aurora endpoints', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html' },
+    { title: 'How Aurora Serverless v2 works', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html' },
+    { title: 'Using Amazon Aurora Global Database', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html' },
+    { title: 'DynamoDB throughput capacity (on-demand and provisioned)', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html' },
+    { title: 'DynamoDB on-demand capacity mode', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html' },
+    { title: 'DynamoDB read and write operations (capacity unit consumption)', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html' },
+    { title: 'Best practices for designing partition keys in DynamoDB', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html' },
+    { title: 'DAX: how it works', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html' },
+    { title: 'In-memory acceleration with DynamoDB Accelerator (DAX)', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html' },
+    { title: 'DynamoDB global tables', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html' },
+    { title: 'What is Amazon ElastiCache?', url: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html' },
+    { title: 'Comparing node-based Valkey, Memcached, and Redis OSS clusters', url: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html' },
+    { title: 'Caching strategies (lazy loading, write-through, TTL)', url: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html' },
+    { title: 'What is Amazon MemoryDB?', url: 'https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html' },
+    { title: 'What is Amazon Neptune?', url: 'https://docs.aws.amazon.com/neptune/latest/userguide/intro.html' },
+    { title: 'What is Amazon Keyspaces (for Apache Cassandra)?', url: 'https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html' },
+    { title: 'What is Amazon DocumentDB (with MongoDB compatibility)?', url: 'https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html' },
+    { title: 'What is Amazon Timestream for LiveAnalytics?', url: 'https://docs.aws.amazon.com/timestream/latest/developerguide/what-is-timestream.html' },
+    { title: 'What is AWS Database Migration Service?', url: 'https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html' },
+    { title: 'Converting database schemas using DMS Schema Conversion', url: 'https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html' },
+    { title: 'Migrating databases to their Amazon RDS equivalents with DMS (homogeneous data migrations)', url: 'https://docs.aws.amazon.com/dms/latest/userguide/data-migrations.html' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned that AWS runs databases for you: RDS for relational engines, DynamoDB for NoSQL, ElastiCache for caching. The Solutions Architect exam asks a harder question: **which database, configured how, so that it stays fast as load grows?**
+
+Four things in the stem decide it:
+
+1. **The shape of the data and the queries.** Rows with joins and multi-row transactions point to relational. Look-ups by a key at huge scale point to key-value. Highly connected data (who follows whom) points to graph. Millions of timestamped readings point to time series.
+2. **Reads versus writes.** Most applications read far more than they write. Reads can be copied (read replicas) or remembered (a cache). Writes can only go to one place at a time in most designs, so a write-heavy workload needs a database that spreads writes by design.
+3. **How the load changes.** Steady and predictable loads suit provisioned capacity. Spiky or unknown loads suit serverless options that scale themselves.
+4. **Where the users are.** One Region, many Availability Zones, or many Regions. This decides Multi-AZ, replicas in other Regions, Aurora Global Database or DynamoDB global tables.
+
+A stem in this area usually asks one of these:
+
+- Which **database type or engine** fits this data and access pattern?
+- How do you **scale reads** or absorb a read spike (replica, cache, or both)?
+- How do you **protect the database** from too many connections, and **size** its capacity or storage I/O?
+- Which **migration** approach applies when the engine stays the same, and when it changes?
+
+## Key concepts
+
+### AWS global infrastructure and database placement
+
+A **Region** is a separate geographic area. Each Region has several **Availability Zones (AZs)**, which are isolated data-centre groups with their own power and network, connected by fast links. Databases use this layout in three ways:
+
+| Goal | Mechanism | Scope |
+|---|---|---|
+| Survive the loss of one data centre | **Multi-AZ**: a standby copy in a second zone, with automatic failover | One Region |
+| Serve reads from more machines | **Read replicas** or Aurora Replicas | Same Region, or another Region |
+| Serve users or recover from a Regional outage | **Cross-Region replication**: Aurora Global Database, DynamoDB global tables, cross-Region read replicas | Several Regions |
+
+Two ideas to keep apart:
+
+- **High availability** (Multi-AZ) keeps the database running when a zone fails. It is a standby, usually not for extra read capacity.
+- **Scalability** (replicas, caching, sharding) handles more load. A read replica is not an automatic failover target in plain RDS, though it can be promoted by hand.
+
+Latency also follows distance. A user in Singapore reading from a database in Ireland waits for the round trip. If the stem says "low-latency reads for users in several continents", look for a multi-Region answer.
+
+### Data access patterns: read-intensive versus write-intensive
+
+First identify the pattern. Then choose the tool.
+
+| Pattern | Typical examples | Tools that help |
+|---|---|---|
+| **Read-intensive** (many more reads than writes; often the same data read again and again) | Product catalogue, leaderboards, session look-ups, dashboards | Read replicas, an in-memory cache (ElastiCache, DAX), CloudFront for cacheable responses |
+| **Write-intensive** (constant inserts and updates) | Clickstream, IoT telemetry, order events, counters | DynamoDB (writes spread over partitions), Aurora with a large writer, Provisioned IOPS storage, batching writes through a queue or stream |
+| **Spiky** (quiet most of the day, then a burst) | Flash sale, a TV advert | DynamoDB on-demand, Aurora Serverless v2, caching to shield the database |
+| **Predictable and steady** | Back-office system, nightly load | Provisioned capacity or instance classes, with Reserved Instances or Savings Plans |
+| **Global** | Users on several continents | Aurora Global Database, DynamoDB global tables |
+
+A key fact for relational databases: **replicas and caches scale reads, not writes.** Adding read replicas does nothing for a write bottleneck on one primary. For writes you scale the primary up, move to a database that shards writes (DynamoDB), or buffer writes through a queue.
+
+### Database types and the service for each
+
+AWS lists many purpose-built databases. Match the data model to the service.
+
+| Type | Data model | Service | Pick it when the stem says… |
+|---|---|---|---|
+| **Relational** | Tables, rows, SQL, joins, transactions | **Amazon RDS** (MySQL, PostgreSQL, MariaDB, SQL Server, Oracle, Db2), **Amazon Aurora** | "Existing SQL application", "complex joins", "ACID transactions", "reporting queries" |
+| **Key-value** | Items found by a key | **Amazon DynamoDB** | "Millisecond access by ID at any scale", "shopping cart", "session data", "serverless" |
+| **Document** | JSON-like documents | **Amazon DocumentDB** (MongoDB-compatible), DynamoDB | "MongoDB workloads", "store JSON documents" |
+| **Wide-column** | Rows with flexible columns, Cassandra model | **Amazon Keyspaces** (for Apache Cassandra) | "Cassandra application", "no servers to manage for Cassandra" |
+| **Graph** | Nodes and relationships | **Amazon Neptune** | "Highly connected data", "social network", "fraud rings", "recommendation graph" |
+| **In-memory** | Data held in RAM | **Amazon ElastiCache**, **Amazon MemoryDB** | "Microsecond reads", "cache", "leaderboard", "session store" |
+| **Time series** | Values over time | **Amazon Timestream** | "IoT sensor readings", "metrics over time" |
+| **Data warehouse** | Columnar analytics over huge tables | **Amazon Redshift** | "Analytics across years of data" (covered in [lesson 3.5](/learn/3.5)) |
+
+Notes on this table:
+
+- **ElastiCache versus MemoryDB.** ElastiCache is mainly a cache in front of another database. **MemoryDB** is a durable in-memory database (compatible with Valkey and Redis OSS) that stores data across multiple Availability Zones, so it can be the primary database for an application, giving microsecond reads and single-digit millisecond writes.
+- **Timestream.** AWS documentation now points customers who want similar capabilities to Timestream for LiveAnalytics towards **Amazon Timestream for InfluxDB**. For the exam, the point is: time series data goes to a purpose-built time series store, not a general relational table.
+- **DynamoDB** can serve key-value and document-style access. Stems say "NoSQL" for it, but "NoSQL" alone also covers DocumentDB, Keyspaces and Neptune, so read the data model in the stem.
+
+**Serverless versus provisioned.** Several of these have serverless forms: DynamoDB on-demand, Aurora Serverless v2, ElastiCache Serverless, Keyspaces. "No capacity planning" and "unpredictable traffic" point to them.
+
+### Choosing a database engine: MySQL versus PostgreSQL, and the rest
+
+Amazon RDS offers Db2, MariaDB, Microsoft SQL Server, MySQL, Oracle Database and PostgreSQL. RDS handles backups, patching, failure detection and recovery. Aurora is a separate engine family compatible with MySQL and PostgreSQL.
+
+How to choose on the exam:
+
+| If the stem says… | Choose |
+|---|---|
+| The application already uses MySQL (or MariaDB) and should not change | RDS for MySQL (or MariaDB), or Aurora MySQL-compatible |
+| The application already uses PostgreSQL | RDS for PostgreSQL, or Aurora PostgreSQL-compatible |
+| Oracle or SQL Server licensed software, specific features | RDS for Oracle or RDS for SQL Server |
+| New application, wants managed relational with the best cloud-native scaling | Aurora |
+
+The honest rule: **the best engine is the one your application already speaks.** Between MySQL and PostgreSQL the exam rarely asks you to compare features. It tests whether you notice a compatibility clue ("uses PostgreSQL extensions", "Oracle PL/SQL stored procedures") and whether you realize that switching engines is a **heterogeneous migration** that needs schema conversion, while staying on the same engine is **homogeneous**. See the migration section below.
+
+### RDS versus Aurora
+
+| | Amazon RDS | Amazon Aurora |
+|---|---|---|
+| **Engines** | Db2, MariaDB, SQL Server, MySQL, Oracle, PostgreSQL | MySQL-compatible, PostgreSQL-compatible |
+| **Storage** | EBS volumes you size and choose (gp3, io2, and so on) | A shared cluster volume that grows automatically, up to 256 TiB |
+| **Copies of data** | Standby in another zone (Multi-AZ) | The cluster volume holds copies of the data across three Availability Zones |
+| **Read scaling** | Read replicas, each with its own copy of the data | Up to 15 Aurora Replicas that read the same shared volume |
+| **Typical lag** | Asynchronous replication, can lag | Replica lag usually well under 100 milliseconds |
+| **Serverless** | No | Aurora Serverless v2 |
+| **Multi-Region** | Cross-Region read replicas | Aurora Global Database |
+
+Aurora separates compute (the DB instances) from storage (the cluster volume). Because storage is shared, adding a replica is fast: the new instance attaches to the existing volume instead of copying the data.
+
+### Read replicas and replication
+
+**RDS read replicas.** A read replica is a read-only copy of a DB instance. RDS copies changes to it **asynchronously**, so it can be slightly behind the primary. Key points:
+
+- They exist to **scale reads** and to serve reads while the primary is busy or in maintenance. Direct reporting and analytics queries at them.
+- They can be in the **same Region or another Region** (cross-Region replica), which helps put reads near users and supports disaster recovery.
+- A replica can be **promoted** to a standalone instance, which is a manual disaster-recovery step.
+- RDS does **not autoscale** read replicas. You add and delete them yourself.
+- They are billed as normal DB instances. Replication traffic inside a Region has no transfer charge.
+- The application must send read queries to the **replica's own endpoint**. Nothing routes reads for you in plain RDS.
+
+**Multi-AZ is not a read replica.** A **Multi-AZ DB instance** deployment has one standby, copied synchronously, that exists only for failover and **does not serve read traffic**. A **Multi-AZ DB cluster** deployment has two standbys that provide failover and can also serve reads. A stem that says "improve availability" wants Multi-AZ. A stem that says "reduce load on the primary" or "reporting queries slow the application" wants read replicas.
+
+**Aurora Replicas.** An Aurora cluster has one writer and up to **15 Aurora Replicas**, spread across the Availability Zones the cluster uses. Replicas share the cluster volume, so they return the same data with little lag. Aurora gives you:
+
+- A **cluster (writer) endpoint** that always points to the primary.
+- A **reader endpoint** that spreads read-only connections across the replicas, so the application does not track individual replicas.
+- **Custom endpoints** that map a group of instances to a purpose (for example, large instances for analytics).
+- **Failover**: if the writer fails, Aurora promotes a replica, which is why a replica in another AZ is both a read-scaling and a high-availability tool in Aurora.
+- **Aurora Auto Scaling** can add and remove replicas based on a metric. This is something plain RDS read replicas do not do.
+
+### Configuring read replicas to meet business requirements
+
+Use these steps of reasoning in a stem:
+
+1. **Which workload is slow?** Reads → replica. Writes → a replica does not help.
+2. **Where are the readers?** Same Region → same-Region replica. Users on another continent, or a DR requirement → cross-Region replica (RDS) or Aurora Global Database secondary cluster.
+3. **How current must data be?** Replicas are eventually consistent. If a user must immediately read what they just wrote, send that read to the writer.
+4. **Does the application need to change?** Yes, it must be pointed at the replica or reader endpoint. If it cannot change, use a cache or a proxy in front instead.
+5. **Is it only a cost or compliance report?** Put the report on a replica so it cannot slow down order processing.
+
+For Aurora, "give the reporting team their own capacity" is a **custom endpoint** pointing at chosen replicas.
+
+### Aurora Serverless v2
+
+Aurora Serverless v2 is a **configuration** of Aurora that scales database capacity up and down automatically. Only v2 is offered now. Version 1 reached end of life.
+
+- Capacity is measured in **Aurora capacity units (ACUs)**. One ACU is about 2 GiB of memory with matching CPU and networking. You set a **minimum and maximum** ACU range, and each writer and reader scales within it.
+- Scaling is **granular and non-disruptive**: capacity changes in small steps without dropping connections.
+- The range goes from **0 ACUs** (with auto-pause, for versions that support it) up to **384 ACUs**.
+- Writers and readers can be Serverless v2 instances in the same cluster as provisioned instances.
+
+Pick it for **unpredictable, spiky or intermittent** load, development and test databases, and multi-tenant applications where each database is quiet most of the time. Pick provisioned instances for **steady, high, predictable** load, where a Reserved Instance or Savings Plan is cheaper than paying for flexibility you do not use.
+
+### Aurora Global Database
+
+An Aurora global database has **one primary Region** that takes writes and up to **10 read-only secondary Regions**. Replication to the secondary Regions has little effect on the primary cluster's performance.
+
+- **Local reads worldwide.** Users in each Region read from a nearby secondary cluster.
+- **Fast disaster recovery.** If the primary Region fails, you can fail over to a secondary Region with a low recovery time and low data loss.
+- **Switchover** is the planned operation (for example, rotating the primary Region) with no data loss. **Failover** is the unplanned recovery after an outage.
+- **Write forwarding** lets an application in a secondary Region send writes, which are forwarded to the primary.
+- Each secondary cluster can have up to 16 read-only instances.
+
+Choose it when the stem names **several Regions, a Regional disaster-recovery requirement for a relational database, or low-latency global reads** on MySQL or PostgreSQL-compatible data. For a key-value workload with writes in several Regions, the answer is DynamoDB global tables (see below).
+
+### Aurora I/O-Optimized
+
+Aurora has two storage configurations for a cluster:
+
+| | Aurora Standard | Aurora I/O-Optimized |
+|---|---|---|
+| **Billing** | Instance and storage, plus a charge per million I/O requests | Instance and storage only, with **no charge for read and write I/O** (instance and storage prices are higher) |
+| **Best for** | Moderate I/O | I/O-intensive applications and **predictable cost** |
+| **Rule of thumb** | I/O spend under about 25 percent of total Aurora cost | I/O spend of 25 percent or more of total Aurora cost |
+| **Switching** | Standard to I/O-Optimized once every 30 days | I/O-Optimized to Standard at any time |
+
+The exam clue is "I/O charges are a large and unpredictable part of the bill". This is a **cost and predictability** choice, not a speed choice: it removes per-I/O billing.
+
+### Database capacity planning: instance types and Provisioned IOPS
+
+**Instance classes.** For provisioned RDS and Aurora, you choose a DB instance class. Burstable classes suit light or variable load. General-purpose and memory-optimized classes suit production. Memory matters because a database is faster when its working set (hot data and indexes) fits in memory. A slow database with high swap and a small instance is solved by a bigger memory class, not more replicas.
+
+**RDS storage types.** RDS offers two families:
+
+- **General Purpose SSD (gp3, and the older gp2).** gp3 lets you set storage, IOPS and throughput independently. It balances price and performance for a wide range of workloads, up to 64,000 IOPS (16,000 on RDS for SQL Server).
+- **Provisioned IOPS SSD (io2 Block Express, and the older io1).** For I/O-intensive, latency-sensitive production databases that need consistent, predictable performance. io2 Block Express reaches up to **256,000 IOPS** with sub-millisecond latency on Nitro-based instances. You specify the IOPS rate and volume size when you create the instance.
+- **Magnetic storage is deprecated.** You cannot create new instances on it, and existing volumes have been moved to gp3.
+
+| If the stem says… | Choose |
+|---|---|
+| "Consistent, low-latency I/O for an OLTP production database" | **Provisioned IOPS (io2)** |
+| "General workload, balance of price and performance", "dev and test" | **gp3** |
+| "Need more IOPS but only a little more storage" | gp3 with provisioned IOPS (IOPS independent of size), or io2 for very high levels |
+| "Aurora, I/O costs unpredictable" | Aurora I/O-Optimized |
+
+Aurora does not use RDS volume types. It has its own cluster volume, which grows automatically, so you do not provision IOPS for it.
+
+**Capacity units in DynamoDB** are the DynamoDB equivalent of capacity planning, and are covered next.
+
+### DynamoDB capacity modes, RCUs and WCUs
+
+DynamoDB has two throughput modes for a table. See also [the catalog entry](/services/dynamodb-capacity-modes).
+
+| | On-demand | Provisioned |
+|---|---|---|
+| **You specify** | Nothing. Pay per request | Read and write capacity units per second |
+| **Scaling** | Instantly accommodates traffic up to any previously reached level and scales to new peaks | You set capacity, and can add **auto scaling** to move it within a range |
+| **Billing** | Per read and write request | Per hour for the capacity you provisioned, used or not |
+| **Best for** | Unpredictable, spiky or new workloads, and when you want no capacity planning. AWS calls it the default and recommended option for most workloads | Steady workloads with predictable growth that you can forecast, and when you want cost control |
+| **Over the limit** | Throttled only above account or table limits (the default table-level throughput quota is 40,000, which you can ask AWS to raise; you can also set your own maximum per table to bound cost) | Requests above capacity are throttled (`ProvisionedThroughputExceededException`) |
+
+You can switch a table from provisioned to on-demand up to four times in a rolling 24 hours, and from on-demand to provisioned at any time.
+
+**Read and write capacity units.** These are the sizing arithmetic that appears in stems:
+
+- **One RCU (read capacity unit)** = one **strongly consistent** read per second of an item up to **4 KB**. An **eventually consistent** read costs **half** a unit. A **transactional** read costs **two** units.
+- **One WCU (write capacity unit)** = one write per second of an item up to **1 KB**. A transactional write costs two.
+- Item sizes **round up**: a 3.5 KB read counts as 4 KB; a 500-byte write counts as 1 KB; a 10 KB read counts as 12 KB.
+
+Worked examples:
+
+| Requirement | Calculation | Result |
+|---|---|---|
+| 100 strongly consistent reads per second of 6 KB items | 6 KB rounds up to 8 KB, which is 2 units per read; 100 times 2 | **200 RCUs** |
+| 100 eventually consistent reads per second of 6 KB items | Half of the above | **100 RCUs** |
+| 50 writes per second of 2.5 KB items | 2.5 KB rounds up to 3 KB, which is 3 units; 50 times 3 | **150 WCUs** |
+| 40 transactional writes per second of 1 KB items | 2 units each; 40 times 2 | **80 WCUs** |
+
+The default read in DynamoDB is **eventually consistent**. A stem that says "must always return the latest write" needs strongly consistent reads, which cost double.
+
+### DynamoDB partition keys and uniform access
+
+A DynamoDB table stores items in **partitions**, and the **partition key** decides which partition an item lives on. A table has a simple key (partition key only) or a composite key (partition key plus **sort key**).
+
+- Each partition can deliver at most **3,000 read units per second and 1,000 write units per second**. You get the whole table's throughput only if the load is spread evenly over many partition keys.
+- A **hot key** is a partition key that receives a disproportionate share of traffic. It throttles even when the table's total capacity is unused. Adaptive capacity helps, but a single partition still has a per-second ceiling.
+- A good partition key has **many distinct values** and is accessed **evenly**: user ID, order ID, device ID. A bad one has few values or skewed use: a status flag, a date (everyone writes to "today"), or a single popular product.
+- Fix a hot key by **write sharding**: add a random or calculated suffix to the key so writes spread over several partitions, and combine the results when reading.
+
+The exam clue is "writes throttled even though consumed capacity is far below provisioned" or "one product gets all the traffic during the sale". The answer is a better partition key or sharding, not more capacity.
+
+### DynamoDB Accelerator (DAX) and global tables
+
+**DAX** is a fully managed, DynamoDB-compatible in-memory cache. It cuts response times for **eventually consistent reads** from single-digit milliseconds to **microseconds**, needs minimal code change (you use the DAX client), and runs in your VPC as a cluster of nodes.
+
+- DAX has an **item cache** (for get-by-key requests) and a **query cache** (for query and scan results). The default TTL for the item cache is 5 minutes.
+- **Strongly consistent reads bypass the cache**: DAX passes them to DynamoDB and does not cache the result. So DAX is not for "must always be the latest".
+- Writes go through DAX to DynamoDB (write-through).
+- Choose DAX when the stem says "DynamoDB read-heavy", "same items read repeatedly", "microsecond latency" and "minimal application change". Choose ElastiCache when you want a general cache for any database, or to store computed results and sessions.
+
+**Global tables** replicate a DynamoDB table across Regions (and optionally accounts), and **any replica accepts reads and writes**: they are multi-active. Replication is asynchronous with a default of multi-Region eventual consistency; conflicts are resolved by **last writer wins**. A strongly consistent mode (MRSC) also exists, with limits (for example, it supports only same-account configurations). Choose global tables for "users worldwide need low-latency reads and writes on a key-value workload" and for a multi-Region active-active design. You cannot change the consistency mode after creating the table.
+
+### Caching strategies and ElastiCache
+
+A **cache** is fast memory in front of a slower store. It cuts read latency and takes load off the database. ElastiCache comes in two forms: **serverless** (no nodes to manage, scales memory, compute and network by itself) and **node-based clusters** (you choose node types, counts and placement, single-AZ or multi-AZ). It supports the **Valkey**, **Memcached** and **Redis OSS** engines.
+
+**Which engine?**
+
+| | Valkey or Redis OSS | Memcached |
+|---|---|---|
+| **Data types** | Complex: lists, sets, sorted sets, hashes and more | Simple key and value objects |
+| **Replication and failover** | Yes. Replicas, and automatic failover (optional without cluster mode, required with it) | No replication, no automatic failover |
+| **Persistence and durability** | A durability option (a multi-AZ transaction log) in newer Valkey versions with cluster mode enabled | No |
+| **Pub/Sub, sorted sets** | Yes | No |
+| **Multi-threaded** | No | Yes (can use large multi-core nodes) |
+| **Scaling** | Scale up, replicas; with cluster mode, shard data and reshard online | Add and remove nodes (data partitioning) |
+| **Choose when** | Leaderboards, session stores that must survive a node failure, anything needing replication or rich data structures | The simplest model: cache objects, scale out and in by node count, multi-threaded use |
+
+For new exam stems, **Valkey** is the engine AWS leads with; Redis OSS is the older equivalent. If a stem needs **high availability for the cache, backups or sorted sets**, it is Valkey or Redis OSS. If it only says "simple caching of objects, multi-threaded", Memcached is acceptable.
+
+**Caching patterns.** These are the strategies the guide names:
+
+| | Lazy loading (cache-aside) | Write-through |
+|---|---|---|
+| **How it works** | The app asks the cache. On a **miss**, it reads the database, returns the data and writes it to the cache | Every time data is written to the database, it is also written (or updated) in the cache |
+| **Pros** | Only requested data is cached. A failed cache node is not fatal: misses refill it | The cache is **never stale** |
+| **Cons** | A miss costs three trips (cache, database, cache write). Data can be **stale** until it expires | Every write is two writes. Most data is never read, which wastes memory. A new, empty node is missing data until it is written |
+| **Best for** | Read-heavy data that is read often and changes rarely | Data that must be current in the cache, such as a leaderboard or session |
+
+The usual best answer is **both, plus a TTL**. **Time to live (TTL)** gives each cached item an expiry. It bounds staleness for lazy loading and trims unused data in write-through. A short TTL means fresher data and more misses. A long TTL means fewer misses and older data. Evictions (removing items when memory is full) are a separate mechanism.
+
+Exam clues:
+
+- "Reduce load on the database and speed up repeated reads" → a cache.
+- "Cached data must never be stale" → write-through (and a TTL).
+- "Cache only what is actually requested" → lazy loading.
+- "A cache node fails and the application must keep working" → lazy loading handles this by design.
+
+### Database connections and proxies (RDS Proxy)
+
+Every connection to a database uses memory and CPU. A flash sale, or thousands of Lambda functions each opening their own connection, can exhaust connections even if the queries are light. **Amazon RDS Proxy** sits between the application and the database and:
+
+- **Pools and shares connections**, so many application connections use a small number of database connections.
+- **Queues or throttles** connections it cannot serve at once, and sheds load beyond the limits you set, so the database is protected.
+- **Cuts failover time and keeps application connections** by automatically connecting to the standby during a failover.
+- **Enforces IAM authentication** for clients, and can fetch database credentials from AWS Secrets Manager.
+- Needs **no code change** for most applications beyond pointing at the proxy endpoint.
+
+Constraints: the proxy must be in the **same VPC** as the database, and it cannot be publicly accessible. It supports RDS and Aurora engines.
+
+| If the stem says… | Choose |
+|---|---|
+| "Lambda functions exhaust database connections" | RDS Proxy |
+| "Reduce failover time and keep connections" | RDS Proxy (with Multi-AZ) |
+| "Spread reads over replicas" | Reader endpoint (Aurora) or separate replica endpoints (RDS), not the proxy alone |
+| "Too many reads of the same data" | Cache |
+
+### Homogeneous and heterogeneous migrations
+
+A **homogeneous** migration keeps the same engine (Oracle to Oracle on RDS, PostgreSQL to RDS for PostgreSQL or Aurora PostgreSQL). A **heterogeneous** migration changes engine (Oracle to Aurora PostgreSQL, SQL Server to MySQL).
+
+**AWS Database Migration Service (DMS)** moves the data. It runs replication software on AWS: you define a source, a target and a task. It supports **one-time** migration and **ongoing replication** (change data capture) to keep the source and target in sync, so you can cut over with little downtime.
+
+| | Homogeneous | Heterogeneous |
+|---|---|---|
+| **Schema** | Same engine, so the schema and code carry across | Different engine, so the schema, stored procedures and code must be **converted** |
+| **Tool for schema** | Native tools, or DMS homogeneous data migrations (serverless, for same-type sources and targets) | **DMS Schema Conversion** (or the downloadable AWS Schema Conversion Tool, SCT) converts schemas and assesses what needs manual work |
+| **Tool for data** | Native backup and restore, or DMS homogeneous data migrations | **DMS** full load plus change data capture |
+| **Risk** | Low | Higher: code and behaviour differ |
+
+Remember the division of labour: **schema conversion converts the structure and code, not the data. DMS moves the data.** Another useful tool: **DMS Fleet Advisor** discovers on-premises databases and builds an inventory.
+
+The exam shortcut: "same engine, minimal downtime" → homogeneous (native tools or DMS). "Different engine" → heterogeneous: Schema Conversion first, then DMS. An answer that uses DMS alone for a change of engine without converting the schema is incomplete.
+
+### Designing database architectures
+
+Combine the pieces. A common high-performing relational design:
+
+- Aurora cluster, writer plus replicas in **different AZs**, with the application using the **cluster endpoint** for writes and the **reader endpoint** for reads.
+- **RDS Proxy** between a Lambda-heavy application and the database.
+- **ElastiCache** for hot reads and session data.
+- **Aurora Global Database** if users or disaster recovery span Regions.
+
+A common key-value design:
+
+- DynamoDB **on-demand** for spiky traffic, a well-spread partition key, **DAX** for repeated reads, **global tables** for several Regions.
+
+Selection logic:
+
+| Need | Design |
+|---|---|
+| Relational, high availability, steady | Aurora or RDS Multi-AZ, provisioned |
+| Relational, spiky or intermittent | Aurora Serverless v2 |
+| Relational, read-heavy | Add replicas and a cache |
+| Relational, Lambda connection storms | Add RDS Proxy |
+| Key-value, any scale, unpredictable | DynamoDB on-demand |
+| Key-value, read-heavy | DynamoDB plus DAX |
+| Global, relational | Aurora Global Database |
+| Global, key-value | DynamoDB global tables |
+
+## At Brightwater
+
+Brightwater Outfitters' catalogue and orders lived in one RDS for MySQL instance in a single Availability Zone, sized for last year's sale. On sale day, the product pages (about nine reads for every write) pushed CPU to the limit, and Aiko Tanaka's fraud checks, which scanned order history, slowed checkout.
+
+Rafael Ortiz, the data engineering lead, and Jonas Feld, the platform lead, redesigned it:
+
+- **Aurora MySQL-compatible** cluster with a writer in one zone and two Aurora Replicas in others. Orders use the **writer endpoint**; product pages use the **reader endpoint**. Aiko's fraud queries run against a **custom endpoint** that points at one replica, so they no longer compete with shoppers.
+- **ElastiCache for Valkey** with **lazy loading and a five-minute TTL** for product details. Prices change rarely, so a short TTL bounds staleness. The shopping basket, which must be current, uses write-through.
+- The mobile app's back end is Lambda, so Rafael added **RDS Proxy**. During the sale, the number of function instances rose past the database connection limit, and the proxy pooled them.
+- **Aurora I/O-Optimized**: Bea Kowalski, the FinOps analyst, found that I/O charges had become a large and unpredictable share of the Aurora bill, so I/O-Optimized made monthly cost steadier.
+- **DynamoDB on-demand** holds the session and basket data, with a partition key of customer ID. The team rejected "order date" as a key because every write on sale day would hit one partition. **DAX** serves repeated reads of the same item.
+- For the Asia-Pacific launch, Noor Haddad, the CTO, wanted shoppers in Singapore to see fast pages. Rafael added a **secondary Aurora cluster in Asia-Pacific through Aurora Global Database**, which also gives the disaster-recovery plan a second Region.
+
+<Diagram caption="Brightwater's database tier: Aurora with a writer and replicas, a cache in front of reads, RDS Proxy for the connection-heavy Lambda back end, and DynamoDB for baskets.">
+  <Zone kind="region" label="Primary Region">
+    <Row>
+      <Node id="lambda" note="mobile API back end" />
+      <Node id="elasticache" note="Valkey: lazy loading plus TTL" />
+    </Row>
+    <Flow>
+      <Node id="rds-proxy" note="pools connections" />
+      <Node id="aurora" note="writer in zone A, replicas in zones B and C" />
+    </Flow>
+    <Node id="dynamodb" note="on-demand, baskets and sessions" />
+  </Zone>
+  <Zone kind="region" label="Asia-Pacific Region">
+    <Node id="aurora" note="secondary cluster, local reads, DR target" />
+  </Zone>
+</Diagram>
+
+- Reads go to the **cache first**, then to the **reader endpoint**. Writes go to the **writer** through the proxy.
+- The **secondary Region** keeps a read-only copy that can be promoted if the primary Region fails.
+- When Brightwater later acquired a small shop whose system ran on SQL Server, Rafael planned a **heterogeneous migration**: DMS Schema Conversion for the schema and stored procedures, then DMS full load with ongoing replication to cut over.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="Replicas scale reads, not writes">
+  If the bottleneck is writes, read replicas and caches do not help. Scale up the primary, move the workload to DynamoDB or another database that spreads writes, or buffer writes with a queue. Connection storms (Lambda, flash sales) and slow failover are a different problem: RDS Proxy, which must sit in the same VPC as the database.
+</Callout>
+
+<Callout title="Multi-AZ versus read replica">
+  Multi-AZ is for availability: synchronous standby, automatic failover, and (for a single-standby deployment) no reads. A read replica is for read scale: asynchronous, readable, promoted by hand. "Reporting queries slow the application" means replica. "Survive an AZ failure" means Multi-AZ. In Aurora, a replica in another zone does both jobs.
+</Callout>
+
+<Callout title="DynamoDB: on-demand or provisioned?">
+  Unpredictable or spiky traffic, no capacity planning: on-demand. Steady and forecastable, with cost control: provisioned (with auto scaling). A throttled provisioned table during a spike is a clue to on-demand or auto scaling.
+</Callout>
+
+<Callout title="RCU arithmetic: round up, then halve or double">
+  Reads round up to 4 KB, writes to 1 KB. Strongly consistent is 1 unit per 4 KB, eventually consistent is half, transactional is double. Do the rounding per item before you multiply by requests per second.
+</Callout>
+
+<Callout title="DAX versus ElastiCache">
+  DAX is DynamoDB-only, API-compatible and caches eventually consistent reads in microseconds. Strongly consistent reads bypass it. ElastiCache works with any database and needs application code to fill and read the cache. "DynamoDB, minimal code change" is DAX.
+</Callout>
+
+<Callout title="Valkey or Memcached?">
+  Need replication, failover, persistence, sorted sets or pub/sub: Valkey (or Redis OSS). Memcached has no replication and no failover. It is multi-threaded and simple. If the stem says "highly available cache", it is not Memcached.
+</Callout>
+
+<Callout title="Lazy loading versus write-through">
+  Lazy loading caches on a miss and can serve stale data, so add a TTL. Write-through updates the cache on every write, so it is never stale but wastes memory on data no one reads. A cache that must be current points to write-through.
+</Callout>
+
+<Callout title="Changing the engine needs schema conversion">
+  DMS moves data. DMS Schema Conversion (or SCT) converts the schema and code. A migration from Oracle or SQL Server to Aurora PostgreSQL or MySQL is heterogeneous: convert first, then migrate the data. Same engine is homogeneous and needs no conversion.
+</Callout>
+
+<Callout title="Outdated notes">
+  Aurora Serverless v1 is gone: only v2 is offered, and it can scale to 0 ACUs where auto-pause is supported. RDS magnetic storage is deprecated. DynamoDB on-demand is now AWS's recommended default. ElastiCache now leads with Valkey. gp3 and io2 limits have risen far above older study notes.
+</Callout>

@@ -1,0 +1,178 @@
+export const meta = {
+  taskId: '3.1',
+  updated: '2026-12-08',
+  tldr: 'Pick storage by how the data is used: S3 for objects at any scale, EBS for one instance’s low-latency disk (choose the volume type for IOPS or throughput), EFS or FSx for files shared by many clients, instance store for fast scratch data, and Storage Gateway or DataSync to bring on-premises data in. Prefer services that grow on their own when the need for capacity is unknown.',
+  objectivesCovered: ['3.1.1', '3.1.2', '3.1.3', '3.1.4', '3.1.5'],
+  services: ['s3', 'ebs', 'ebs-volume-types', 'instance-store', 'efs', 'fsx', 'storage-gateway', 'datasync'],
+  links: [
+    { title: 'Best practices design patterns: optimizing Amazon S3 performance', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html' },
+    { title: 'Data protection in Amazon S3 (durability)', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html' },
+    { title: 'Amazon EBS General Purpose SSD volumes', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html' },
+    { title: 'Amazon EBS Provisioned IOPS SSD volumes', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html' },
+    { title: 'Amazon EBS Throughput Optimized HDD and Cold HDD volumes', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html' },
+    { title: 'Modify a volume using Amazon EBS Elastic Volumes', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html' },
+    { title: 'Instance store temporary block storage for EC2 instances', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html' },
+    { title: 'What is Amazon Elastic File System?', url: 'https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html' },
+    { title: 'Amazon EFS performance specifications', url: 'https://docs.aws.amazon.com/efs/latest/ug/performance.html' },
+    { title: 'What is FSx for Windows File Server?', url: 'https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html' },
+    { title: 'Amazon FSx', url: 'https://aws.amazon.com/fsx/' },
+    { title: 'What is Volume Gateway? (Storage Gateway types)', url: 'https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html' },
+    { title: 'AWS DataSync', url: 'https://aws.amazon.com/datasync/' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you learned that AWS has object, block and file storage. The Solutions Architect exam asks the next question: **which one, configured how, for this workload?** The answer depends on three things the question stem will tell you:
+
+1. **How the data is reached.** Over an API by key (object), as a disk attached to one server (block), or as a shared folder many servers mount at once (file).
+2. **What "fast" means here.** Many small random reads and writes (IOPS, typical for databases), large sequential reads (throughput, typical for logs and analytics), or very low latency for scratch data.
+3. **How the need will grow.** If nobody knows how much data there will be next year, prefer a service that grows and shrinks on its own (S3, EFS) over one where you size capacity yourself (EBS, a provisioned FSx file system).
+
+The rest of this lesson turns those three questions into decisions.
+
+## Key concepts
+
+### Storage types and their characteristics
+
+| | Object | Block | File |
+|---|---|---|---|
+| **Service** | Amazon S3 | Amazon EBS, EC2 instance store | Amazon EFS, Amazon FSx |
+| **Reached by** | HTTPS API calls (PUT, GET) on whole objects, by key | The operating system, as a disk | A network file protocol (NFS, SMB) |
+| **Shared by** | Any number of clients | One instance (EBS Multi-Attach is a narrow exception for io1 and io2) | Many instances at once |
+| **Scope** | Regional | One Availability Zone | Regional (EFS Regional, FSx Multi-AZ) or one zone |
+| **Capacity** | Unlimited, grows automatically | You choose a size | EFS grows automatically; FSx you size |
+| **Update model** | Replace the whole object | Change any block in place | Change part of a file |
+
+Two consequences come up again and again:
+
+- **Object storage can't be a boot disk or a database volume.** An object is written and replaced whole, so an S3 bucket is the wrong answer when a stem says "the database needs a volume" or "the instance's root volume".
+- **Block storage lives in one Availability Zone.** An EBS volume attaches to instances in its own zone. To move it to another zone, you take a snapshot and create a new volume from it there.
+
+### Choosing a storage service for a use case
+
+- **Amazon S3**: images, video, backups, logs, static website files and data lakes. S3 Standard stores objects across at least three Availability Zones and is designed for 99.999999999% (eleven nines) durability. Many clients can read the same object at once, and there is no capacity to plan.
+- **Amazon EBS**: the root volume of an EC2 instance, a self-managed database on EC2, or any application that needs a file system on a local-looking disk with consistent low latency.
+- **EC2 instance store**: disks physically attached to the host. They are very fast and cost nothing extra, but the data is lost when the instance stops or terminates or the disk fails. Use it only for buffers, caches, scratch data, or data you replicate across a fleet.
+- **Amazon EFS**: a shared NFS file system for Linux clients, such as EC2, ECS, EKS, Fargate and Lambda. Use it when several servers need the same files, for example uploaded content behind a load balancer. EFS doesn't support Windows instances.
+- **Amazon FSx**: managed file systems on popular engines.
+  - **FSx for Windows File Server**: SMB shares with Active Directory integration, for Windows applications. It comes as Single-AZ or Multi-AZ, with a standby file server in another zone.
+  - **FSx for Lustre**: a high-performance parallel file system for compute-heavy work such as machine learning training, simulations and video rendering. It can link to an S3 bucket.
+  - **FSx for NetApp ONTAP** and **FSx for OpenZFS**: for teams moving existing NetApp or ZFS storage, with features such as snapshots and multi-protocol access.
+
+### Hybrid storage solutions
+
+Some data has to stay reachable on premises while it lives, or is copied, in AWS:
+
+| Need | Service |
+|---|---|
+| On-premises servers keep using NFS or SMB shares, but the files are stored as objects in S3, with a local cache for recent files | **Storage Gateway, S3 File Gateway** |
+| Branch offices need low-latency access to an FSx for Windows File Server share in AWS | **Storage Gateway, FSx File Gateway** |
+| On-premises applications use iSCSI block volumes backed by S3, with frequently used data cached locally | **Storage Gateway, Volume Gateway** (cached volumes) |
+| Backup software writes to tape, and you want to drop the physical tape library | **Storage Gateway, Tape Gateway** |
+| Copy large amounts of file or object data online into S3, EFS or FSx, once or on a schedule | **AWS DataSync** |
+
+The deciding word is usually **ongoing access** versus **moving data**. Storage Gateway gives on-premises applications continuing access to cloud storage through a local cache. DataSync is a transfer service that copies data across and checks it.
+
+### Meeting performance demands
+
+**EBS volume types.** Pick the type by the shape of the I/O:
+
+| Type | Built for | Key numbers (check the docs before relying on them) |
+|---|---|---|
+| **General Purpose SSD (gp3)** | Boot volumes, most applications, dev and test | A baseline of 3,000 IOPS and 125 MiB/s whatever the size; provision up to 80,000 IOPS and 2,000 MiB/s, independent of capacity |
+| **Provisioned IOPS SSD (io2)** | Critical, I/O-intensive databases that need consistent sub-millisecond latency | Built on the Block Express architecture, with 99.999% volume durability; the highest IOPS per volume. io1 and io2 support Multi-Attach |
+| **Throughput Optimized HDD (st1)** | Large, sequential, frequently read data: log processing, ETL, data warehouses | Performance is measured in throughput (MiB/s), not IOPS; can't be a boot volume |
+| **Cold HDD (sc1)** | Large, rarely read data at the lowest EBS price | Lowest throughput; can't be a boot volume |
+
+Older study material lists gp3 as topping out at 16,000 IOPS and 1,000 MiB/s. Those limits have since been raised, so trust the EBS documentation over old notes. AWS has also added **gp3a** and **io2a**, which bill for the storage you use rather than the size you provision.
+
+**Instance store** gives the lowest latency for temporary data. Some instance families have NVMe SSD instance store with very high IOPS, which suits caches and scratch space.
+
+**S3 request rates.** S3 handles at least 3,500 PUT/COPY/POST/DELETE or 11,000 GET/HEAD requests per second **per partitioned prefix**, and scales up as traffic grows. To go faster, spread keys across many prefixes; during scaling, S3 may briefly answer with HTTP 503 "Slow Down". For large objects, multipart upload and byte-range fetches let one client use several connections in parallel.
+
+**EFS throughput modes.** **Elastic** throughput (the recommended default) scales automatically with the workload and suits spiky or unpredictable traffic. **Provisioned** throughput fixes a level you pay for whatever the size. **Bursting** throughput scales with the amount of data stored. Regional file systems keep data across multiple Availability Zones.
+
+**FSx for Lustre** is the answer when a stem asks for hundreds of gigabytes per second and sub-millisecond latency for a compute cluster, especially when the source data is in S3.
+
+### Storage that scales with future needs
+
+When a stem says growth is "unpredictable" or "unknown", or the team wants "no capacity planning", pick a service that scales without anyone acting:
+
+- **S3** has no capacity limit to manage; you pay for what you store.
+- **EFS** grows to petabytes and shrinks as files are added and removed, with no provisioning.
+- **EBS** has a fixed size you choose. **Elastic Volumes** can raise the size, change the type or adjust IOPS and throughput while the volume stays attached and in use, but someone or something has to start the change, and the file system then needs extending.
+- **FSx** file systems have a provisioned storage capacity you can increase.
+
+<Callout title="Growth is a requirement, not a detail">
+  "The amount of data is expected to grow unpredictably" points to S3 or EFS. A design that needs someone to resize volumes every month misses the requirement, even if it works today.
+</Callout>
+
+## At Brightwater
+
+Brightwater Outfitters' storefront started on a single EC2 instance. Product images sat on its EBS volume, and customers' uploaded review photos went to the same disk. When Jonas Feld, the platform lead, added a second web server behind a load balancer, half of the customers stopped seeing new review photos: each server only had the files it had received itself.
+
+Noor Haddad, the CTO, set the requirements for the redesign: every web server must see the same files, image storage must grow without anyone resizing disks, and the catalogue team in the head office must keep dropping new product photos into a folder they already use.
+
+<Diagram caption="Brightwater's storage after the redesign: shared files on EFS, product images on S3, and the head office reaching S3 through a File Gateway.">
+  <Zone kind="onprem" label="Head office">
+    <Flow>
+      <Node label="Catalogue team" note="saves photos to an SMB share" />
+      <Node id="storage-gateway" note="S3 File Gateway, local cache" />
+    </Flow>
+  </Zone>
+  <Zone kind="region" label="AWS Region">
+    <Row>
+      <Zone kind="az" label="Availability Zone A">
+        <Node id="ec2" note="web server, gp3 root volume" />
+      </Zone>
+      <Zone kind="az" label="Availability Zone B">
+        <Node id="ec2" note="web server, gp3 root volume" />
+      </Zone>
+    </Row>
+    <Row>
+      <Node id="efs" note="Regional, shared review uploads" />
+      <Node id="s3" note="product images, served through the CDN" />
+    </Row>
+  </Zone>
+</Diagram>
+
+- Each web server keeps a **gp3** root volume: small, cheap, and fast enough for the operating system and the application.
+- Review uploads go to one **EFS** file system that both servers mount. It is Regional, so it survives the loss of a zone, and it grows as customers upload.
+- Product images move to **S3**, which has no capacity to plan and serves many readers at once. The head office keeps its familiar share through an **S3 File Gateway**, which writes the files to the bucket as objects.
+
+Later, Rafael Ortiz from data engineering needed a nightly job to read a few terabytes of clickstream logs from disk on EC2. Jonas gave it an **st1** volume rather than gp3, because the job reads large files from start to end, which is throughput, not IOPS.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="Object storage is not a disk">
+  S3 can't be a boot volume or hold a database's files on its own. If the stem needs a disk for one instance, the answer is EBS (or instance store for temporary data).
+</Callout>
+
+<Callout title="Shared by many instances → file, not EBS">
+  An EBS volume belongs to one instance in one Availability Zone. "Several web servers need the same files" means EFS for Linux or FSx for Windows File Server for Windows. Multi-Attach is only for io1 and io2 volumes with applications built for it, such as clustered software.
+</Callout>
+
+<Callout title="Instance store loses its data">
+  Instance store is the fastest and costs nothing extra, but its data is gone after a stop, a termination or a disk failure. Pick it only when the stem says the data is temporary or is replicated elsewhere.
+</Callout>
+
+<Callout title="IOPS or throughput?">
+  Many small random reads and writes (databases) → gp3, or io2 when consistent sub-millisecond latency or very high IOPS is required. Large sequential reads (logs, ETL, big data) → st1. Data that is rarely read → sc1. HDD types can't boot an instance.
+</Callout>
+
+<Callout title="Storage Gateway vs. DataSync">
+  On-premises applications keep using cloud storage day to day (with a local cache) → Storage Gateway. Copy or migrate data across the network, once or on a schedule → DataSync.
+</Callout>
+
+<Callout title="Windows file shares">
+  EFS is NFS for Linux and doesn't support Windows instances. Windows applications, SMB shares and Active Directory permissions → FSx for Windows File Server.
+</Callout>
+
+<Callout title="Old numbers in study notes">
+  gp3 now reaches 80,000 IOPS and 2,000 MiB/s, and S3 serves at least 11,000 GET requests per second per partitioned prefix. The exam tests which service and type fits, not memorized limits, but don't rule out an answer because of a limit that has since been raised.
+</Callout>

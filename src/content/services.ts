@@ -16,10 +16,11 @@ export interface Service {
   inScope: boolean
   /**
    * `service`: on the guide's in- or out-of-scope list. `feature`: a feature or
-   * option the bullets name (security groups, Spot Instances…). `resource`: an
-   * AWS framework or website.
+   * option the bullets or lessons name (security groups, Spot Instances…).
+   * `resource`: an AWS framework or website. `related`: an AWS service on neither
+   * list that the lessons need (AWS Elastic Disaster Recovery).
    */
-  kind: 'service' | 'feature' | 'resource'
+  kind: 'service' | 'feature' | 'resource' | 'related'
   /** For features: the parent service's id, if it has one in the catalog. */
   featureOf?: string
   /** What it is for, in plain words. In-scope entries only. */
@@ -291,6 +292,7 @@ const IN_SCOPE: Service[] = [
 /** Features and options the task bullets name that the guide's service list doesn't. */
 const FEATURES: Service[] = [
   ...inScope('Compute', 'feature', [
+    ['graviton', 'AWS Graviton', 'AWS-designed Arm processors behind instance families with a "g" in the name, for better price performance on compatible software.', 'https://aws.amazon.com/ec2/graviton/', { featureOf: 'ec2' }],
     ['ec2-instance-types', 'EC2 instance types', 'Families of instance sizes tuned for a purpose: general purpose, compute, memory, storage optimized or accelerated.', 'https://aws.amazon.com/ec2/instance-types/', { featureOf: 'ec2' }],
     ['instance-store', 'EC2 instance store', 'Temporary block storage physically attached to the host; its data is lost when the instance stops.', 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html', { featureOf: 'ec2' }],
     ['ec2-hibernation', 'EC2 hibernation', 'Stop an instance with its memory saved to its EBS root volume, so it resumes quickly where it left off.', 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html', { featureOf: 'ec2' }],
@@ -317,6 +319,8 @@ const FEATURES: Service[] = [
     ['route-53-routing-policies', 'Route 53 routing policies', 'How Route 53 answers DNS queries: simple, failover, weighted, latency, geolocation and more.', 'https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html', { featureOf: 'route-53' }],
   ]),
   ...inScope('Security, Identity, and Compliance', 'feature', [
+    ['access-analyzer', 'IAM Access Analyzer', 'Finds resources shared outside your account or organization, and helps build least-privilege policies from activity.', 'https://aws.amazon.com/iam/access-analyzer/', { featureOf: 'iam' }],
+    ['rcps', 'Resource control policies (RCPs)', 'Organization policies that set the most permissions on resources in your accounts, including for principals outside the organization.', 'https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html', { featureOf: 'organizations' }],
     ['root-user', 'AWS account root user', 'The identity created with the account, with full access; protect it with MFA and use it only for root-only tasks.', 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html', { featureOf: 'iam' }],
     ['mfa', 'Multi-factor authentication (MFA)', 'A second sign-in factor, such as a passkey or authenticator app, on top of the password.', 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html', { featureOf: 'iam' }],
     ['sts', 'AWS Security Token Service (AWS STS)', 'Issues temporary credentials when someone assumes an IAM role, including across accounts.', 'https://docs.aws.amazon.com/STS/latest/APIReference/welcome.html', { featureOf: 'iam' }],
@@ -325,18 +329,23 @@ const FEATURES: Service[] = [
     ['scps', 'Service control policies (SCPs)', 'Organization policies that set the most permissions accounts in an OU can use; they never grant access by themselves.', 'https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html', { featureOf: 'organizations' }],
   ]),
   ...inScope('Storage', 'feature', [
+    ['s3-replication', 'S3 Replication', 'Copies objects automatically and asynchronously to another bucket in the same Region (SRR) or another Region (CRR).', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html', { featureOf: 's3' }],
+    ['s3-object-lock', 'S3 Object Lock', 'Write-once-read-many (WORM) protection that stops object versions being deleted or overwritten for a set time.', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html', { featureOf: 's3' }],
     ['ebs-volume-types', 'EBS volume types', 'SSD types (gp3, io2) for IOPS-heavy work and HDD types (st1, sc1) for low-cost throughput.', 'https://aws.amazon.com/ebs/volume-types/', { featureOf: 'ebs' }],
     ['s3-storage-classes', 'S3 storage classes', 'Price tiers for S3 objects, from frequent access (S3 Standard) to archive (S3 Glacier Deep Archive).', 'https://aws.amazon.com/s3/storage-classes/', { featureOf: 's3' }],
     ['s3-lifecycle', 'S3 Lifecycle', 'Rules that move objects to cheaper storage classes or delete them after a set time.', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html', { featureOf: 's3' }],
     ['s3-requester-pays', 'S3 Requester Pays', 'A bucket setting that makes whoever downloads the data pay for the request and transfer costs.', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html', { featureOf: 's3' }],
   ]),
   ...inScope('Database', 'feature', [
+    ['aurora-global-database', 'Aurora Global Database', 'One Aurora database spanning several Regions, with fast storage-level replication to read-only secondary Regions for DR and local reads.', 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html', { featureOf: 'aurora' }],
+    ['dax', 'DynamoDB Accelerator (DAX)', 'An in-memory cache in front of DynamoDB that cuts read latency from milliseconds to microseconds without changing the data model.', 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html', { featureOf: 'dynamodb' }],
     ['rds-multi-az', 'RDS Multi-AZ deployments', 'A standby copy of an RDS database in another Availability Zone, with automatic failover.', 'https://aws.amazon.com/rds/features/multi-az/', { featureOf: 'rds' }],
     ['read-replicas', 'RDS read replicas', 'Read-only copies of an RDS database, in the same or another Region, that take read traffic off the primary.', 'https://aws.amazon.com/rds/features/read-replicas/', { featureOf: 'rds' }],
     ['rds-proxy', 'Amazon RDS Proxy', 'A managed database proxy that pools connections, so many short-lived clients (such as Lambda) don’t overwhelm the database.', 'https://aws.amazon.com/rds/proxy/', { featureOf: 'rds' }],
     ['dynamodb-capacity-modes', 'DynamoDB capacity modes', 'On-demand (pay per request) or provisioned (set read and write capacity units, optionally with auto scaling).', 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html', { featureOf: 'dynamodb' }],
   ]),
   ...inScope('AWS Cost Management', 'feature', [
+    ['data-exports', 'AWS Data Exports', 'Export billing and cost data, including Cost and Usage Report 2.0, to Amazon S3 on a schedule.', 'https://docs.aws.amazon.com/cur/latest/userguide/what-is-data-exports.html', { featureOf: 'cur' }],
     ['cost-allocation-tags', 'Cost allocation tags', 'Tags (AWS-generated or user-defined) that you activate to break down costs by project, team or customer.', 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html'],
     ['consolidated-billing', 'Consolidated billing', 'One bill for all accounts in an organization, with combined usage counting toward volume discounts.', 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html', { featureOf: 'organizations' }],
   ]),
@@ -345,6 +354,17 @@ const FEATURES: Service[] = [
     ['parameter-store', 'Parameter Store', 'Store configuration values and secrets as plain or encrypted parameters, part of AWS Systems Manager.', 'https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html', { featureOf: 'systems-manager' }],
   ]),
 ]
+
+/** Parts of the Kinesis family that the guide lists only as "Amazon Kinesis". */
+const KINESIS_FEATURES: Service[] = inScope('Analytics', 'feature', [
+  ['firehose', 'Amazon Data Firehose', 'Delivers streaming data to S3, Redshift, OpenSearch and other destinations, with buffering and format conversion (formerly Kinesis Data Firehose).', 'https://aws.amazon.com/firehose/', { featureOf: 'kinesis' }],
+  ['managed-flink', 'Amazon Managed Service for Apache Flink', 'Runs Apache Flink applications that process and analyze streams in real time (formerly Kinesis Data Analytics).', 'https://aws.amazon.com/managed-service-apache-flink/', { featureOf: 'kinesis' }],
+])
+
+/** AWS services on neither of the guide's lists that the lessons need. */
+const RELATED: Service[] = inScope('Storage', 'related', [
+  ['elastic-disaster-recovery', 'AWS Elastic Disaster Recovery', 'Continuously replicates servers into a low-cost staging area in AWS and launches recovery instances in minutes when needed.', 'https://aws.amazon.com/disaster-recovery/'],
+])
 
 /** AWS frameworks the guide builds on. */
 const RESOURCES: Service[] = inScope('AWS Resources', 'resource', [
@@ -399,7 +419,7 @@ const OUT_OF_SCOPE: Service[] = [
 export const CONFUSABLE_GROUPS: string[][] = [
   // Security and identity
   ['iam', 'iam-identity-center', 'cognito', 'directory-service'],
-  ['scps', 'permissions-boundaries', 'resource-policies'],
+  ['scps', 'rcps', 'permissions-boundaries', 'resource-policies'],
   ['organizations', 'control-tower'],
   ['kms', 'cloudhsm', 'acm'],
   ['secrets-manager', 'parameter-store'],
@@ -435,16 +455,19 @@ export const CONFUSABLE_GROUPS: string[][] = [
   ['s3-storage-classes', 's3-glacier', 's3-lifecycle'],
   ['storage-gateway', 'datasync', 'transfer-family', 'snow-family'],
   ['backup', 's3-lifecycle'],
+  ['backup', 'elastic-disaster-recovery', 's3-replication'],
   // Databases
   ['rds', 'aurora', 'aurora-serverless', 'dynamodb'],
   ['rds-multi-az', 'read-replicas', 'rds-proxy'],
   ['dynamodb', 'documentdb', 'keyspaces', 'neptune'],
-  ['elasticache', 'dynamodb'],
+  ['elasticache', 'dax'],
+  ['aurora-global-database', 'read-replicas'],
   ['redshift', 'athena', 'emr', 'opensearch'],
   // Analytics and migration
   ['glue', 'lake-formation', 'data-pipeline'],
   ['athena', 'quick'],
   ['kinesis', 'kinesis-video-streams'],
+  ['firehose', 'managed-flink', 'glue'],
   ['application-migration', 'dms', 'application-discovery'],
   // Cost and operations
   ['budgets', 'cost-explorer', 'cur'],
@@ -455,7 +478,7 @@ export const CONFUSABLE_GROUPS: string[][] = [
 
 const confusedWith = (id: string) => [...new Set(CONFUSABLE_GROUPS.filter((g) => g.includes(id)).flat())].filter((x) => x !== id)
 
-export const SERVICES: Service[] = [...IN_SCOPE, ...FEATURES, ...RESOURCES, ...OUT_OF_SCOPE].map((s) => {
+export const SERVICES: Service[] = [...IN_SCOPE, ...FEATURES, ...KINESIS_FEATURES, ...RESOURCES, ...RELATED, ...OUT_OF_SCOPE].map((s) => {
   const others = confusedWith(s.id)
   return others.length ? { ...s, confusedWith: others } : s
 })

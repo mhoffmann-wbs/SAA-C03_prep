@@ -1,0 +1,603 @@
+export const meta = {
+  taskId: '2.1',
+  updated: '2026-12-08',
+  tldr: 'Loose coupling means components talk through a queue, a topic, an event bus or an API instead of calling each other directly, so each one can scale, fail and change on its own. Keep servers stateless, put state in a managed store, scale out horizontally behind a load balancer, cache what is read often, and pick the most managed building block (Lambda, Fargate, SQS, Step Functions) that meets the requirement.',
+  objectivesCovered: [
+    '2.1.1', '2.1.2', '2.1.3', '2.1.4', '2.1.5', '2.1.6', '2.1.7', '2.1.8',
+    '2.1.9', '2.1.10', '2.1.11', '2.1.12', '2.1.13', '2.1.14', '2.1.15', '2.1.16',
+    '2.1.17', '2.1.18', '2.1.19', '2.1.20', '2.1.21', '2.1.22', '2.1.23',
+  ],
+  services: [
+    'api-gateway', 'sqs', 'sns', 'eventbridge', 'step-functions', 'lambda', 'fargate',
+    'ecs', 'eks', 'ec2-auto-scaling', 'alb', 'cloudfront', 'elasticache', 'global-accelerator',
+  ],
+  links: [
+    { title: 'Choose between REST APIs and HTTP APIs (API Gateway)', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html' },
+    { title: 'Amazon API Gateway quotas', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html' },
+    { title: 'API Gateway REST API quotas (integration timeout, payload size)', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html' },
+    { title: 'Throttle requests to your REST APIs in API Gateway', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html' },
+    { title: 'Cache settings for REST APIs in API Gateway', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html' },
+    { title: 'Overview of WebSocket APIs in API Gateway', url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-overview.html' },
+    { title: 'Amazon SQS queue types', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html' },
+    { title: 'Amazon SQS message quotas', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html' },
+    { title: 'Amazon SQS visibility timeout', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html' },
+    { title: 'Amazon SQS short and long polling', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html' },
+    { title: 'Amazon SQS dead-letter queues', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html' },
+    { title: 'Amazon SQS FIFO queues', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html' },
+    { title: 'Fanout Amazon SNS notifications to Amazon SQS queues', url: 'https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html' },
+    { title: 'Amazon SNS message delivery for FIFO topics', url: 'https://docs.aws.amazon.com/sns/latest/dg/fifo-message-delivery.html' },
+    { title: 'Amazon SNS message filtering', url: 'https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html' },
+    { title: 'Amazon EventBridge event bus', url: 'https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html' },
+    { title: 'Amazon EventBridge Pipes', url: 'https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html' },
+    { title: 'What is Amazon EventBridge Scheduler?', url: 'https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html' },
+    { title: 'Amazon Kinesis Data Streams key concepts', url: 'https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html' },
+    { title: 'Amazon Kinesis Data Streams quotas and limits', url: 'https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html' },
+    { title: 'What is Amazon MQ?', url: 'https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html' },
+    { title: 'Lambda quotas', url: 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html' },
+    { title: 'Understanding Lambda scaling and concurrency', url: 'https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html' },
+    { title: 'Choosing workflow type in Step Functions', url: 'https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html' },
+    { title: 'Step Functions service quotas', url: 'https://docs.aws.amazon.com/step-functions/latest/dg/service-quotas.html' },
+    { title: 'Target tracking scaling policies for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html' },
+    { title: 'Step and simple scaling policies for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html' },
+    { title: 'Scheduled scaling for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html' },
+    { title: 'Predictive scaling for Amazon EC2 Auto Scaling', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html' },
+    { title: 'What is Elastic Load Balancing?', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html' },
+    { title: 'What is Amazon Elastic Container Service?', url: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html' },
+    { title: 'Amazon ECS launch types and capacity providers', url: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/capacity-launch-type-comparison.html' },
+    { title: 'AWS Fargate for Amazon ECS', url: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html' },
+    { title: 'What is Amazon EKS?', url: 'https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html' },
+    { title: 'What is Amazon CloudFront?', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html' },
+    { title: 'What is AWS Global Accelerator?', url: 'https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html' },
+    { title: 'Caching strategies for Amazon ElastiCache', url: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html' },
+    { title: 'In-memory acceleration with DynamoDB Accelerator (DAX)', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html' },
+    { title: 'Working with DB instance read replicas (Amazon RDS)', url: 'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html' },
+    { title: 'What is AWS Transfer Family?', url: 'https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html' },
+    { title: 'What is AWS Secrets Manager?', url: 'https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html' },
+  ],
+}
+
+## Big idea
+
+In the Cloud Practitioner exam you met the pieces: EC2, Auto Scaling, load balancers, Lambda, SQS and SNS. The Solutions Architect exam asks how to **wire them together so that the whole system can grow, shrink and break in parts without falling over**.
+
+The core word is **coupling**. Two components are *tightly coupled* when one calls the other directly and waits for the answer. If the callee is slow, the caller is slow. If the callee is down, the caller fails. If the callee gets ten times the traffic, the caller must hold ten times as many open requests. Tight coupling turns one small failure into a chain reaction.
+
+Two components are *loosely coupled* when something sits between them: a queue, a topic, an event bus, a load balancer or an API. The sender hands the work over and moves on. The receiver takes work at its own pace. Either side can be replaced, scaled or restarted without the other noticing.
+
+Three design habits make this work, and a stem will test them in many disguises:
+
+1. **Decouple with a buffer or a router.** Use SQS, SNS, EventBridge, Kinesis or API Gateway between components instead of direct calls.
+2. **Keep compute stateless.** A server that keeps no user data of its own can be copied, replaced or thrown away. State goes into a managed store (a database, a cache, S3).
+3. **Scale out, not up, and use the most managed option that fits.** Many small copies behind a load balancer beat one huge server. Serverless and managed services (Lambda, Fargate, SQS, Step Functions) beat self-run servers when the stem says "least operational overhead".
+
+When you read a stem in this domain, it will usually ask you to decide one of these:
+
+- **How should the two components communicate?** (queue, topic, event bus, stream, API, workflow)
+- **How should this tier scale, and on what signal?** (policy type, horizontal or vertical, cache or replica)
+- **Where should this code run?** (EC2, container on Fargate or EC2, ECS or EKS, Lambda)
+- **Is there a purpose-built service so we don't build it ourselves?**
+
+## Key concepts
+
+### Loose coupling and the services that provide it
+
+Pick the decoupling service from what the stem says about the conversation between the two sides:
+
+| If the stem says… | Choose |
+|---|---|
+| One producer, one consumer pool; work can wait; each message processed once; consumers must not be overwhelmed | **SQS queue** |
+| One event must reach several different consumers at the same time | **SNS topic** (often fanned out to SQS queues) |
+| Route events by their content, from AWS services, SaaS partners or your own apps, to many targets | **EventBridge event bus** |
+| A continuous, ordered stream; several consumers read the same records; replay is needed | **Kinesis Data Streams** |
+| An existing application already speaks JMS, AMQP, MQTT, OpenWire or STOMP and must not be rewritten | **Amazon MQ** |
+| Clients call an HTTP API and you want a managed front door | **API Gateway** |
+| Several steps with branches, retries and waiting must run in order | **Step Functions** |
+
+Two properties are worth naming. A **queue** is *pull-based*: consumers ask for messages, so a slow consumer simply falls behind and the queue grows. A **topic** is *push-based*: the service delivers a copy to every subscriber as soon as the message is published. A queue absorbs spikes; a topic spreads out one message to many.
+
+### API creation and management with Amazon API Gateway
+
+API Gateway is a managed front door for APIs. Clients call it over HTTPS and it forwards the request to a backend (Lambda, an HTTP service behind a load balancer, or another AWS service). You don't run or scale any servers for it. It gives you authorization, throttling, request handling and monitoring in one place.
+
+There are three API types:
+
+| | REST API | HTTP API | WebSocket API |
+|---|---|---|---|
+| **Pattern** | Request and response | Request and response, with fewer features | Two-way, long-lived connection; the backend can push messages to connected clients |
+| **Pick it when** | You need API keys, per-client throttling, request validation, AWS WAF, caching, private endpoints or canary releases | You need a simple, low-cost proxy to Lambda or HTTP backends and none of the REST-only features | Chat, live dashboards, notifications to a browser or app |
+| **Endpoint types** | Edge-optimized, Regional, private | Regional | Regional |
+
+The AWS comparison page is the source for the table: REST APIs support more features, while HTTP APIs have minimal features so they can cost less. Caching, API keys, per-client rate limiting, request validation, AWS WAF and private endpoints are on the REST side only. Both support IAM, Amazon Cognito, Lambda authorizers and JWT authorizers.
+
+**Throttling.** API Gateway uses a token bucket. Each request takes a token; tokens refill at the steady rate, and the bucket size is the burst. The default account-level quota is 10,000 requests per second per Region across all API types, with a bucket of 5,000 for bursts. Some newer Regions have a lower default. Clients that go over get **HTTP 429 Too Many Requests**. You can set tighter limits per stage and per method, and with **usage plans and API keys** you can give each client its own rate and quota. (Per-client limits need a REST API.)
+
+**Limits worth knowing.** A REST API integration times out after 29 seconds by default (the range is 50 milliseconds to 29 seconds), and the payload limit is 10 MB. A synchronous call through API Gateway to a slow backend is therefore a poor fit for long jobs. The fix is the loose-coupling pattern: accept the request, put a message on a queue, and return quickly.
+
+**Caching.** Covered in its own section below. Short version: REST APIs can cache responses per stage.
+
+### Queuing and messaging: Amazon SQS
+
+SQS is a managed queue. Producers send messages; consumers poll, process and delete them. A message that is received but not deleted comes back after a timeout, so work is not lost if a consumer crashes.
+
+| | Standard queue | FIFO queue |
+|---|---|---|
+| **Throughput** | Very high, nearly unlimited API calls per second | 300 transactions per second per API action by default (3,000 messages per second with batching of 10); high-throughput mode raises it |
+| **Ordering** | Best effort, so messages can arrive out of order | Strict order within a message group |
+| **Duplicates** | At-least-once delivery, so a message can occasionally arrive twice | No duplicates introduced within a 5-minute deduplication interval |
+| **Pick it when** | Throughput matters most and consumers can handle duplicates and reordering | Order matters (order lifecycle, ledger updates) or duplicates are not acceptable |
+
+On a FIFO queue, a **message group ID** is required. Messages in the same group are delivered in order, and different groups can be processed in parallel. That is how a FIFO queue scales: many groups, many consumers.
+
+**Message size and retention.** A message holds up to 1 MiB (1,048,576 bytes) of text. For bigger payloads, the SQS Extended Client Library stores the payload in S3 and puts a pointer in the message (up to 2 GB). Messages are kept for 4 days by default; you can set between 1 minute and 14 days.
+
+**Visibility timeout.** When a consumer receives a message, SQS hides it from other consumers for the visibility timeout (30 seconds by default). If the consumer deletes the message in that time, it is gone. If not, it reappears and another consumer gets it. Set the timeout to a little longer than the time your consumer needs. If processing can take longer, the consumer can call `ChangeMessageVisibility` to extend it. The maximum is 12 hours from when the message was first received.
+
+**Long polling.** By default a receive call returns immediately, even with nothing to return (short polling). If you set the wait time to more than 0, up to 20 seconds, SQS waits until a message arrives. This cuts the number of empty responses and therefore the cost, and it also reduces false empty responses. Long polling is nearly always the right setting.
+
+**Dead-letter queues (DLQ).** Some messages can never be processed (bad data, a bug). Without a limit, they would bounce between consumers forever. A *redrive policy* sets `maxReceiveCount`: after that many receives without a delete, SQS moves the message to a second queue, the DLQ. You then inspect it and, after fixing the bug, *redrive* the messages back. Give the DLQ a longer retention period than the source queue, because a moved message keeps its original enqueue time and its clock keeps running.
+
+**Scaling consumers on queue depth.** A queue's length is a useful scaling signal. An Auto Scaling group of consumers can scale on messages per instance (see the scaling section below). This pairing is the textbook loose-coupling answer to "a spike of orders overloads the processing tier".
+
+### Publish/subscribe with Amazon SNS
+
+SNS is a topic. Publishers send a message to the topic and SNS pushes a copy to every subscriber. Subscribers can be SQS queues, Lambda functions, HTTP(S) endpoints, email, SMS and mobile push.
+
+**Fan-out with SQS.** The classic pattern is a topic with several SQS queues subscribed, one per consumer. The publisher sends once. Each queue holds its own copy, so each consumer works at its own pace, retries on its own, and can be down for a while without losing messages. SNS alone would drop a delivery to a broken endpoint after its retries; the queue in front gives durability.
+
+**Filtering.** By default every subscriber gets every message. A **filter policy** on a subscription is a JSON document that says which messages that subscriber wants. SNS can filter on message attributes or on the message body (the body must be well-formed JSON). With filtering, the publisher sends one stream of events and each queue receives only its subset. This replaces code that would otherwise have to discard messages after receiving them.
+
+**FIFO topics.** An SNS FIFO topic keeps strict order and deduplication. It can deliver to SQS queues, both FIFO and standard, but not to email, SMS, mobile push or HTTP(S) endpoints. To trigger Lambda from a FIFO topic, subscribe an SQS queue and let the queue trigger the function. The standard topic does the opposite trade-off: more endpoint types and more throughput, but no ordering guarantee.
+
+| | SQS | SNS |
+|---|---|---|
+| **Model** | Pull; one consumer pool shares the messages | Push; every subscriber gets a copy |
+| **Stores messages?** | Yes, up to 14 days | Delivers now (retries on failure), then forgets |
+| **Use it to** | Buffer work and smooth out spikes | Notify many parties at once |
+| **Together** | SNS topic to several SQS queues = fan-out | |
+
+### Event-driven architectures and Amazon EventBridge
+
+In an **event-driven architecture**, components announce that something happened (an *event*, for example "OrderPlaced") and other components react. The producer doesn't know who is listening. New consumers can be added without touching the producer. This is the most loosely coupled style, and it fits workloads where many things must happen after one fact.
+
+**Amazon EventBridge** is the AWS event router. The parts:
+
+- **Event bus**: receives events. Every account has a default bus that receives events from AWS services. You can create custom buses for your own application events, and partner buses for SaaS sources. A bus is suited to routing from many sources to many targets.
+- **Rule**: a pattern on the event's content. When an event matches, the rule sends it to up to several targets (Lambda, Step Functions, SQS, SNS, and many more), with optional transformation first.
+- **EventBridge Pipes**: a point-to-point link from one source (for example an SQS queue or a stream) to one target. In between it can filter the events and call an enrichment step, such as an API call that looks up customer data. Use a pipe when you would otherwise write glue code that reads a source, reshapes messages and forwards them. Use a bus for many-to-many routing.
+- **EventBridge Scheduler**: a serverless scheduler for cron expressions, rate expressions and one-time invocations. It can invoke over 270 AWS services and has flexible time windows and retries. It replaces cron servers.
+
+AWS's current event bus pages split buses into "default and Classic" buses (rules and targets written by the bus owner) and a newer Custom Event Bus where subscribers create their own subscriptions and events can be replayed. The exam content still centres on the default bus, rules and targets.
+
+**SNS or EventBridge?** SNS is simple, very high throughput and fits "notify these subscribers". EventBridge fits "route by event content, from AWS services and SaaS, to many different targets, with schema and transformation". A scheduled task or "react when an EC2 instance changes state" points to EventBridge.
+
+### Kinesis Data Streams compared with SQS
+
+Both move records between producers and consumers, and both are scalable and managed, so a stem will force you to tell them apart.
+
+| | SQS | Kinesis Data Streams |
+|---|---|---|
+| **Model** | A queue: a message is taken by one consumer and deleted | A log: records stay in the stream and several consumers can read the same records |
+| **Order** | Only in FIFO queues, per message group | Per shard, by partition key |
+| **Retention** | 1 minute to 14 days; deleted once processed | 24 hours up to 365 days, whether or not records were read |
+| **Replay** | No, a deleted message is gone | Yes, a consumer can re-read from an earlier point |
+| **Scaling** | Automatic | On-demand mode scales shards for you; in provisioned mode you set the shard count |
+| **Pick it when** | Independent jobs to distribute among workers | Clickstreams, IoT telemetry, logs, real-time analytics, several readers of the same data, replay |
+
+A shard in provisioned mode supports writes up to 1,000 records or 10 MiB per second and reads up to 2 MB per second, shared between standard readers (**enhanced fan-out** gives each reader its own throughput). The exam rule of thumb: **work items → SQS; a firehose of ordered events that several apps analyze or replay → Kinesis.** (Amazon Data Firehose, formerly Kinesis Data Firehose, delivers a stream to S3, Redshift or OpenSearch without custom consumers; see the analytics lessons.)
+
+### Amazon MQ for existing messaging protocols
+
+SQS and SNS use AWS APIs. An application that already talks **JMS, AMQP, MQTT, OpenWire or STOMP** to a broker such as Apache ActiveMQ or RabbitMQ would need rewriting to use them. **Amazon MQ** is a managed broker for ActiveMQ Classic and RabbitMQ that you can point existing clients at, with no code change. The stem tells you: "migrate an on-premises message broker", "must keep using the same protocol and client libraries", "minimal code changes". For a new application with no such constraint, SQS and SNS are simpler and scale automatically.
+
+### Design principles for microservices: stateless and stateful
+
+A **microservice** architecture splits an application into small services, each owning one business capability and its own data, communicating over APIs or messages. Teams deploy and scale each service independently. The cost is more moving parts, which is why decoupling services matter so much.
+
+The key design principle is to make services **stateless**:
+
+- **Stateless**: the service keeps no user-specific data between requests. Any copy can serve any request, so you can add, remove or replace copies freely, and a load balancer can send each request anywhere. Lambda functions are stateless by design.
+- **Stateful**: the service keeps data locally (a login session in memory, an uploaded file on its own disk). Requests from that user must reach that server (*sticky sessions*), and if the server dies the data dies with it.
+
+To make a stateful application stateless, **move the state out of the server**:
+
+| State | Where it goes |
+|---|---|
+| User sessions (login, cart) | **ElastiCache** (very fast, in memory) or **DynamoDB** (durable, with a TTL to expire sessions) |
+| Uploaded files | **S3**, or EFS if a shared file system is needed (see [storage](/learn/3.1)) |
+| Application data | A managed database such as RDS, Aurora or DynamoDB |
+| Background work in progress | **SQS**, so a crashed worker's job reappears |
+
+A common distractor is **sticky sessions** (ALB session affinity). It works but pins users to instances, spreads load unevenly, and loses the session when that instance goes. The better answer for a design question is a shared session store.
+
+### Multi-tier architectures
+
+A **multi-tier** (n-tier) architecture separates the application into layers, typically **presentation** (web or CDN), **application** (business logic) and **data** (database). Each tier has its own scaling, its own security boundary and its own subnet.
+
+- Put the web tier behind a load balancer in public subnets, or (better) keep instances in private subnets with only the load balancer public.
+- Put the application tier in private subnets, behind an internal load balancer or reached through a queue.
+- Put the database in private subnets reachable only from the application tier's security group.
+- Spread every tier over at least two Availability Zones.
+
+Tiers should talk through **load balancers or queues**, not fixed IP addresses. That is what makes each tier scale on its own. When the stem says "the web tier and the processing tier must scale independently" or "processing must not be lost if it falls behind", the answer is a queue between them. Security design for the tiers (security groups, subnets) is covered in the security lessons, and high availability in [2.2](/learn/2.2).
+
+### Horizontal and vertical scaling
+
+| | Vertical (scale up) | Horizontal (scale out) |
+|---|---|---|
+| **What changes** | A bigger instance: more CPU, memory or I/O | More instances of the same size |
+| **Limits** | The largest instance size; usually needs a stop and restart | Close to none, if the application is stateless |
+| **Availability** | A single point of failure remains | Copies in several Availability Zones survive a failure |
+| **Needs** | Nothing in the application | A load balancer and stateless design |
+
+Horizontal scaling is the cloud-native answer and what Auto Scaling does. Vertical scaling is right for something that can't be split up, such as a single relational database writer, or as a quick fix for a legacy application that can't run in several copies. When a stem says "highly available" and "scale automatically", it means horizontal.
+
+### Load balancing with Elastic Load Balancing
+
+A load balancer is the front door that spreads requests over a pool of targets and sends traffic only to healthy ones. It is also what lets a tier scale horizontally, because clients call one address while instances come and go behind it.
+
+| | Application Load Balancer (ALB) | Network Load Balancer (NLB) |
+|---|---|---|
+| **OSI layer** | Layer 7 (HTTP, HTTPS, gRPC, WebSocket) | Layer 4 (TCP, UDP, TLS) |
+| **Routes by** | Host name, path, headers, query string | IP and port |
+| **Good for** | Web apps, microservices, containers (path-based routing to different services), authentication at the load balancer, AWS WAF | Extreme throughput and very low latency, a static IP per zone, non-HTTP protocols, exposing a service through PrivateLink |
+| **Targets** | Instances, IPs, Lambda functions | Instances, IPs, an ALB |
+
+Choose **ALB** for "route /images to one service and /checkout to another", and **NLB** for "TCP or UDP, static IP addresses, millions of requests per second". A **Gateway Load Balancer** fronts security appliances such as firewalls. Details on health checks and cross-zone behaviour are in [2.2](/learn/2.2).
+
+### Scaling EC2 with Auto Scaling policies
+
+An EC2 Auto Scaling group keeps a minimum, desired and maximum number of instances and replaces unhealthy ones. A **scaling policy** changes the desired capacity. There are four kinds:
+
+| Policy | How it works | Pick it when |
+|---|---|---|
+| **Target tracking** | You choose a metric and a target value, such as average CPU at 50 percent. Auto Scaling creates the CloudWatch alarms and adds or removes instances to hold the metric near the target, like a thermostat | The default choice for most workloads |
+| **Step scaling** | Alarms trigger different adjustments by breach size: add 2 instances above 60 percent, add 5 above 80 percent | You need a stronger response to bigger deviations |
+| **Scheduled scaling** | Scheduled actions change the capacity at fixed times | Load is predictable and known in advance: a sale at 09:00, a nightly batch |
+| **Predictive scaling** | Machine learning forecasts load from historical daily and weekly patterns and adds capacity ahead of time | Cyclical traffic, or applications with a long start-up time |
+
+Target tracking, step and simple scaling are *dynamic*: they react after the metric moves. Scheduled and predictive scaling are *proactive*: they act before the load arrives. Predictive scaling helps when instances take a long time to initialize, because reactive policies are always a little late.
+
+Useful metrics: average CPU, network in and out, **ALB request count per target** (best when load is requests), and a custom CloudWatch metric such as **SQS queue depth per instance** for a queue-driven worker fleet.
+
+Scaling needs a stateless design and a load balancer to make sense, and a multi-AZ group so the capacity survives a zone loss.
+
+### Serverless technologies and patterns
+
+**Serverless** means you don't manage servers: no patching, no capacity planning, scaling is automatic and you pay for use, not for idle time. The serverless building blocks on the exam are:
+
+| Need | Serverless service |
+|---|---|
+| Run code on events or requests | **AWS Lambda** |
+| Run containers | **AWS Fargate** |
+| HTTP front door | **API Gateway** |
+| Queue, topic, event bus | **SQS, SNS, EventBridge** |
+| Orchestrate steps | **Step Functions** |
+| Static content | **S3 and CloudFront** |
+| Database | **DynamoDB**, Aurora Serverless v2 |
+
+The typical serverless web backend is **API Gateway, Lambda, DynamoDB**. A typical serverless processing pattern is **S3 or SQS triggers Lambda**.
+
+**AWS Lambda limits to know** (checked against the Lambda quotas page):
+
+| Setting | Limit |
+|---|---|
+| Timeout | Up to **30 minutes** (1,800 seconds) per invocation. Older notes say 15 minutes; that is out of date |
+| Memory | 128 MB to 10,240 MB. CPU power scales with memory, and 1,769 MB gives one vCPU |
+| `/tmp` storage | 512 MB to 10,240 MB |
+| Payload | 6 MB for a synchronous request and for a response, 1 MB for asynchronous invocations |
+| Deployment package | 50 MB zipped, 250 MB unzipped; container images up to 10 GB |
+| Concurrency | 1,000 concurrent executions per Region by default for an established account, and it can be increased. New accounts start lower |
+| Scaling rate | Per function, 1,000 new execution environments every 10 seconds |
+
+**Concurrency controls.** *Reserved concurrency* sets aside part of the account's concurrency for a function, which both guarantees it and caps it, so one noisy function can't starve the others. *Provisioned concurrency* pre-initializes execution environments to cut **cold starts** (the delay while a new environment starts).
+
+**When Lambda is the answer:** short, event-driven or spiky work, no servers to manage, pay only per use. **When it is not:** work that regularly runs beyond the timeout, needs a special runtime, needs persistent connections or a huge amount of memory, or runs steadily at high volume where a container or instance may cost less.
+
+**Fargate** is the serverless engine for containers (next sections). **Step Functions** is the serverless orchestrator.
+
+### Containers: when to use them
+
+A **container** packages an application with its libraries so it runs the same everywhere and starts in seconds. Containers share the host operating system, so they are lighter than virtual machines and you can pack many on one host.
+
+Use containers when:
+
+- The application is already packaged in Docker, or the team wants identical dev and production environments.
+- A long-running service, an API or a worker runs for more than Lambda's limits allow, or needs a language, library or binary that Lambda doesn't offer.
+- You are breaking up a monolith into microservices and want each service to deploy and scale on its own.
+- You want portability, or you already run Kubernetes.
+
+Prefer **Lambda** when the work is short, event-driven and spiky and you want the least operations. Prefer **plain EC2** when you need full control of the operating system or specific hardware.
+
+### Container orchestration: ECS, EKS and Fargate
+
+Running containers at scale needs an **orchestrator** that places containers on hosts, restarts failed ones, scales and wires them to load balancers.
+
+| | Amazon ECS | Amazon EKS |
+|---|---|---|
+| **What it is** | AWS's own, fully managed orchestration service | Managed Kubernetes |
+| **Pick it when** | You want the simplest, AWS-integrated option, and nothing says Kubernetes | The team already uses Kubernetes, needs its tooling or portability, or runs the same cluster on premises |
+| **Learning curve** | Lower | Higher |
+
+Both run on two kinds of compute:
+
+| | Fargate | EC2 |
+|---|---|---|
+| **You manage** | Nothing about servers: you give each task a CPU and memory size and AWS runs it | The instances: sizing, patching, scaling the cluster |
+| **Pick it when** | "Least operational overhead", spiky or small workloads, no need to touch the host | You need specific instance types (GPU, large memory), custom AMIs, or the lowest cost for steady, well-packed workloads |
+
+In ECS you describe the image, CPU and memory in a **task definition**, and a **service** keeps a chosen number of tasks running behind a load balancer. ECS offers EC2, Fargate and External launch types, plus ECS Managed Instances, and *capacity providers* let a service shift between them. A Fargate task gets its own network interface, so an ALB target group for it must use the `ip` target type. For ECS on premises, see ECS Anywhere; EKS has its own on-premises options.
+
+**Amazon ECR** (Elastic Container Registry) is the managed registry where you store, version and scan container images. ECS and EKS pull from it.
+
+### Migrating applications into containers
+
+The usual path is to **containerize first, re-architect later**:
+
+1. **Assess the application.** Is it stateless? A container may be restarted at any moment, so anything stored on its disk is lost. Move session data and files to ElastiCache, DynamoDB, S3 or EFS first.
+2. **Write a Dockerfile** that builds the application and its dependencies into an image.
+3. **Push the image to Amazon ECR.**
+4. **Define how it runs**: an ECS task definition or an EKS deployment, with CPU, memory, ports, environment variables and an IAM role for the task.
+5. **Run it as a service** on Fargate (least operations) or EC2, behind an ALB.
+6. **Externalize configuration and secrets**: environment variables or Systems Manager Parameter Store for configuration, Secrets Manager for credentials. Never bake secrets into the image.
+7. **Add scaling** on CPU, memory or request count, and log to CloudWatch.
+8. **Split the monolith gradually**, moving one capability at a time into its own service and using queues or APIs between them.
+
+A helpful trick for exams: "lift a legacy web app into containers with the least code change" means containerize as-is, run on ECS with Fargate, and put an ALB in front. Don't rewrite into Lambda unless the stem asks for it.
+
+### Workflow orchestration with AWS Step Functions
+
+A **workflow** runs several steps in order, with branches, parallel work, retries on error and waiting. Writing that logic inside application code or Lambda functions that call each other is fragile. **Step Functions** lets you define the workflow as a state machine (a visual diagram in the console), and it handles state, retries, error handling and timeouts. It can call many AWS services directly, so some steps need no Lambda at all.
+
+| | Standard workflow | Express workflow |
+|---|---|---|
+| **Maximum duration** | 1 year | 5 minutes |
+| **Execution model** | Exactly-once | At-least-once (asynchronous) or at-most-once (synchronous) |
+| **Pick it when** | Long-running, durable, auditable work, and non-idempotent actions such as processing a payment | High-volume, short event processing such as IoT ingestion or streaming transforms, idempotent steps |
+| **History** | Visible for 90 days after the run ends | Sent to CloudWatch Logs |
+| **Billing** | By state transitions | By executions, duration and memory |
+| **Supports** | Callback and job-run (`.sync`) patterns, activities, Distributed Map | Not those patterns |
+
+A workflow can wait for a human approval (callback with a task token), run steps in parallel, or retry a failing step with back-off. The stem's tell for Step Functions is "coordinate", "order of steps", "retry and error handling", "visual workflow" or "approval step". Compared with SQS: a queue passes one piece of work; a workflow tracks a whole process.
+
+### Caching strategies
+
+A **cache** stores the answer to a repeated question closer to where it is asked or in faster memory. It cuts latency, lowers the load on the origin and lets you serve more requests without scaling the backend. Caches can sit at every layer:
+
+| Layer | Service | What it caches |
+|---|---|---|
+| Edge, near users | **CloudFront** | Web content, images, video, API responses, from S3 or any HTTP origin |
+| API front door | **API Gateway caching** | Responses from backend integrations (REST APIs) |
+| Between application and database | **ElastiCache** (Valkey, Redis OSS, Memcached) | Query results, session data, objects |
+| In front of DynamoDB | **DAX** | DynamoDB reads, in microseconds |
+
+**API Gateway caching.** Enabled per stage on a REST API. You pick a cache size, and the default time-to-live (TTL) is 300 seconds (maximum 3,600; 0 disables it). You can override it per method and choose which parameters make up the cache key.
+
+**DAX.** A cache built for DynamoDB. It is API-compatible, so the application needs only minimal changes. It reduces eventually consistent reads from single-digit milliseconds to microseconds and cuts read capacity for read-heavy, repeated-key workloads. Use DAX when the stem says DynamoDB and microsecond reads; use ElastiCache for caching in front of RDS or Aurora or for general key-value data.
+
+**ElastiCache strategies:**
+
+- **Lazy loading (cache-aside)**: the application checks the cache. On a miss it reads the database and writes the result into the cache. Only requested data is cached and a cache failure isn't fatal, but data can go stale and a miss costs three trips.
+- **Write-through**: every database write also updates the cache. The cache is always current, but you cache data that may never be read and each write is slower.
+- **TTL**: expire entries after a set time to limit staleness. Combine it with either strategy.
+
+A cache is not the database: always design for a miss. And remember what caches are bad at: data that must be perfectly fresh on every read.
+
+### Edge accelerators: CloudFront and Global Accelerator
+
+Both use AWS's global edge network, and both are in the stem as "improve performance for global users". They solve different problems.
+
+| | Amazon CloudFront | AWS Global Accelerator |
+|---|---|---|
+| **What it does** | A **CDN**: caches content at edge locations and serves it close to users | Routes traffic over the AWS global network to the best Regional endpoint, with no caching |
+| **Protocols** | HTTP and HTTPS | TCP and UDP |
+| **Entry point** | A CloudFront domain name | Two static anycast IP addresses (IPv4) |
+| **Pick it when** | Static and dynamic web content, video, downloads; users repeatedly request the same objects | Non-HTTP apps (gaming, VoIP, IoT), fixed IPs for allow-listing, fast failover between Regions, or when caching is not useful |
+| **Also gives you** | Reduced load on the origin, AWS WAF, HTTPS, signed URLs | Health checks and failover between endpoints in several Regions |
+
+When the stem says "cache" or "static content" or "reduce load on the origin", choose CloudFront. When it says "static IP", "UDP" or "improve global availability without caching", choose Global Accelerator. For a cache-friendly S3 website, CloudFront is also the cheaper and simpler choice.
+
+### When to use read replicas
+
+A **read replica** is a read-only copy of a database that receives the primary's changes **asynchronously**. Direct read-only queries to it, and the primary has more capacity for writes. Use replicas when:
+
+- The workload is **read-heavy** (reports, product browsing, analytics queries) and the primary is at its limit.
+- You need to **offload reporting** from the production database.
+- You want a copy in another Region for **local reads or disaster recovery**.
+
+Remember three points. Replicas scale **reads**, not writes. Replication is asynchronous, so a replica can lag and may return slightly old data. And RDS read replicas are created manually: RDS doesn't autoscale them. Don't confuse a read replica with a **Multi-AZ** standby, which exists for failover and doesn't serve reads in the classic RDS Multi-AZ deployment (Aurora replicas do both). Compare in [2.2](/learn/2.2) and the database lessons. Where the stem says reads are heavy and repeated for the same keys, a cache may be cheaper and faster than a replica.
+
+### Storage types and their characteristics
+
+When a design says where data should live, match the access pattern. The detail is in [3.1](/learn/3.1); in brief:
+
+| | Object | File | Block |
+|---|---|---|---|
+| **Service** | S3 | EFS, FSx | EBS, instance store |
+| **Access** | HTTPS API by key | Shared network file system (NFS, SMB) | A disk for one instance |
+| **Loosely coupled use** | Shared assets, uploads, static sites, data lakes | Shared content for many servers | The instance's own boot or database disk; not shared state |
+
+For stateless designs, prefer **S3** (or EFS when a shared file system is needed). Block storage ties data to one instance in one Availability Zone, which is the opposite of what scaling wants.
+
+### Purpose-built managed services
+
+Often the best architecture is the one where you write the least. AWS has a managed service for many jobs, and the exam likes the stem that describes an undifferentiated task and expects you to name the service:
+
+| Need | Purpose-built service |
+|---|---|
+| Secure file transfer to S3 or EFS over **SFTP, FTPS, FTP or AS2** while partners keep their clients | **AWS Transfer Family** |
+| Store, rotate and retrieve database credentials and API keys | **AWS Secrets Manager** (automatic rotation on a schedule) |
+| Buffer work | **SQS** |
+| Notify many subscribers | **SNS** |
+| Coordinate steps | **Step Functions** |
+| Run a migrated message broker | **Amazon MQ** |
+| User sign-up and login for a web or mobile app | **Amazon Cognito** |
+| Cache in memory | **ElastiCache**, **DAX** |
+| Real-time streaming | **Kinesis Data Streams** |
+| Run SQL analytics without servers | **Athena** |
+| Schedule a job | **EventBridge Scheduler** |
+
+The deciding words are often "managed", "without managing servers", "minimal operational overhead" and "without changing the partners' clients". A custom SFTP server on EC2 is almost never the right answer when Transfer Family exists, and a password in an environment variable is almost never right when Secrets Manager exists.
+
+### Designing event-driven, microservice and multi-tier architectures from requirements
+
+Turn each requirement phrase into a design choice:
+
+| Requirement in the stem | Design choice |
+|---|---|
+| "Spikes must not overload the backend" | Queue between the tiers (SQS), consumers scale on queue depth |
+| "React to many different events from AWS services and SaaS" | EventBridge rules |
+| "Each team deploys and scales its own service" | Microservices, each in its own container or function, talking through APIs or events |
+| "One order must trigger billing, shipping and email" | SNS topic fanned out to SQS queues, or an EventBridge bus |
+| "A long process with human approval and retries" | Step Functions Standard |
+| "Web, app and database layers scale independently" | Multi-tier with load balancers and queues between tiers |
+| "No server management" | Serverless: API Gateway, Lambda, DynamoDB, SQS |
+| "Existing app must run unchanged, scaled" | Containers on Fargate, or EC2 Auto Scaling behind an ALB |
+
+Start from the requirement, then check cost, operations and failure behaviour. A design with a single synchronous chain of services is the one to reject.
+
+### Determining scaling strategies for components
+
+Go through the architecture one component at a time and ask what the right scaling signal is:
+
+| Component | Strategy |
+|---|---|
+| Web or app tier on EC2 | Auto Scaling group, multi-AZ, target tracking on CPU or ALB requests per target; scheduled or predictive scaling for known peaks |
+| Queue consumers | Scale on queue depth per instance, or let Lambda scale on its own |
+| Lambda | Automatic; set reserved concurrency to protect downstream systems, provisioned concurrency for cold starts |
+| Containers | ECS service auto scaling on CPU, memory or request count; Fargate needs no cluster scaling |
+| API | API Gateway scales on its own; configure throttling and caching |
+| DynamoDB | On-demand or auto scaling capacity |
+| Relational database | Scale up the writer; read replicas for reads; cache in front |
+| Static content | CloudFront |
+| Streams | Kinesis on-demand mode, or add shards in provisioned mode |
+
+Match the strategy to the **traffic shape**: steady (reserved capacity, target tracking), predictable peak (scheduled or predictive), or sudden and unknowable (serverless or queue-based buffering, and a service that scales without being asked).
+
+### Determining the services needed to achieve loose coupling
+
+Check the stem for the *relationship* between the two components:
+
+- **A waits for B's answer** (synchronous, request and response): put them behind a load balancer or API Gateway. The coupling is looser but still synchronous.
+- **A hands work to B, and the result isn't needed now**: SQS.
+- **A announces something and several parties may care**: SNS (with SQS queues) or EventBridge.
+- **A produces a continuous flow that several parties analyze**: Kinesis Data Streams.
+- **A coordinates B, C and D in order**: Step Functions.
+- **Scheduled trigger**: EventBridge Scheduler.
+- **An existing broker protocol**: Amazon MQ.
+
+If the stem complains that a failure or slowdown in one component brings down another, the fix is to insert one of these in between. If it says components share a database or call each other's IP addresses, the fix is an API or a message.
+
+### Determining when to use containers and when to use serverless
+
+| If the stem says… | Choose |
+|---|---|
+| Short, event-driven function, spiky, "no servers", pay per request | **Lambda** |
+| Long-running service or worker, over the Lambda timeout, or already in Docker | **Containers** on Fargate |
+| Containers with the least operational overhead | **ECS on Fargate** |
+| Containers, and the team uses Kubernetes | **EKS** |
+| Containers with special hardware, GPUs, custom AMIs or the lowest steady cost | ECS or EKS on **EC2** |
+| Full OS control, licensed software tied to instances | **EC2** |
+| Run something at a schedule without a server | **EventBridge Scheduler, then Lambda or Step Functions** |
+
+Both containers and Lambda are good for microservices. The deciding constraints are the run time, the packaging, and how much the team wants to manage.
+
+### Recommending compute, storage, networking and database technologies
+
+Match the technology to the one phrase that matters in the stem. Many of these are covered in detail in other lessons; this is the cross-service summary:
+
+| Layer | If the stem says… | Choose |
+|---|---|---|
+| Compute | Event-driven, short | Lambda |
+| Compute | Containers, no servers | Fargate |
+| Compute | Steady, predictable, OS control | EC2 with Auto Scaling |
+| Storage | Objects, any size, shared, static assets | S3 |
+| Storage | Shared Linux file system | EFS |
+| Storage | Disk for one instance | EBS |
+| Networking | HTTP routing by path | ALB |
+| Networking | TCP or UDP, static IP, extreme performance | NLB |
+| Networking | Global users, cacheable content | CloudFront |
+| Networking | Global users, non-HTTP or static IPs | Global Accelerator |
+| Database | Key-value, single-digit millisecond, scale without limit | DynamoDB |
+| Database | Relational, SQL, joins, transactions | RDS or Aurora |
+| Database | Read-heavy relational | Read replicas or a cache |
+| Database | Microsecond reads on DynamoDB | DAX |
+
+### Using purpose-built services for workloads
+
+The skill version of the earlier knowledge: when the stem describes a standard capability, look for the AWS service built for it before designing something with EC2. The test is usually "LEAST operational overhead" or "MOST scalable". Credentials rotate on their own with Secrets Manager. Partners upload by SFTP into S3 through Transfer Family. A scheduled report runs from EventBridge Scheduler. A multi-step order process runs in Step Functions. Each is a managed service doing a job you would otherwise code and patch.
+
+## At Brightwater
+
+Brightwater Outfitters' storefront used to work as one chain. The browser called the web server, which called the payment service, then updated stock, then sent the confirmation email, all in one request on one instance. On the first flash sale of the year, the email provider slowed down. Orders waited on emails, web servers filled up with waiting requests, and customers saw errors. Jonas Feld, the platform and SRE lead, counted 40 minutes of lost sales.
+
+Noor Haddad, the CTO, set the goals: a sale must never overload the backend, an order must never be lost, and a slow email or stock system must not slow checkout. Aiko Tanaka, the security lead, added that card details only touch the payment step. Bea Kowalski, the FinOps analyst, asked that idle capacity cost as little as possible.
+
+<Diagram caption="Brightwater's flash-sale order pipeline after decoupling: the API accepts orders quickly, a queue absorbs the spike, and a topic fans each confirmed order out to independent consumers.">
+  <Zone kind="edge" label="Edge">
+    <Node id="cloudfront" note="static pages and images" />
+  </Zone>
+  <Zone kind="region" label="AWS Region">
+    <Flow>
+      <Node id="api-gateway" note="POST /orders, throttled" />
+      <Node id="sqs" note="order queue with a dead-letter queue" />
+      <Node id="lambda" note="order processor, scales on queue depth" />
+      <Node id="sns" note="OrderConfirmed topic" />
+    </Flow>
+    <Row>
+      <Node id="sqs" note="stock queue" />
+      <Node id="sqs" note="email queue" />
+      <Node id="eventbridge" note="rule: send to the analytics bus" />
+    </Row>
+  </Zone>
+</Diagram>
+
+- **API Gateway** (a REST API, because Jonas wanted per-client throttling for the mobile app and partner shops) validates the request, checks the caller and puts it on an **SQS standard queue**. The reply to the customer is "order received", in milliseconds. Brightwater did not need strict ordering, because each order carries a unique ID and the processor is idempotent.
+- The **order queue** absorbs the sale spike. Messages that fail repeatedly after five receives go to a **dead-letter queue**, which has a longer retention and an alarm so that the team sees them.
+- **Lambda** processes orders and scales with the queue. Jonas set reserved concurrency so that a burst can't exhaust the payment provider's connection limit.
+- When an order is confirmed, the function publishes to an **SNS topic**. Three **SQS queues** subscribe: stock, email and warehouse. A filter policy on the warehouse queue lets only orders for physical goods through. A slow email system now builds up a backlog in its own queue and nothing else is affected.
+- Rafael Ortiz, the data engineering lead, added an **EventBridge** rule that sends order events to the analytics account's bus, and a **Scheduler** entry that triggers the nightly stock reconciliation. A **Step Functions Standard** workflow handles the returns process, which can wait days for a parcel and a human refund approval.
+- Brightwater's product pages and images are served through **CloudFront**. Session and cart data moved out of web-server memory into **ElastiCache**, so the web tier became stateless and runs in an Auto Scaling group with a **scheduled** action ahead of each announced sale and **target tracking** on request count per instance for everything else. The catalogue search service was moved to containers on **ECS with Fargate**, because Jonas wanted the least server management.
+
+The next flash sale produced eight times the usual traffic. The web tier and queue consumers scaled out, the order queue grew for a few minutes and drained, and the slow email provider again fell behind, but it hurt only the email queue. No order was lost.
+
+## AWS services
+
+<Services ids={meta.services} />
+
+## Exam traps
+
+<Callout title="SQS vs. SNS vs. EventBridge vs. Kinesis">
+  One queue of work, each message handled once → SQS. One message, many subscribers at once → SNS (add SQS queues for durable fan-out). Route by event content, AWS service events or a schedule → EventBridge. A continuous ordered stream with replay and several readers → Kinesis Data Streams. Existing JMS or AMQP broker, no code change → Amazon MQ.
+</Callout>
+
+<Callout title="Standard or FIFO?">
+  "Order must be preserved" or "no duplicates" → FIFO (or an SNS FIFO topic with FIFO queues). "Highest throughput" or "consumers can handle duplicates" → standard. FIFO has throughput limits per queue; many message groups let it scale. Don't pick FIFO just because the order of work "sounds nice".
+</Callout>
+
+<Callout title="Visibility timeout, long polling and the DLQ">
+  Messages being processed twice → the visibility timeout is shorter than the processing time. Too many empty receives and a high bill → turn on long polling (up to 20 seconds). A poison message that fails forever → a dead-letter queue with a `maxReceiveCount`. Message larger than 1 MiB → store it in S3 and send a pointer (the Extended Client Library). Retention is 4 days by default, 14 at most.
+</Callout>
+
+<Callout title="Stateless means state lives elsewhere">
+  When a stem says users lose their session when an instance is replaced, the answer is not sticky sessions. Move the session to ElastiCache or DynamoDB so any instance can serve any request. Sticky sessions pin users and break when the instance goes.
+</Callout>
+
+<Callout title="Auto Scaling: reactive or proactive?">
+  Target tracking is the default for "keep CPU near 50 percent". Step scaling responds in proportion to the size of the breach. "Known peak at 09:00" → scheduled. "Recurring daily pattern" or "slow-starting instances" → predictive. Scaling the queue consumers on CPU instead of queue depth is a weaker answer when the stem is about a backlog.
+</Callout>
+
+<Callout title="CloudFront vs. Global Accelerator">
+  Cacheable HTTP content, static files, video → CloudFront. Static IP addresses, TCP or UDP, game servers, fast regional failover, nothing to cache → Global Accelerator. Neither is a database cache; for that use ElastiCache, or DAX for DynamoDB.
+</Callout>
+
+<Callout title="Lambda or containers? Standard or Express?">
+  Lambda's timeout is now 30 minutes (older notes say 15), but a job that runs for hours still needs containers, Batch or Step Functions. For Step Functions, Standard is for up to one year, exactly-once, payments and approvals; Express is for up to five minutes, high volume, at-least-once, so only idempotent steps. ECS is the simple AWS-native choice and EKS means Kubernetes. Fargate means no servers to manage; EC2 launch type means control or special hardware.
+</Callout>
+
+<Callout title="Read replica or cache? Replica or Multi-AZ?">
+  Read replicas scale reads with asynchronous copies and can lag; they don't improve write capacity. A Multi-AZ standby is for failover. Repeated reads of the same keys → a cache (ElastiCache, DAX) can beat a replica on speed and cost. Replicas for RDS are added by hand, not automatically.
+</Callout>
+
+<Callout title="Qualifier words decide">
+  "LEAST operational overhead" → the most managed option: Lambda, Fargate, SQS, Step Functions, Transfer Family, Secrets Manager. "MOST scalable" → horizontal, serverless, queue-buffered. "Without changing the application" → Amazon MQ for brokers, containers on Fargate for apps, Transfer Family for partner file transfers. "MOST cost-effective" for steady load → reserved capacity or EC2; for spiky load → serverless.
+</Callout>
