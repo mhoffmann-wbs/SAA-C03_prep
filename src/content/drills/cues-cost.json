@@ -1,0 +1,117 @@
+{
+  "id": "cues-cost",
+  "kind": "cue",
+  "title": "Cost cues",
+  "description": "Find the phrase that decides a cost question, such as interruptible work, steady use, an unknown access pattern or idle hours, then the cost pattern it points to.",
+  "tasks": ["4.1", "4.2", "4.3", "4.4"],
+  "sourceLinks": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html",
+    "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "patterns": [
+    { "id": "spot", "label": "Spot Instances", "text": "Spare EC2 capacity at a steep discount; AWS can reclaim it with a two-minute notice, so the work must tolerate interruption." },
+    { "id": "savings-plan", "label": "Compute Savings Plan", "text": "A one- or three-year commitment to an hourly spend that lowers the price of steady EC2, Fargate and Lambda usage." },
+    { "id": "on-demand", "label": "On-Demand capacity", "text": "Pay by the second with no commitment: for short, unpredictable work that can't be interrupted." },
+    { "id": "rightsizing", "label": "Rightsize with Compute Optimizer", "text": "Move overprovisioned resources to smaller sizes, using recommendations from measured utilization." },
+    { "id": "serverless", "label": "Serverless, pay per request", "text": "Lambda, API Gateway and DynamoDB on-demand bill per request, so a quiet service costs almost nothing when idle." },
+    { "id": "aurora-serverless", "label": "Aurora Serverless v2", "text": "Database capacity in ACUs that follows the load, and can scale to 0 ACUs with auto-pause when idle." },
+    { "id": "intelligent-tiering", "label": "S3 Intelligent-Tiering", "text": "Moves each object between access tiers by itself, for data whose access pattern is unknown or changing; no retrieval fees." },
+    { "id": "lifecycle", "label": "S3 Lifecycle transitions", "text": "Rules that move objects to cheaper classes, or delete them, at set ages, for data whose access drops predictably." },
+    { "id": "gateway-endpoint", "label": "Gateway VPC endpoint", "text": "A private route to S3 or DynamoDB with no hourly or data processing charge, in place of a NAT gateway." },
+    { "id": "cloudfront", "label": "CloudFront in front of the origin", "text": "Edge caching that serves repeat requests without the origin; transfer from AWS origins to CloudFront is free." }
+  ],
+  "cards": [
+    {
+      "id": "cues-cost-01",
+      "stem": "Brightwater's nightly image-resizing job runs for about three hours on EC2. It saves checkpoints, so it can be stopped and resumed at any point. Which purchasing option is the MOST cost-effective?",
+      "cue": "it can be stopped and resumed at any point",
+      "decoys": ["runs for about three hours", "nightly image-resizing job"],
+      "pattern": "spot",
+      "distractors": ["savings-plan", "on-demand", "rightsizing"],
+      "why": "Work that survives interruption is the Spot case: the deepest discount, and the two-minute notice only costs the work since the last checkpoint."
+    },
+    {
+      "id": "cues-cost-02",
+      "stem": "The order API runs on EC2 around the clock with a usage baseline that the platform team expects to hold for three years, while it moves some services to Fargate. How should Bea lower the bill?",
+      "cue": "a usage baseline that the platform team expects to hold for three years",
+      "decoys": ["The order API", "the platform team"],
+      "pattern": "savings-plan",
+      "distractors": ["spot", "on-demand", "serverless"],
+      "why": "A steady, long-term baseline is what a commitment discount is for, and a Compute Savings Plan keeps applying as the work moves from EC2 to Fargate."
+    },
+    {
+      "id": "cues-cost-03",
+      "stem": "Instances in the analytics VPC's private subnets read about 40 TB a month from S3 through a NAT gateway. The traffic must stay off the internet, and the bill must go down.",
+      "cue": "read about 40 TB a month from S3 through a NAT gateway",
+      "decoys": ["the analytics VPC", "the bill must go down"],
+      "pattern": "gateway-endpoint",
+      "distractors": ["cloudfront", "rightsizing", "lifecycle"],
+      "why": "S3 traffic through a NAT gateway pays the data processing charge on every gigabyte. A gateway endpoint for S3 carries it privately with no hourly or processing charge."
+    },
+    {
+      "id": "cues-cost-04",
+      "stem": "The product-image archive holds millions of objects. Old images suddenly become popular again when a product is relaunched, and nobody can predict which ones. Which storage approach keeps cost lowest?",
+      "cue": "nobody can predict which ones",
+      "decoys": ["millions of objects", "The product-image archive"],
+      "pattern": "intelligent-tiering",
+      "distractors": ["lifecycle", "cloudfront", "serverless"],
+      "why": "An unknown or changing access pattern is the Intelligent-Tiering case. A Lifecycle rule moves objects by age and can't follow a relaunch."
+    },
+    {
+      "id": "cues-cost-05",
+      "stem": "Order-export files land in one S3 bucket. They are read often in their first month, almost never after 90 days, and must be kept for five years.",
+      "cue": "almost never after 90 days",
+      "decoys": ["Order-export files", "in one S3 bucket"],
+      "pattern": "lifecycle",
+      "distractors": ["intelligent-tiering", "gateway-endpoint", "cloudfront"],
+      "why": "When access drops predictably with age, Lifecycle rules can move objects to cheaper classes on a fixed schedule without paying a monitoring fee per object."
+    },
+    {
+      "id": "cues-cost-06",
+      "stem": "Product videos are served straight from an S3 bucket to shoppers on three continents, and data transfer out to the internet is now the largest line on the bill.",
+      "cue": "data transfer out to the internet is now the largest line on the bill",
+      "decoys": ["shoppers on three continents", "Product videos"],
+      "pattern": "cloudfront",
+      "distractors": ["gateway-endpoint", "intelligent-tiering", "lifecycle"],
+      "why": "CloudFront serves repeat requests from edge caches, and transfer from S3 to CloudFront is free, so the origin's internet transfer charge shrinks."
+    },
+    {
+      "id": "cues-cost-07",
+      "stem": "A returns-label service gets a few hundred requests on most days and runs on two always-on EC2 instances behind a load balancer.",
+      "cue": "a few hundred requests on most days",
+      "decoys": ["two always-on EC2 instances", "behind a load balancer"],
+      "pattern": "serverless",
+      "distractors": ["rightsizing", "savings-plan", "spot"],
+      "why": "Very low traffic means always-on servers mostly bill for idle time. Lambda behind API Gateway bills per request. Rightsizing still pays for idle hours."
+    },
+    {
+      "id": "cues-cost-08",
+      "stem": "Compute Optimizer and CloudWatch show the recommendation service's instances averaging 8% CPU and 20% memory for the last three months. What should Bea do before buying any commitment?",
+      "cue": "averaging 8% CPU and 20% memory",
+      "decoys": ["the recommendation service", "before buying any commitment"],
+      "pattern": "rightsizing",
+      "distractors": ["savings-plan", "spot", "serverless"],
+      "why": "Low measured utilization means the instances are oversized. Rightsize first: a Savings Plan bought for an oversized fleet locks in the waste."
+    },
+    {
+      "id": "cues-cost-09",
+      "stem": "The mobile app's staging database must stay MySQL-compatible. Testers use it during office hours, and it sits idle every night and weekend.",
+      "cue": "it sits idle every night and weekend",
+      "decoys": ["must stay MySQL-compatible", "The mobile app's staging database"],
+      "pattern": "aurora-serverless",
+      "distractors": ["savings-plan", "rightsizing", "spot"],
+      "why": "Long idle periods call for capacity that follows the load. Aurora Serverless v2 can scale to 0 ACUs with auto-pause, so idle hours cost little."
+    },
+    {
+      "id": "cues-cost-10",
+      "stem": "For a two-week load test before the winter sale, Jonas needs 40 extra instances that must run without interruption, and nothing after the test ends.",
+      "cue": "nothing after the test ends",
+      "decoys": ["40 extra instances", "before the winter sale"],
+      "pattern": "on-demand",
+      "distractors": ["savings-plan", "rightsizing", "intelligent-tiering"],
+      "why": "Short-lived capacity with no future need rules out a one- or three-year commitment. The stem also rules out Spot (no interruption), leaving On-Demand."
+    }
+  ]
+}

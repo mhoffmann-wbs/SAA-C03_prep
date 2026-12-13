@@ -1,0 +1,122 @@
+[
+  {
+    "id": "3.1-c01",
+    "objectiveId": "3.1.1",
+    "front": "On-premises servers must keep using NFS or SMB shares, but the files should live in S3 with recent ones cached locally. Which service?",
+    "back": "Storage Gateway, S3 File Gateway. It presents a file share on premises, stores the files as S3 objects, and keeps a local cache of recent data."
+  },
+  {
+    "id": "3.1-c02",
+    "objectiveId": "3.1.1",
+    "front": "Storage Gateway or DataSync: what is the deciding question?",
+    "back": "Ongoing access or moving data? Storage Gateway gives on-premises applications day-to-day access to cloud storage through a local cache. DataSync copies data across the network, once or on a schedule, and verifies it."
+  },
+  {
+    "id": "3.1-c03",
+    "objectiveId": "3.1.1",
+    "front": "Backup software writes to a physical tape library. How do you retire the tapes without changing the software?",
+    "back": "Tape Gateway. It presents a virtual tape library to the existing backup software and stores the virtual tapes in AWS."
+  },
+  {
+    "id": "3.1-c04",
+    "objectiveId": "3.1.1",
+    "front": "On-premises applications need iSCSI block volumes backed by S3, with frequently used data kept locally. Which gateway type?",
+    "back": "Volume Gateway with cached volumes. The primary data is in AWS, and the gateway caches frequently accessed data on premises."
+  },
+  {
+    "id": "3.1-c05",
+    "objectiveId": "3.1.2",
+    "front": "Several Linux web servers in different Availability Zones must share the same files. Which storage service?",
+    "back": "Amazon EFS, a shared NFS file system that many Linux clients (EC2, ECS, EKS, Fargate, Lambda) mount at once. An EBS volume belongs to one instance in one AZ."
+  },
+  {
+    "id": "3.1-c06",
+    "objectiveId": "3.1.2",
+    "front": "A Windows application needs SMB shares with Active Directory permissions. EFS or FSx?",
+    "back": "FSx for Windows File Server. EFS is NFS for Linux and doesn't support Windows instances."
+  },
+  {
+    "id": "3.1-c07",
+    "objectiveId": "3.1.2",
+    "front": "When is EC2 instance store the right choice?",
+    "back": "For temporary data: buffers, caches, scratch space, or data replicated across a fleet. It is the fastest and costs nothing extra, but the data is lost when the instance stops or terminates or the disk fails."
+  },
+  {
+    "id": "3.1-c08",
+    "objectiveId": "3.1.2",
+    "front": "A compute cluster for ML training or rendering needs a parallel file system over data that lives in S3. Which service?",
+    "back": "FSx for Lustre. It is built for high-throughput, low-latency compute work and can link to an S3 bucket."
+  },
+  {
+    "id": "3.1-c09",
+    "objectiveId": "3.1.3",
+    "front": "Object, block, file: how is each one reached?",
+    "back": "Object (S3): API calls such as PUT and GET on whole objects, by key. Block (EBS, instance store): the operating system, as a disk. File (EFS, FSx): a network file protocol such as NFS or SMB."
+  },
+  {
+    "id": "3.1-c10",
+    "objectiveId": "3.1.3",
+    "front": "Why can't an S3 bucket be a boot disk or hold a database's files?",
+    "back": "Objects are written and replaced whole, through an API. A boot or database volume needs blocks it can change in place, so it needs EBS (or instance store for temporary data)."
+  },
+  {
+    "id": "3.1-c11",
+    "objectiveId": "3.1.3",
+    "front": "An EBS volume is in us-east-1a. How do you use its data in us-east-1b?",
+    "back": "Snapshot it and create a new volume from the snapshot in the other AZ. An EBS volume lives in one Availability Zone and attaches only to instances there."
+  },
+  {
+    "id": "3.1-c12",
+    "objectiveId": "3.1.3",
+    "front": "Which storage types grow automatically, and which do you size?",
+    "back": "S3 and EFS grow and shrink on their own. You choose the size of an EBS volume and the storage capacity of an FSx file system."
+  },
+  {
+    "id": "3.1-c13",
+    "objectiveId": "3.1.4",
+    "front": "Which EBS volume type for most workloads, including boot volumes, and what is its baseline?",
+    "back": "General Purpose SSD (gp3). A baseline of 3,000 IOPS and 125 MiB/s at any size, and you can provision up to 80,000 IOPS and 2,000 MiB/s independently of capacity."
+  },
+  {
+    "id": "3.1-c14",
+    "objectiveId": "3.1.4",
+    "front": "A critical database needs consistent sub-millisecond latency and the highest IOPS per volume. Which EBS type?",
+    "back": "Provisioned IOPS SSD (io2), built on Block Express, with 99.999% volume durability. io1 and io2 also support Multi-Attach."
+  },
+  {
+    "id": "3.1-c15",
+    "objectiveId": "3.1.4",
+    "front": "Large sequential reads (logs, ETL, a data warehouse) or rarely read cold data on EBS: which types?",
+    "back": "Throughput Optimized HDD (st1) for frequently read sequential data; Cold HDD (sc1) for rarely read data at the lowest price. Neither can be a boot volume."
+  },
+  {
+    "id": "3.1-c16",
+    "objectiveId": "3.1.4",
+    "front": "How fast can one S3 prefix go, and how do you go faster?",
+    "back": "At least 3,500 PUT/COPY/POST/DELETE or 11,000 GET/HEAD requests per second per partitioned prefix. Spread keys over more prefixes; use multipart upload and byte-range fetches for large objects."
+  },
+  {
+    "id": "3.1-c17",
+    "objectiveId": "3.1.5",
+    "front": "A stem says the data will \"grow unpredictably\" and the team wants no capacity planning. Which storage services fit?",
+    "back": "S3 for objects and EFS for shared files. Both grow and shrink with the data, with nothing to provision."
+  },
+  {
+    "id": "3.1-c18",
+    "objectiveId": "3.1.5",
+    "front": "What can EBS Elastic Volumes change, and what is the catch?",
+    "back": "Size, volume type, IOPS and throughput, while the volume stays attached and in use. Someone or something still has to start the change, and the file system then needs extending."
+  },
+  {
+    "id": "3.1-c19",
+    "objectiveId": "3.1.5",
+    "front": "EFS throughput is spiky and hard to predict. Which throughput mode?",
+    "back": "Elastic throughput, the recommended default: it scales automatically with the workload. Provisioned fixes a level you pay for; Bursting scales with the amount stored."
+  },
+  {
+    "id": "3.1-c20",
+    "objectiveId": "3.1.5",
+    "front": "Can you grow an FSx file system later?",
+    "back": "Yes, by increasing its provisioned storage capacity. Unlike EFS, FSx doesn't grow by itself, so growth has to be planned or automated."
+  }
+]

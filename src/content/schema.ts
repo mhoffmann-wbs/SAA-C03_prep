@@ -235,8 +235,39 @@ const sortDeck = z.object({
   items: z.array(z.object({ id: z.string(), text: nonEmpty, bucket: nonEmpty, why: nonEmpty })).min(8),
 })
 
-export const drillDeckSchema = z.discriminatedUnion('kind', [whichDeck, sortDeck]).superRefine((deck, ctx) => {
-  const ids = deck.kind === 'which' ? deck.cards.map((c) => c.id) : deck.items.map((i) => i.id)
+/**
+ * Requirement cues: read a stem, pick the phrase that decides it, then the
+ * design pattern that phrase points to. Teaches reading the qualifier first.
+ */
+const cueDeck = z.object({
+  ...drillBase,
+  kind: z.literal('cue'),
+  /** The design patterns the deck's cards point to ("Multi-AZ deployment", "gateway VPC endpoint"…). */
+  patterns: z
+    .array(z.object({ id: z.string().regex(/^[a-z][a-z0-9-]*$/), label: nonEmpty, /** One line on what the pattern is. */ text: nonEmpty }))
+    .min(4),
+  cards: z
+    .array(
+      z.object({
+        id: z.string(),
+        stem: nonEmpty,
+        /** The phrase in the stem that decides the design, quoted exactly. */
+        cue: nonEmpty,
+        /** Two or three other phrases from the stem that don't decide it. */
+        decoys: z.array(nonEmpty).min(2).max(3),
+        /** Pattern id of the answer. */
+        pattern: nonEmpty,
+        /** Exactly three pattern ids that the cue rules out. */
+        distractors: z.array(nonEmpty).length(3),
+        /** Why the cue points to the pattern, shown after the picks. */
+        why: nonEmpty,
+      }),
+    )
+    .min(8),
+})
+
+export const drillDeckSchema = z.discriminatedUnion('kind', [whichDeck, sortDeck, cueDeck]).superRefine((deck, ctx) => {
+  const ids = deck.kind === 'sort' ? deck.items.map((i) => i.id) : deck.cards.map((c) => c.id)
   ids.forEach((id, i) => {
     if (id !== `${deck.id}-${String(i + 1).padStart(2, '0')}`)
       ctx.addIssue({ code: 'custom', message: `card ${i + 1} must have id ${deck.id}-${String(i + 1).padStart(2, '0')}, not ${id}` })
@@ -248,11 +279,23 @@ export const drillDeckSchema = z.discriminatedUnion('kind', [whichDeck, sortDeck
     const buckets = new Set(deck.buckets.map((b) => b.id))
     for (const i of deck.items) if (!buckets.has(i.bucket)) ctx.addIssue({ code: 'custom', message: `${i.id}: unknown bucket ${i.bucket}` })
   }
+  if (deck.kind === 'cue') {
+    const patterns = new Set(deck.patterns.map((p) => p.id))
+    if (patterns.size !== deck.patterns.length) ctx.addIssue({ code: 'custom', message: 'pattern ids must be unique' })
+    for (const c of deck.cards) {
+      for (const id of [c.pattern, ...c.distractors]) if (!patterns.has(id)) ctx.addIssue({ code: 'custom', message: `${c.id}: unknown pattern ${id}` })
+      if (new Set([c.pattern, ...c.distractors]).size !== 4) ctx.addIssue({ code: 'custom', message: `${c.id}: the four patterns must differ` })
+      const phrases = [c.cue, ...c.decoys]
+      for (const p of phrases) if (!c.stem.includes(p)) ctx.addIssue({ code: 'custom', message: `${c.id}: "${p}" is not in the stem` })
+      if (new Set(phrases.map((p) => p.toLowerCase())).size !== phrases.length) ctx.addIssue({ code: 'custom', message: `${c.id}: the phrases must differ` })
+    }
+  }
 })
 
 export type DrillDeck = z.infer<typeof drillDeckSchema>
 export type WhichDeck = Extract<DrillDeck, { kind: 'which' }>
 export type SortDeck = Extract<DrillDeck, { kind: 'sort' }>
+export type CueDeck = Extract<DrillDeck, { kind: 'cue' }>
 
 // Built-in flashcards (src/content/flashcards/<taskId>.json). Card ids are
 // `<taskId>-cNN` in file order and are stored in progress, so append, never

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // UI tests run against the real routes and the real question bank, so keep them
 // independent of item order and pool size.
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes'
 import { TASKS } from '../content/blueprint'
-import { getProgress, resetProgress } from '../progress/store'
+import { createDeck, getProgress, resetProgress } from '../progress/store'
 
 /** Renders the real routes at `path` and waits for the lazy page's h1. */
 async function renderAt(path: string) {
@@ -156,6 +156,90 @@ describe('pages', () => {
     expect(await renderAt('/progress')).toHaveTextContent('Progress')
     expect(screen.getByText('By domain')).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox', { name: /ordering, matching and case-study/ })).toHaveLength(2)
+  })
+})
+
+describe('drills', () => {
+  it('plays a drill round to the end and keeps the misses', async () => {
+    const user = userEvent.setup()
+    expect(await renderAt('/explore/drills')).toHaveTextContent('Service drills')
+    await user.click(screen.getByRole('link', { name: /Play a round: Storage: which service\?/ }))
+    await screen.findByRole('heading', { level: 1, name: 'Storage: which service?' })
+    // Always pick the first choice; with four choices some answers are wrong.
+    while (!screen.queryByText(/Round complete/)) {
+      await user.click(within(screen.getByRole('group', { name: 'Choices' })).getAllByRole('button')[0]!)
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /^(Next card|Finish)$/ }))
+    }
+    const stat = getProgress().drills['storage']
+    expect(stat?.rounds).toBe(1)
+    expect(getProgress().drillMisses.length).toBe(10 - Math.round((stat!.best / 100) * 10))
+  })
+
+  it('asks a cue card in two steps and marks the deciding phrase in the stem', async () => {
+    const user = userEvent.setup()
+    await renderAt('/explore/drills/cues-cost')
+    expect(screen.queryByRole('group', { name: 'Choices' }), 'patterns wait for the phrase').not.toBeInTheDocument()
+    await user.keyboard('1')
+    expect(screen.getByRole('status')).toHaveTextContent(/deciding phrase|decides it/)
+    expect(document.querySelector('mark')).not.toBeNull()
+    await user.click(within(screen.getByRole('group', { name: 'Choices' })).getAllByRole('button')[0]!)
+    expect(screen.getAllByRole('status')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Next card' }))
+    expect(screen.getByRole('heading', { name: /Step 1/ })).toBeInTheDocument()
+  })
+
+  it('links a lesson to its drills', async () => {
+    await renderAt('/learn/1.2')
+    expect(screen.getByRole('link', { name: /Drill: Security group or network ACL\?/ })).toBeInTheDocument()
+  })
+})
+
+describe('flashcards', () => {
+  it('reviews a deck: answer hidden until shown, ratings scheduled, misses come back', async () => {
+    const user = userEvent.setup()
+    await renderAt('/flashcards/review?deck=services')
+    expect(screen.getByText(/^Card 1 of 10/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Answer' })).not.toBeInTheDocument()
+    const first = document.querySelector('[data-card-id]')!.getAttribute('data-card-id')!
+    await user.keyboard(' ')
+    expect(screen.getByRole('region', { name: 'Answer' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Again/ }))
+    expect(getProgress().cards[first]).toMatchObject({ box: 0, reviews: 1 })
+    expect(screen.getByText(/^Card 2 of 11/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show answer' }))
+    await user.keyboard('2')
+    expect(Object.values(getProgress().cards).map((c) => c.box)).toEqual([0, 1])
+  })
+
+  it('creates a deck, adds a card, downloads and re-uploads it', async () => {
+    const user = userEvent.setup()
+    const deckId = createDeck('Network terms')
+    await renderAt(`/flashcards/deck/${deckId}`)
+    await user.type(screen.getByRole('textbox', { name: 'Front (the question)' }), 'What does GWLB stand for?')
+    await user.type(screen.getByRole('textbox', { name: 'Back (the answer)' }), 'Gateway Load Balancer.')
+    await user.click(screen.getByRole('button', { name: 'Add card' }))
+    expect(getProgress().myCards).toMatchObject([{ deckId, front: 'What does GWLB stand for?' }])
+    expect(within(screen.getByRole('list', { name: 'Cards' })).getByText('Gateway Load Balancer.')).toBeInTheDocument()
+
+    cleanup()
+    const blobs: Blob[] = []
+    const createObjectURL = vi.fn<(b: Blob) => string>((b) => (blobs.push(b), 'blob:x'))
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn<() => void>() })
+    await renderAt('/flashcards')
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    const file = await blobs[0]!.text()
+    expect(JSON.parse(file).decks[0]).toMatchObject({ name: 'Network terms', cards: [{ front: 'What does GWLB stand for?' }] })
+
+    await user.upload(screen.getByLabelText('Upload a deck file'), new File([file], 'network.json', { type: 'application/json' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Added 0 cards (1 you already had were skipped).')
+    await user.upload(screen.getByLabelText('Upload a deck file'), new File(['{"app":"x"}'], 'bad.json', { type: 'application/json' }))
+    expect(await screen.findByRole('status')).toHaveTextContent("isn't an SAA-C03 Prep flashcard file")
+  })
+
+  it('links a lesson to its flashcards', async () => {
+    await renderAt('/learn/3.1')
+    expect(screen.getByRole('link', { name: 'Flashcards for this task' })).toHaveAttribute('href', '/flashcards/review?task=3.1')
   })
 })
 

@@ -1,0 +1,102 @@
+{
+  "id": "sg-or-nacl",
+  "kind": "sort",
+  "title": "Security group or network ACL?",
+  "description": "Sort each property and each Brightwater need to the VPC filter it describes: the stateful security group, the stateless network ACL, or both.",
+  "tasks": ["1.2"],
+  "sourceLinks": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+  ],
+  "buckets": [
+    { "id": "sg", "label": "Security group" },
+    { "id": "nacl", "label": "Network ACL" },
+    { "id": "both", "label": "Both" }
+  ],
+  "items": [
+    {
+      "id": "sg-or-nacl-01",
+      "text": "Stateful: replies to allowed traffic are allowed automatically",
+      "bucket": "sg",
+      "why": "A security group tracks connections, so the response to an allowed request needs no rule of its own."
+    },
+    {
+      "id": "sg-or-nacl-02",
+      "text": "Stateless: return traffic needs its own rule",
+      "bucket": "nacl",
+      "why": "A network ACL judges each packet on its own, so inbound HTTPS also needs an outbound rule for the ephemeral ports of the replies."
+    },
+    {
+      "id": "sg-or-nacl-03",
+      "text": "Can hold explicit deny rules",
+      "bucket": "nacl",
+      "why": "Network ACLs have allow and deny rules. Security groups have allow rules only."
+    },
+    {
+      "id": "sg-or-nacl-04",
+      "text": "Block one abusive IP address range for the whole public subnet",
+      "bucket": "nacl",
+      "why": "Blocking needs an explicit deny, and a network ACL applies it to every resource in the subnet."
+    },
+    {
+      "id": "sg-or-nacl-05",
+      "text": "Let the database tier accept traffic only from members of the web tier's group, however many instances it has",
+      "bucket": "sg",
+      "why": "A security group rule can name another security group as its source, so it keeps working as instances come and go. Network ACL rules use IP ranges."
+    },
+    {
+      "id": "sg-or-nacl-06",
+      "text": "Applies to an elastic network interface, such as an instance's or a load balancer's",
+      "bucket": "sg",
+      "why": "Security groups attach to network interfaces. Network ACLs attach to subnets."
+    },
+    {
+      "id": "sg-or-nacl-07",
+      "text": "Applies to every resource in a subnet",
+      "bucket": "nacl",
+      "why": "A network ACL is associated with subnets and filters all traffic entering or leaving them."
+    },
+    {
+      "id": "sg-or-nacl-08",
+      "text": "Numbered rules, evaluated lowest number first; the first match wins",
+      "bucket": "nacl",
+      "why": "Network ACL rules are processed in number order, so the position of a deny rule matters. Security group rules are all evaluated together."
+    },
+    {
+      "id": "sg-or-nacl-09",
+      "text": "All rules are evaluated together before traffic is allowed",
+      "bucket": "sg",
+      "why": "A security group has no rule order: if any rule allows the traffic, it is allowed."
+    },
+    {
+      "id": "sg-or-nacl-10",
+      "text": "The VPC's default one allows all inbound and outbound traffic",
+      "bucket": "nacl",
+      "why": "The default network ACL allows everything. The default security group allows inbound only from members of the same group."
+    },
+    {
+      "id": "sg-or-nacl-11",
+      "text": "Filters traffic at the VPC level, inside AWS, at no extra charge",
+      "bucket": "both",
+      "why": "Both are free VPC features. Use them in layers: network ACLs at the subnet edge, security groups on each resource."
+    },
+    {
+      "id": "sg-or-nacl-12",
+      "text": "Can be managed centrally across an organization's accounts with AWS Firewall Manager",
+      "bucket": "both",
+      "why": "Firewall Manager can apply and audit security group and network ACL policies across accounts."
+    },
+    {
+      "id": "sg-or-nacl-13",
+      "text": "A new one you create lets no inbound traffic in until you add rules",
+      "bucket": "both",
+      "why": "A new security group has no inbound rules (it allows all outbound by default), and a new custom network ACL denies everything in and out until you add rules."
+    },
+    {
+      "id": "sg-or-nacl-14",
+      "text": "Lets you allow inbound HTTPS from the internet to one load balancer while leaving its neighbours in the subnet closed",
+      "bucket": "sg",
+      "why": "Per-resource rules are a security group's job. A network ACL rule would open the port for the whole subnet."
+    }
+  ]
+}

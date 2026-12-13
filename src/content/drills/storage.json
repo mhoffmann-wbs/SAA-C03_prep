@@ -1,0 +1,127 @@
+{
+  "id": "storage",
+  "kind": "which",
+  "title": "Storage: which service?",
+  "description": "Match Brightwater's storage needs to object, block, file, hybrid and backup services.",
+  "tasks": ["3.1", "4.1"],
+  "sourceLinks": [
+    "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+    "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html",
+    "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html"
+  ],
+  "cards": [
+    {
+      "id": "storage-01",
+      "prompt": "Millions of product images must be stored with no capacity planning and fetched over HTTPS by the website and the mobile app.",
+      "answer": "s3",
+      "distractors": ["ebs", "efs", "instance-store"],
+      "why": "Images fetched by key over an API are objects. S3 grows on its own and any number of clients can read the same object."
+    },
+    {
+      "id": "storage-02",
+      "prompt": "A self-managed PostgreSQL database on one EC2 instance needs a durable disk with consistent low latency.",
+      "answer": "ebs",
+      "distractors": ["s3", "efs", "instance-store"],
+      "why": "A database on EC2 needs a block volume. EBS persists independently of the instance; instance store would lose the data on a stop."
+    },
+    {
+      "id": "storage-03",
+      "prompt": "Six Linux web servers behind a load balancer, in three Availability Zones, must all read and write the same uploaded files.",
+      "answer": "efs",
+      "distractors": ["ebs", "fsx", "storage-gateway"],
+      "why": "Many Linux clients sharing one file system across AZs is EFS. An EBS volume belongs to one instance in one AZ."
+    },
+    {
+      "id": "storage-04",
+      "prompt": "A Windows warehouse application needs SMB file shares with permissions from the company's Active Directory.",
+      "answer": "fsx",
+      "distractors": ["efs", "s3", "ebs"],
+      "why": "SMB shares with Active Directory integration are FSx for Windows File Server. EFS is NFS for Linux and doesn't support Windows instances."
+    },
+    {
+      "id": "storage-05",
+      "prompt": "A recommendation-training cluster needs a parallel file system with hundreds of GB/s of throughput, reading training data that lives in S3.",
+      "answer": "fsx",
+      "distractors": ["efs", "ebs", "storage-gateway"],
+      "why": "FSx for Lustre is the high-performance parallel file system for compute clusters, and it can link to an S3 bucket."
+    },
+    {
+      "id": "storage-06",
+      "prompt": "Video-transcoding workers need the lowest-latency scratch space for temporary files that can be recreated if lost.",
+      "answer": "instance-store",
+      "distractors": ["ebs", "efs", "s3"],
+      "why": "Instance store disks are attached to the host: the fastest option at no extra cost, but the data is gone after a stop or termination, which is fine for scratch data."
+    },
+    {
+      "id": "storage-07",
+      "prompt": "On-premises servers at the head office must keep using an NFS share, while the files are stored as objects in S3 with recent files cached locally.",
+      "answer": "storage-gateway",
+      "distractors": ["datasync", "efs", "transfer-family"],
+      "why": "Ongoing on-premises access to cloud storage through a local cache is Storage Gateway (S3 File Gateway). DataSync copies data; it doesn't serve a share."
+    },
+    {
+      "id": "storage-08",
+      "prompt": "The backup software in the data centre writes to a physical tape library, and Brightwater wants to retire the tapes without changing the software.",
+      "answer": "storage-gateway",
+      "distractors": ["backup", "s3-glacier", "datasync"],
+      "why": "Tape Gateway presents a virtual tape library to existing backup software and stores the tapes in AWS."
+    },
+    {
+      "id": "storage-09",
+      "prompt": "200 TB of files on a NAS must be copied over the network into S3 once, with each file checked after transfer.",
+      "answer": "datasync",
+      "distractors": ["storage-gateway", "transfer-family", "s3-replication"],
+      "why": "DataSync moves large file or object data online, once or on a schedule, and verifies it. Storage Gateway is for ongoing access, not a one-off copy."
+    },
+    {
+      "id": "storage-10",
+      "prompt": "Brightwater wants one central policy that backs up its EBS volumes, RDS databases, DynamoDB tables and EFS file systems, and copies the backups to another Region.",
+      "answer": "backup",
+      "distractors": ["ebs", "s3-replication", "storage-gateway"],
+      "why": "AWS Backup applies one backup plan across many services, including cross-Region copies, instead of a separate schedule per service."
+    },
+    {
+      "id": "storage-11",
+      "prompt": "Payment audit records must be kept for seven years in a form that nobody, not even the root user, can delete or overwrite before the period ends.",
+      "answer": "s3-object-lock",
+      "distractors": ["s3-lifecycle", "s3-replication", "backup"],
+      "why": "S3 Object Lock in compliance mode stores objects write-once-read-many (WORM): no user can delete or overwrite them until the retention period ends."
+    },
+    {
+      "id": "storage-12",
+      "prompt": "Every new object in the European product-catalogue bucket must also be copied automatically to a bucket in an Asia-Pacific Region.",
+      "answer": "s3-replication",
+      "distractors": ["s3-lifecycle", "datasync", "backup"],
+      "why": "S3 Replication copies new objects to a bucket in another Region (or the same one) automatically, as they are written."
+    },
+    {
+      "id": "storage-13",
+      "prompt": "Order logs should move to cheaper storage classes after 30 and 90 days and be deleted after two years, with no one doing it by hand.",
+      "answer": "s3-lifecycle",
+      "distractors": ["s3-replication", "s3-object-lock", "backup"],
+      "why": "S3 Lifecycle rules transition objects to cheaper classes and expire them on a schedule based on their age."
+    },
+    {
+      "id": "storage-14",
+      "prompt": "A log-processing job reads large files sequentially from a block volume and needs high throughput at a low price per GB; it never boots from the volume.",
+      "answer": "ebs-volume-types",
+      "distractors": ["instance-store", "efs", "s3-storage-classes"],
+      "why": "Picking the EBS volume type is the decision here: Throughput Optimized HDD (st1) suits large sequential reads and can't be a boot volume."
+    },
+    {
+      "id": "storage-15",
+      "prompt": "Old order exports must be kept for ten years for regulators, are almost never read, and can wait 48 hours for a retrieval.",
+      "answer": "s3-glacier",
+      "distractors": ["efs", "ebs", "storage-gateway"],
+      "why": "The S3 Glacier storage classes are for archives; Glacier Deep Archive is the cheapest when a retrieval can take hours."
+    },
+    {
+      "id": "storage-16",
+      "prompt": "Nobody can predict how often the data lake's objects will be read, and Rafael wants S3 to move each object between access tiers by itself, with no retrieval fees.",
+      "answer": "s3-storage-classes",
+      "distractors": ["ebs-volume-types", "efs", "fsx"],
+      "why": "S3 Intelligent-Tiering is the storage class for unknown or changing access: it moves objects between tiers itself, with a monitoring fee and no retrieval fee."
+    }
+  ]
+}

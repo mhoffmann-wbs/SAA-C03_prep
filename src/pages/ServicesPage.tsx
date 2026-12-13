@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { TASK_BY_ID } from '../content/blueprint'
 import { ITEMS } from '../content/bank'
+import { DRILL_DECKS } from '../content/drills'
 import { LESSONS } from '../content/lessons'
 import { type Service, SERVICES, SERVICE_BY_ID } from '../content/services'
 
@@ -40,7 +41,7 @@ function ServiceIndex() {
       <h1 className="text-3xl font-bold">AWS services</h1>
       <p className="text-slate-600">
         The {inScopeCount} services the exam guide lists as in scope, plus the features and AWS resources its task statements name. Open one to
-        see what it is often confused with and where it comes up in the lessons and questions.
+        see what it is often confused with and where it comes up in the lessons, drills and questions.
       </p>
 
       <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -120,6 +121,9 @@ function ServiceDetail({ serviceId }: { serviceId: string }) {
   const confused = (s.confusedWith ?? []).map((id) => SERVICE_BY_ID.get(id)!)
   const lessons = [...LESSONS.values()].filter((l) => l.meta.services.includes(s.id)).map((l) => TASK_BY_ID.get(l.meta.taskId)!)
   const questions = ITEMS.filter((i) => (i.services ?? []).includes(s.id)).length
+  const drills = DRILL_DECKS.flatMap((d) =>
+    d.kind === 'which' && d.cards.some((c) => c.answer === s.id || c.distractors.includes(s.id)) ? [d] : [],
+  )
 
   return (
     <article className="space-y-6">
@@ -205,7 +209,15 @@ function ServiceDetail({ serviceId }: { serviceId: string }) {
                 </Link>
               </li>
             )}
-            {lessons.length + questions === 0 && <li>Not used in the lessons or questions yet.</li>}
+            {drills.map((d) => (
+              <li key={d.id}>
+                Drill:{' '}
+                <Link to={`/explore/drills/${d.id}`} className="text-brand-dark underline">
+                  {d.title}
+                </Link>
+              </li>
+            ))}
+            {lessons.length + drills.length + questions === 0 && <li>Not used in the lessons, drills or questions yet.</li>}
           </ul>
         </section>
       )}
