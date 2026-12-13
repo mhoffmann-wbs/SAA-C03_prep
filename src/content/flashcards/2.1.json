@@ -1,0 +1,500 @@
+[
+  {
+    "id": "2.1-c01",
+    "objectiveId": "2.1.1",
+    "front": "Brightwater wants a managed HTTPS front door for Lambda backends, with API keys, per-client throttling and a cache. REST, HTTP or WebSocket API?",
+    "back": "REST API. API keys, per-client rate limits, caching, request validation, AWS WAF and private endpoints are REST-only. HTTP APIs are cheaper but minimal."
+  },
+  {
+    "id": "2.1-c02",
+    "objectiveId": "2.1.1",
+    "front": "What happens when API Gateway clients go over the throttle limit, and how do you give each client its own limit?",
+    "back": "They get HTTP 429 Too Many Requests. Usage plans with API keys set a rate and quota per client, which needs a REST API."
+  },
+  {
+    "id": "2.1-c03",
+    "objectiveId": "2.1.1",
+    "front": "A REST API call to a slow backend times out after 29 seconds. What is the loose-coupling fix?",
+    "back": "Accept the request, put a message on a queue and return quickly. API Gateway integrations time out at 29 seconds by default, so long jobs should not run synchronously behind it."
+  },
+  {
+    "id": "2.1-c04",
+    "objectiveId": "2.1.1",
+    "front": "Which API Gateway API type fits a live order-tracking page where the backend pushes updates to the browser?",
+    "back": "WebSocket API. It keeps a two-way, long-lived connection, so the backend can push messages to connected clients."
+  },
+  {
+    "id": "2.1-c05",
+    "objectiveId": "2.1.2",
+    "front": "Partners must keep uploading files with their SFTP clients, but Brightwater wants the files in S3 and no server to run. Which service?",
+    "back": "AWS Transfer Family. It offers SFTP, FTPS, FTP and AS2 endpoints that write to S3 or EFS, so partners keep their clients and nobody patches an EC2 SFTP server."
+  },
+  {
+    "id": "2.1-c06",
+    "objectiveId": "2.1.2",
+    "front": "Database passwords must be stored and rotated on a schedule without code changes to the rotation process. Which service?",
+    "back": "AWS Secrets Manager. It stores credentials and rotates them automatically on a schedule. A password in an environment variable is almost never the right answer."
+  },
+  {
+    "id": "2.1-c07",
+    "objectiveId": "2.1.2",
+    "front": "A stem says \"LEAST operational overhead\". What kind of option does it usually point to?",
+    "back": "The most managed one: Lambda, Fargate, SQS, Step Functions, Transfer Family or Secrets Manager. A self-built server on EC2 is rarely the answer."
+  },
+  {
+    "id": "2.1-c08",
+    "objectiveId": "2.1.3",
+    "front": "Which cache fits in front of DynamoDB when reads must return in microseconds?",
+    "back": "DAX. It is API-compatible with DynamoDB, so the application needs minimal changes. Use ElastiCache for RDS or Aurora and general key-value data."
+  },
+  {
+    "id": "2.1-c09",
+    "objectiveId": "2.1.3",
+    "front": "Lazy loading or write-through: which caches only data that is actually requested?",
+    "back": "Lazy loading (cache-aside). The application fills the cache on a miss. The cost: stale data is possible and a miss takes three trips. Write-through keeps the cache current but caches data that may never be read."
+  },
+  {
+    "id": "2.1-c10",
+    "objectiveId": "2.1.3",
+    "front": "What is the default TTL of API Gateway caching, and where do you enable it?",
+    "back": "300 seconds (maximum 3,600, 0 disables it). It is enabled per stage on a REST API and can be overridden per method."
+  },
+  {
+    "id": "2.1-c11",
+    "objectiveId": "2.1.3",
+    "front": "Name the four cache layers from the user to the database.",
+    "back": "CloudFront at the edge, API Gateway caching at the API front door, ElastiCache between application and database, and DAX in front of DynamoDB."
+  },
+  {
+    "id": "2.1-c12",
+    "objectiveId": "2.1.4",
+    "front": "Users lose their login session whenever Auto Scaling replaces an instance. What is the better fix than sticky sessions?",
+    "back": "Move the session to ElastiCache or DynamoDB so any instance can serve any request. Sticky sessions pin users to instances and still lose the session when that instance goes."
+  },
+  {
+    "id": "2.1-c13",
+    "objectiveId": "2.1.4",
+    "front": "Where should a stateless web server keep uploaded files, sessions and background work in progress?",
+    "back": "Files in S3 (or EFS if a shared file system is needed), sessions in ElastiCache or DynamoDB, work in progress in SQS, application data in a managed database."
+  },
+  {
+    "id": "2.1-c14",
+    "objectiveId": "2.1.4",
+    "front": "Stateless or stateful: which design lets a load balancer send each request to any copy?",
+    "back": "Stateless. The service keeps no user data between requests, so copies can be added, removed or replaced freely. A stateful service forces requests back to one server."
+  },
+  {
+    "id": "2.1-c15",
+    "objectiveId": "2.1.5",
+    "front": "One OrderPlaced fact must trigger billing, shipping and email, and new consumers must be added without touching the producer. Which style?",
+    "back": "An event-driven architecture. The producer announces the event and does not know who is listening. Use an SNS topic fanned out to SQS, or an EventBridge bus."
+  },
+  {
+    "id": "2.1-c16",
+    "objectiveId": "2.1.5",
+    "front": "Which service routes events by their content from AWS services, SaaS partners and your own apps to many targets?",
+    "back": "Amazon EventBridge. A rule matches a pattern on the event and sends it to targets such as Lambda, Step Functions, SQS or SNS."
+  },
+  {
+    "id": "2.1-c17",
+    "objectiveId": "2.1.5",
+    "front": "EventBridge bus or EventBridge Pipes: what is the difference?",
+    "back": "A bus routes many sources to many targets by rules. A pipe links one source, such as a queue or stream, to one target, with optional filtering and enrichment in between."
+  },
+  {
+    "id": "2.1-c18",
+    "objectiveId": "2.1.5",
+    "front": "Which service replaces a cron server that runs jobs on a schedule?",
+    "back": "EventBridge Scheduler. It runs cron, rate and one-time schedules, invokes over 270 AWS services, and supports flexible time windows and retries."
+  },
+  {
+    "id": "2.1-c19",
+    "objectiveId": "2.1.6",
+    "front": "Scale up or scale out: which has close to no upper limit if the application is stateless?",
+    "back": "Scale out (horizontal): more instances of the same size behind a load balancer. Scaling up is capped by the largest instance and usually needs a restart."
+  },
+  {
+    "id": "2.1-c20",
+    "objectiveId": "2.1.6",
+    "front": "When is vertical scaling the right answer?",
+    "back": "For something that cannot be split, such as a single relational database writer, or as a quick fix for a legacy application that cannot run in several copies. It leaves a single point of failure."
+  },
+  {
+    "id": "2.1-c21",
+    "objectiveId": "2.1.6",
+    "front": "A stem says \"highly available\" and \"scale automatically\". Horizontal or vertical?",
+    "back": "Horizontal. Copies spread across Availability Zones survive a zone failure and Auto Scaling adds or removes them. A bigger single instance stays a single point of failure."
+  },
+  {
+    "id": "2.1-c22",
+    "objectiveId": "2.1.7",
+    "front": "Brightwater serves product images and a static site to users worldwide. CloudFront or Global Accelerator?",
+    "back": "CloudFront. It is a CDN that caches content at edge locations, reducing latency and load on the origin. Global Accelerator does not cache."
+  },
+  {
+    "id": "2.1-c23",
+    "objectiveId": "2.1.7",
+    "front": "A game needs UDP traffic and fixed IP addresses for allow-listing, with fast failover between Regions. Which edge service?",
+    "back": "AWS Global Accelerator. It gives two static anycast IPs, supports TCP and UDP, and routes over the AWS network to healthy endpoints in several Regions."
+  },
+  {
+    "id": "2.1-c24",
+    "objectiveId": "2.1.7",
+    "front": "Global users, nothing cacheable, and non-HTTP traffic: CloudFront or Global Accelerator?",
+    "back": "Global Accelerator. CloudFront handles HTTP and HTTPS and its value is caching. Global Accelerator carries TCP and UDP to the best Regional endpoint without caching."
+  },
+  {
+    "id": "2.1-c25",
+    "objectiveId": "2.1.8",
+    "front": "Brightwater wants to move a legacy web app into containers with the least code change. What is the design?",
+    "back": "Containerize it as is, run it on ECS with Fargate, and put an ALB in front. Do not rewrite it for Lambda unless the stem asks for it."
+  },
+  {
+    "id": "2.1-c26",
+    "objectiveId": "2.1.8",
+    "front": "Where do you store the container image, and where do you keep credentials when moving an app to containers?",
+    "back": "Images go in Amazon ECR. Credentials go in Secrets Manager and configuration in Parameter Store or environment variables. Never bake secrets into the image."
+  },
+  {
+    "id": "2.1-c27",
+    "objectiveId": "2.1.8",
+    "front": "Why move session data and files off the disk before containerizing an app?",
+    "back": "A container can be restarted at any moment and its disk contents are lost. Move sessions to ElastiCache or DynamoDB and files to S3 or EFS first."
+  },
+  {
+    "id": "2.1-c28",
+    "objectiveId": "2.1.8",
+    "front": "What is the usual path for breaking a monolith into containers?",
+    "back": "Containerize first, re-architect later. Then split off one capability at a time into its own service, using queues or APIs between services."
+  },
+  {
+    "id": "2.1-c29",
+    "objectiveId": "2.1.9",
+    "front": "Route /images to one service and /checkout to another. ALB or NLB?",
+    "back": "ALB. It works at layer 7 and routes by host name, path, headers and query string. An NLB routes only by IP and port."
+  },
+  {
+    "id": "2.1-c30",
+    "objectiveId": "2.1.9",
+    "front": "Which load balancer for TCP or UDP traffic, a static IP per zone and extreme throughput?",
+    "back": "Network Load Balancer. It works at layer 4 (TCP, UDP, TLS), gives low latency, a static IP per zone, and can expose a service through PrivateLink."
+  },
+  {
+    "id": "2.1-c31",
+    "objectiveId": "2.1.9",
+    "front": "Which load balancer type fronts fleets of firewalls and other security appliances?",
+    "back": "Gateway Load Balancer. ALB is for HTTP routing and NLB for layer 4 performance; the Gateway Load Balancer sends traffic through security appliances."
+  },
+  {
+    "id": "2.1-c32",
+    "objectiveId": "2.1.10",
+    "front": "Name the three tiers of a multi-tier design and where each belongs on the network.",
+    "back": "Presentation (web or CDN), application and data. Only the load balancer is public; application and database sit in private subnets, and the database accepts only the application tier's security group."
+  },
+  {
+    "id": "2.1-c33",
+    "objectiveId": "2.1.10",
+    "front": "The web tier and the processing tier must scale independently and processing must not be lost if it falls behind. What goes between them?",
+    "back": "A queue (SQS). Tiers should talk through load balancers or queues, not fixed IP addresses, so each tier scales on its own."
+  },
+  {
+    "id": "2.1-c34",
+    "objectiveId": "2.1.10",
+    "front": "How many Availability Zones should each tier of a multi-tier design span?",
+    "back": "At least two. Spreading every tier, including the database, across Availability Zones lets the design survive the loss of one zone."
+  },
+  {
+    "id": "2.1-c35",
+    "objectiveId": "2.1.11",
+    "front": "SQS or SNS: which is pull-based and which is push-based?",
+    "back": "SQS is pull-based: consumers ask for messages and a slow one falls behind. SNS is push-based: a copy goes to every subscriber as soon as it is published."
+  },
+  {
+    "id": "2.1-c36",
+    "objectiveId": "2.1.11",
+    "front": "One order must reach billing, shipping and email, each working at its own pace and surviving downtime. What is the classic pattern?",
+    "back": "SNS fan-out to SQS: a topic with one queue per consumer. The publisher sends once and each queue holds its own durable copy."
+  },
+  {
+    "id": "2.1-c37",
+    "objectiveId": "2.1.11",
+    "front": "How do you make each SNS subscriber receive only the messages it wants?",
+    "back": "Add a filter policy to the subscription. It is a JSON document that filters on message attributes or on the body, so the publisher sends one stream and each queue gets its subset."
+  },
+  {
+    "id": "2.1-c38",
+    "objectiveId": "2.1.11",
+    "front": "Which AWS service lets existing applications keep JMS, AMQP, MQTT, OpenWire or STOMP with no code change?",
+    "back": "Amazon MQ. It is a managed broker for ActiveMQ Classic and RabbitMQ. A new application with no protocol constraint is simpler on SQS and SNS."
+  },
+  {
+    "id": "2.1-c39",
+    "objectiveId": "2.1.12",
+    "front": "What is the typical serverless web backend?",
+    "back": "API Gateway, Lambda and DynamoDB. A typical serverless processing pattern is S3 or SQS triggering Lambda."
+  },
+  {
+    "id": "2.1-c40",
+    "objectiveId": "2.1.12",
+    "front": "What is Lambda's maximum timeout per invocation?",
+    "back": "30 minutes (1,800 seconds). Older notes say 15 minutes, which is out of date. Work that regularly runs longer needs containers, Batch or Step Functions."
+  },
+  {
+    "id": "2.1-c41",
+    "objectiveId": "2.1.12",
+    "front": "Reserved or provisioned concurrency: which cuts cold starts, and which caps a function?",
+    "back": "Provisioned concurrency pre-initializes execution environments to cut cold starts. Reserved concurrency guarantees and caps a function's share so a noisy function cannot starve the others."
+  },
+  {
+    "id": "2.1-c42",
+    "objectiveId": "2.1.12",
+    "front": "When is Lambda not the best fit?",
+    "back": "When work regularly exceeds the timeout, needs a special runtime, persistent connections or huge memory, or runs steadily at high volume where a container or instance may cost less."
+  },
+  {
+    "id": "2.1-c43",
+    "objectiveId": "2.1.13",
+    "front": "Object, file or block: which storage type suits shared assets, uploads and static sites in a stateless design?",
+    "back": "Object storage, S3. It is reached by key over an HTTPS API. Block storage ties data to one instance in one Availability Zone, the opposite of what scaling wants."
+  },
+  {
+    "id": "2.1-c44",
+    "objectiveId": "2.1.13",
+    "front": "Several Linux servers need a shared file system. Which storage type and service?",
+    "back": "File storage, Amazon EFS (NFS). FSx covers SMB and other file systems. EBS is a block disk for one instance."
+  },
+  {
+    "id": "2.1-c45",
+    "objectiveId": "2.1.13",
+    "front": "Which storage type is an instance's own boot or database disk, and why is it not shared state?",
+    "back": "Block storage, EBS or instance store. It is a disk for one instance, so it is not a place for state that other instances need."
+  },
+  {
+    "id": "2.1-c46",
+    "objectiveId": "2.1.14",
+    "front": "ECS or EKS: the team already uses Kubernetes. Which?",
+    "back": "EKS, managed Kubernetes. Choose ECS when you want the simplest AWS-integrated orchestrator and nothing mentions Kubernetes."
+  },
+  {
+    "id": "2.1-c47",
+    "objectiveId": "2.1.14",
+    "front": "Fargate or EC2 launch type: which gives the least operational overhead?",
+    "back": "Fargate. You give each task CPU and memory and AWS runs it, with no instances to size, patch or scale. EC2 fits GPUs, custom AMIs or lowest steady cost."
+  },
+  {
+    "id": "2.1-c48",
+    "objectiveId": "2.1.14",
+    "front": "When do containers run on EC2 instead of Fargate?",
+    "back": "When you need specific instance types such as GPU or large memory, custom AMIs, or the lowest cost for steady, well-packed workloads."
+  },
+  {
+    "id": "2.1-c49",
+    "objectiveId": "2.1.14",
+    "front": "A Fargate task is behind an ALB. Which target type must the target group use?",
+    "back": "The ip target type. A Fargate task gets its own network interface, so the ALB registers its IP address."
+  },
+  {
+    "id": "2.1-c50",
+    "objectiveId": "2.1.15",
+    "front": "Which workload benefits from an RDS read replica?",
+    "back": "A read-heavy one, such as reports or product browsing, where the primary is at its limit. Replicas scale reads, not writes."
+  },
+  {
+    "id": "2.1-c51",
+    "objectiveId": "2.1.15",
+    "front": "Read replica or Multi-AZ standby: which one exists for failover?",
+    "back": "The Multi-AZ standby. A read replica is an asynchronous copy for reads and can lag. In the classic RDS Multi-AZ deployment, the standby does not serve reads."
+  },
+  {
+    "id": "2.1-c52",
+    "objectiveId": "2.1.15",
+    "front": "Reads are heavy and repeat for the same keys. Read replica or cache?",
+    "back": "A cache (ElastiCache, or DAX for DynamoDB) can be faster and cheaper than a replica. Replicas also lag because replication is asynchronous."
+  },
+  {
+    "id": "2.1-c53",
+    "objectiveId": "2.1.15",
+    "front": "Do RDS read replicas scale automatically?",
+    "back": "No. RDS read replicas are created manually. They can also live in another Region for local reads or disaster recovery."
+  },
+  {
+    "id": "2.1-c54",
+    "objectiveId": "2.1.16",
+    "front": "Which service coordinates several steps with branches, retries, waiting and a human approval?",
+    "back": "AWS Step Functions. A state machine handles state, retries, errors and timeouts, and can call many AWS services directly without Lambda."
+  },
+  {
+    "id": "2.1-c55",
+    "objectiveId": "2.1.16",
+    "front": "Step Functions Standard or Express: a payment workflow that must run exactly once for up to days?",
+    "back": "Standard. It runs up to 1 year with exactly-once execution. Express is limited to 5 minutes and is at-least-once, so only for idempotent steps."
+  },
+  {
+    "id": "2.1-c56",
+    "objectiveId": "2.1.16",
+    "front": "Step Functions or SQS: what is the difference?",
+    "back": "A queue passes one piece of work between components. A workflow tracks a whole process, with its order, branches, retries and waits."
+  },
+  {
+    "id": "2.1-c57",
+    "objectiveId": "2.1.16",
+    "front": "Which Step Functions type suits high-volume, short event processing such as IoT ingestion?",
+    "back": "Express. It runs up to 5 minutes, bills by executions, duration and memory, and sends history to CloudWatch Logs."
+  },
+  {
+    "id": "2.1-c58",
+    "objectiveId": "2.1.17",
+    "front": "Spikes of orders overload the processing tier. What design fixes it?",
+    "back": "Put an SQS queue between the tiers and scale the consumers on queue depth. The queue absorbs the spike and no work is lost."
+  },
+  {
+    "id": "2.1-c59",
+    "objectiveId": "2.1.17",
+    "front": "A long process needs human approval and retries. Which service?",
+    "back": "Step Functions Standard. It handles waiting, callbacks with a task token, retries and error handling over long runs."
+  },
+  {
+    "id": "2.1-c60",
+    "objectiveId": "2.1.17",
+    "front": "Each team must deploy and scale its own service. Which architecture?",
+    "back": "Microservices, each in its own container or function, talking through APIs or events. Teams then deploy and scale services independently."
+  },
+  {
+    "id": "2.1-c61",
+    "objectiveId": "2.1.17",
+    "front": "A single synchronous chain of services where one slow service brings down the next. What is the fix?",
+    "back": "Insert a queue, topic, event bus or API between them. A design that is one long synchronous chain is the one to reject."
+  },
+  {
+    "id": "2.1-c62",
+    "objectiveId": "2.1.18",
+    "front": "A flash sale starts at 09:00 every day. Which Auto Scaling policy type?",
+    "back": "Scheduled scaling for a known time. If the pattern is a recurring daily cycle or instances start slowly, predictive scaling adds capacity ahead of time."
+  },
+  {
+    "id": "2.1-c63",
+    "objectiveId": "2.1.18",
+    "front": "Which policy keeps average CPU near 50 percent, like a thermostat?",
+    "back": "Target tracking. You choose a metric and a target value and Auto Scaling creates the alarms and adjusts capacity. It is the default choice for most workloads."
+  },
+  {
+    "id": "2.1-c64",
+    "objectiveId": "2.1.18",
+    "front": "A queue-driven worker fleet falls behind during a backlog. What should the scaling signal be?",
+    "back": "Queue depth per instance, as a custom CloudWatch metric. Scaling consumers on CPU is a weaker answer when the stem is about a backlog."
+  },
+  {
+    "id": "2.1-c65",
+    "objectiveId": "2.1.18",
+    "front": "Which two Auto Scaling policy types act before the load arrives?",
+    "back": "Scheduled and predictive scaling are proactive. Target tracking, step and simple scaling are dynamic: they react after the metric moves."
+  },
+  {
+    "id": "2.1-c66",
+    "objectiveId": "2.1.19",
+    "front": "A producer hands work to a consumer and does not need the result now. Which service decouples them?",
+    "back": "SQS. The producer returns quickly, the queue buffers the work, and consumers process it at their own pace."
+  },
+  {
+    "id": "2.1-c67",
+    "objectiveId": "2.1.19",
+    "front": "A producer announces something that several parties may care about. Which services fit?",
+    "back": "SNS with SQS queues, or EventBridge. A continuous flow that several parties analyze or replay points to Kinesis Data Streams instead."
+  },
+  {
+    "id": "2.1-c68",
+    "objectiveId": "2.1.19",
+    "front": "A stem says a slowdown in one component brings down another, or components call each other's IP addresses. What is the fix?",
+    "back": "Put an API, message or queue between them. Shared databases and fixed IP calls are tight coupling."
+  },
+  {
+    "id": "2.1-c69",
+    "objectiveId": "2.1.19",
+    "front": "Which services decouple a producer that sends a continuous flow of records that several apps analyze, with replay?",
+    "back": "Kinesis Data Streams. Records stay in the stream for 24 hours up to 365 days and several consumers can read them, unlike SQS where a message is deleted once processed."
+  },
+  {
+    "id": "2.1-c70",
+    "objectiveId": "2.1.20",
+    "front": "Brightwater has a long-running worker that exceeds Lambda's timeout and is already packaged in Docker. Containers or Lambda?",
+    "back": "Containers, on Fargate for the least operations. Lambda is for short, event-driven work."
+  },
+  {
+    "id": "2.1-c71",
+    "objectiveId": "2.1.20",
+    "front": "Name three situations where containers are a good choice.",
+    "back": "The app is already in Docker or needs identical environments, a long-running service needs a runtime Lambda lacks, or a monolith is being split into independently scaled microservices."
+  },
+  {
+    "id": "2.1-c72",
+    "objectiveId": "2.1.20",
+    "front": "When is plain EC2 better than containers?",
+    "back": "When you need full control of the operating system or specific hardware, or run licensed software tied to instances."
+  },
+  {
+    "id": "2.1-c73",
+    "objectiveId": "2.1.21",
+    "front": "A short, spiky, event-driven task needs no servers and pay-per-request pricing. Which compute?",
+    "back": "Lambda. It scales automatically and bills for use, not idle time."
+  },
+  {
+    "id": "2.1-c74",
+    "objectiveId": "2.1.21",
+    "front": "Containers with the least operational overhead: which combination?",
+    "back": "ECS on Fargate. There is no cluster to manage, and the service keeps tasks running behind a load balancer."
+  },
+  {
+    "id": "2.1-c75",
+    "objectiveId": "2.1.21",
+    "front": "Which services make up a serverless stack for queue, topic, workflow and database?",
+    "back": "SQS, SNS and EventBridge for messaging, Step Functions for workflows, DynamoDB or Aurora Serverless v2 for data, with API Gateway, Lambda and Fargate for compute and entry points."
+  },
+  {
+    "id": "2.1-c76",
+    "objectiveId": "2.1.22",
+    "front": "Match the technology: key-value data with single-digit-millisecond reads and unlimited scale.",
+    "back": "DynamoDB. Relational data with SQL, joins and transactions points to RDS or Aurora."
+  },
+  {
+    "id": "2.1-c77",
+    "objectiveId": "2.1.22",
+    "front": "Global users and cacheable content, or global users with non-HTTP traffic or static IPs: which networking service for each?",
+    "back": "CloudFront for cacheable content; Global Accelerator for non-HTTP traffic or static IPs."
+  },
+  {
+    "id": "2.1-c78",
+    "objectiveId": "2.1.22",
+    "front": "Steady, predictable compute with OS control: which option?",
+    "back": "EC2 with Auto Scaling. Event-driven short tasks go to Lambda and containers with no servers to Fargate."
+  },
+  {
+    "id": "2.1-c79",
+    "objectiveId": "2.1.22",
+    "front": "Choose a storage service for a shared Linux file system and for a disk for one instance.",
+    "back": "EFS for the shared Linux file system and EBS for a disk for one instance. S3 holds objects, shared assets and static content."
+  },
+  {
+    "id": "2.1-c80",
+    "objectiveId": "2.1.23",
+    "front": "Credentials must rotate on their own. Build a Lambda or use a purpose-built service?",
+    "back": "Use Secrets Manager. When a stem describes a standard capability, look for the AWS service built for it before designing something on EC2."
+  },
+  {
+    "id": "2.1-c81",
+    "objectiveId": "2.1.23",
+    "front": "Which purpose-built service runs a scheduled report without a server?",
+    "back": "EventBridge Scheduler, which then invokes Lambda or Step Functions. It replaces a cron server."
+  },
+  {
+    "id": "2.1-c82",
+    "objectiveId": "2.1.23",
+    "front": "Which purpose-built service handles user sign-up and login for a web or mobile app?",
+    "back": "Amazon Cognito. Running your own user directory is undifferentiated work."
+  },
+  {
+    "id": "2.1-c83",
+    "objectiveId": "2.1.23",
+    "front": "Which purpose-built service runs SQL analytics on data in S3 without servers?",
+    "back": "Athena. It queries data in place with no infrastructure to manage."
+  }
+]

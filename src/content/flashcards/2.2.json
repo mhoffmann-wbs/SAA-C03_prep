@@ -1,0 +1,416 @@
+[
+  {
+    "id": "2.2-c01",
+    "objectiveId": "2.2.1",
+    "front": "A design spans two Availability Zones in one Region. Does it survive a whole-Region failure?",
+    "back": "No. Multi-AZ protects against an Availability Zone failure only. If the stem names a Regional disaster, the design needs a second Region and a DR strategy."
+  },
+  {
+    "id": "2.2-c02",
+    "objectiveId": "2.2.1",
+    "front": "Which failure scope do resources in at least two AZs behind a load balancer protect against?",
+    "back": "One Availability Zone. A single instance fault is covered by Auto Scaling and health checks, and a Region failure needs a second Region."
+  },
+  {
+    "id": "2.2-c03",
+    "objectiveId": "2.2.1",
+    "front": "Deleted data, ransomware or corruption: which protection applies, and which does not?",
+    "back": "Versioning and point-in-time backups kept apart from live data protect against bad data. Multi-AZ and replication do not, because they copy the damage."
+  },
+  {
+    "id": "2.2-c04",
+    "objectiveId": "2.2.2",
+    "front": "Brightwater wants to rate the sentiment of customer reviews without building an NLP fleet. Which service?",
+    "back": "Amazon Comprehend. It finds sentiment, entities, key phrases and language with pre-trained models, so there is no training or servers for common tasks."
+  },
+  {
+    "id": "2.2-c05",
+    "objectiveId": "2.2.2",
+    "front": "Brightwater wants product descriptions read aloud on the site. Which service?",
+    "back": "Amazon Polly, which turns text into lifelike speech. Transcribe does the opposite and converts speech to text."
+  },
+  {
+    "id": "2.2-c06",
+    "objectiveId": "2.2.2",
+    "front": "Which services extract text from scanned documents, and detect objects in images?",
+    "back": "Amazon Textract extracts text and tables from scanned documents. Amazon Rekognition finds objects, faces or unsafe content in images and video."
+  },
+  {
+    "id": "2.2-c07",
+    "objectiveId": "2.2.3",
+    "front": "Private instances in several AZs lose internet access when one AZ fails. What is the fix?",
+    "back": "One NAT gateway per AZ, with each private subnet's route table pointing at its local gateway. One shared gateway in AZ A is a single point of failure for AZ B."
+  },
+  {
+    "id": "2.2-c08",
+    "objectiveId": "2.2.3",
+    "front": "What makes a subnet public?",
+    "back": "Its route table sends internet-bound traffic (0.0.0.0/0) to an internet gateway. Every subnet has one route table."
+  },
+  {
+    "id": "2.2-c09",
+    "objectiveId": "2.2.3",
+    "front": "Can route tables fail traffic over to a standby site?",
+    "back": "No. They are static rules for traffic inside the VPC. Health-aware switching comes from load balancers, Route 53, Auto Scaling and database failover."
+  },
+  {
+    "id": "2.2-c10",
+    "objectiveId": "2.2.4",
+    "front": "Backup and restore, pilot light, warm standby, active-active: put them in order from cheapest and slowest to most expensive and fastest.",
+    "back": "Backup and restore, pilot light, warm standby, multi-site active-active. Pick the cheapest strategy that still meets the RTO and RPO."
+  },
+  {
+    "id": "2.2-c11",
+    "objectiveId": "2.2.4",
+    "front": "Pilot light or warm standby: what is the test?",
+    "back": "Can the DR Region handle a request right now, at reduced capacity, with no action? If yes, it is warm standby. If someone must first switch on compute, it is pilot light."
+  },
+  {
+    "id": "2.2-c12",
+    "objectiveId": "2.2.4",
+    "front": "What decides the RPO of a DR design?",
+    "back": "How the data gets there. Periodic backups give an RPO equal to the backup interval. Continuous replication gives seconds or less."
+  },
+  {
+    "id": "2.2-c13",
+    "objectiveId": "2.2.4",
+    "front": "RTO or RPO: which measures how long recovery takes, and which measures how much data can be lost?",
+    "back": "RTO is the time to recover. RPO is the amount of data, measured in time, that can be lost."
+  },
+  {
+    "id": "2.2-c14",
+    "objectiveId": "2.2.5",
+    "front": "Checkout puts orders in an SQS queue and a separate worker processes them. What happens if the worker fails?",
+    "back": "Orders are delayed but not lost. Loose coupling with queues lets the producer keep working while the consumer is down."
+  },
+  {
+    "id": "2.2-c15",
+    "objectiveId": "2.2.5",
+    "front": "Why do clients retry with exponential backoff and jitter?",
+    "back": "Growing, randomized pauses stop retries from creating a storm that overwhelms a recovering dependency. The AWS SDKs do this by default."
+  },
+  {
+    "id": "2.2-c16",
+    "objectiveId": "2.2.5",
+    "front": "What does an idempotent operation make safe?",
+    "back": "Retries. A repeated request has the same effect as one request, using idempotency keys or conditional writes."
+  },
+  {
+    "id": "2.2-c17",
+    "objectiveId": "2.2.5",
+    "front": "What is graceful degradation?",
+    "back": "Losing a feature, not the whole site. For example, show cached or default content when the recommendation service is down."
+  },
+  {
+    "id": "2.2-c18",
+    "objectiveId": "2.2.6",
+    "front": "Active-passive or active-active: which has no failover event?",
+    "back": "Active-active. All sites serve traffic and the others absorb a lost site's share, so each must be able to carry the extra load. Active-passive needs a switch to a standby."
+  },
+  {
+    "id": "2.2-c19",
+    "objectiveId": "2.2.6",
+    "front": "Automatic or manual failover: what is the trade-off?",
+    "back": "Automatic is fast, but a false alarm causes a needless failover and its data loss. Manual is slower but avoids false failovers; Region-level DR often uses manual decisions with automated steps."
+  },
+  {
+    "id": "2.2-c20",
+    "objectiveId": "2.2.6",
+    "front": "Why favour the data plane over the control plane in a failover plan?",
+    "back": "Data planes, such as Route 53 answering queries, are designed for higher availability. A plan that must create instances during a Regional event depends on control-plane APIs and free capacity."
+  },
+  {
+    "id": "2.2-c21",
+    "objectiveId": "2.2.6",
+    "front": "Which services give a controlled switch between a primary and a standby with no DNS caching delay?",
+    "back": "AWS Global Accelerator shifts traffic between Regional endpoints behind two static anycast IPs. Application Recovery Controller routing controls work with Route 53 health checks."
+  },
+  {
+    "id": "2.2-c22",
+    "objectiveId": "2.2.7",
+    "front": "What does immutable infrastructure mean?",
+    "back": "Servers are never patched in place. You build a new tested version, deploy it beside the old one and move traffic across. Servers are replaced, never repaired."
+  },
+  {
+    "id": "2.2-c23",
+    "objectiveId": "2.2.7",
+    "front": "Rolling or blue/green deployment: which gives instant rollback?",
+    "back": "Blue/green. It builds a whole new environment and switches traffic, keeping the old one, at the cost of doubled capacity for a while. Rolling dips capacity during rollout."
+  },
+  {
+    "id": "2.2-c24",
+    "objectiveId": "2.2.7",
+    "front": "How does an Auto Scaling group move to a new AMI version without in-place patching?",
+    "back": "Point a launch template at the new image, then use instance refresh to replace instances gradually."
+  },
+  {
+    "id": "2.2-c25",
+    "objectiveId": "2.2.8",
+    "front": "Two targets sit in AZ A and eight in AZ B. Why are the AZ A targets overloaded, and what is the fix?",
+    "back": "Without cross-zone balancing, each AZ's load balancer node gets about half the traffic. Turn cross-zone on so each target gets about 10 percent. The cost is an extra hop across AZs."
+  },
+  {
+    "id": "2.2-c26",
+    "objectiveId": "2.2.8",
+    "front": "Which load balancer has cross-zone balancing on by default, ALB or NLB?",
+    "back": "ALB. It is always on at the load balancer level. On an NLB it is off by default and you can turn it on."
+  },
+  {
+    "id": "2.2-c27",
+    "objectiveId": "2.2.8",
+    "front": "Every target fails its health check at once. What does the load balancer do?",
+    "back": "It fails open and sends traffic to all targets anyway. A bad health check path can hide a real outage or cause one."
+  },
+  {
+    "id": "2.2-c28",
+    "objectiveId": "2.2.8",
+    "front": "What makes a health check path good?",
+    "back": "Deep enough to test what the instance needs, but not fragile. A static 200 page passes while the database is dead; calling the database on every probe can turn a blip into an outage."
+  },
+  {
+    "id": "2.2-c29",
+    "objectiveId": "2.2.9",
+    "front": "A Lambda function opens many short-lived connections and exhausts the database's connection limit. Which service helps?",
+    "back": "RDS Proxy. It pools and shares connections, and queues or throttles excess requests instead of letting the database collapse."
+  },
+  {
+    "id": "2.2-c30",
+    "objectiveId": "2.2.9",
+    "front": "How does RDS Proxy improve failover?",
+    "back": "It keeps client connections while it reconnects to the new primary, so applications see fewer errors and a shorter interruption. Only the connection endpoint changes in the application."
+  },
+  {
+    "id": "2.2-c31",
+    "objectiveId": "2.2.9",
+    "front": "Does RDS Proxy scale reads or add a standby?",
+    "back": "No. Read replicas scale reads and Multi-AZ adds a standby. The proxy pools connections, speeds failover recovery and manages credentials in Secrets Manager."
+  },
+  {
+    "id": "2.2-c32",
+    "objectiveId": "2.2.10",
+    "front": "Why can a failover to a standby Region fail even though the primary Region has plenty of capacity?",
+    "back": "Quotas in the standby Region start at the defaults. A raised quota of 500 vCPUs in the primary does not carry over, so raise quotas in the standby ahead of time."
+  },
+  {
+    "id": "2.2-c33",
+    "objectiveId": "2.2.10",
+    "front": "Which services help watch quotas and guarantee capacity before a regional event?",
+    "back": "Service Quotas views usage and sets CloudWatch alarms near a quota. A quota does not guarantee capacity, so pre-provision it or reserve it with On-Demand Capacity Reservations."
+  },
+  {
+    "id": "2.2-c34",
+    "objectiveId": "2.2.10",
+    "front": "What is throttling, and how should clients respond?",
+    "back": "Rejection of requests that arrive faster than an API's rate limit, often \"Rate exceeded\" or HTTP 429. Clients retry with exponential backoff and jitter; servers shed load early."
+  },
+  {
+    "id": "2.2-c35",
+    "objectiveId": "2.2.11",
+    "front": "Durability or availability: which is the chance that data survives, and which is the chance you can reach it?",
+    "back": "Durability is survival; availability is reachability. They differ, so pick replication by where the data lives."
+  },
+  {
+    "id": "2.2-c36",
+    "objectiveId": "2.2.11",
+    "front": "What must be true of both S3 buckets for replication, and does it copy existing objects?",
+    "back": "Versioning must be on for both. Live replication copies only new and changed objects; use S3 Batch Replication for existing ones."
+  },
+  {
+    "id": "2.2-c37",
+    "objectiveId": "2.2.11",
+    "front": "What does S3 Replication Time Control add?",
+    "back": "A service level agreement: 99.99 percent of new objects replicate within 15 minutes, with metrics. Replication is otherwise asynchronous."
+  },
+  {
+    "id": "2.2-c38",
+    "objectiveId": "2.2.11",
+    "front": "How do you copy an EBS volume's data to another Region?",
+    "back": "Copy a snapshot. Snapshots are stored in S3 and are Regional. The copy can also re-encrypt the snapshot or share it with another account."
+  },
+  {
+    "id": "2.2-c39",
+    "objectiveId": "2.2.12",
+    "front": "Which service answers \"which microservice is slow or returning errors\" by following a single request?",
+    "back": "AWS X-Ray. It produces a trace and a service map across services. CloudWatch gives metrics, logs and alarms."
+  },
+  {
+    "id": "2.2-c40",
+    "objectiveId": "2.2.12",
+    "front": "What is the current status of X-Ray instrumentation?",
+    "back": "The X-Ray SDKs and daemon are in maintenance mode, with AWS moving to OpenTelemetry. The service, traces and service map remain, and the exam still tests X-Ray for tracing."
+  },
+  {
+    "id": "2.2-c41",
+    "objectiveId": "2.2.12",
+    "front": "Which service records who made an API call, and which records configuration changes?",
+    "back": "CloudTrail records API calls (who did what). AWS Config records configuration changes."
+  },
+  {
+    "id": "2.2-c42",
+    "objectiveId": "2.2.13",
+    "front": "A teammate changed a resource by hand outside the template. How do you detect it, and does it repair the change?",
+    "back": "CloudFormation drift detection reports it but does not fix it. Change the resource back or import the change into the template."
+  },
+  {
+    "id": "2.2-c43",
+    "objectiveId": "2.2.13",
+    "front": "Which services check configuration against rules continuously and patch fleets without logging in to servers?",
+    "back": "AWS Config rules flag non-compliant resources and can remediate. Systems Manager (Patch Manager, Run Command, State Manager, Automation) applies and enforces configuration."
+  },
+  {
+    "id": "2.2-c44",
+    "objectiveId": "2.2.13",
+    "front": "What is the strongest approach to infrastructure integrity?",
+    "back": "Stop humans changing production by hand: deploy through pipelines, use immutable images, and use Config rules or drift detection to catch exceptions."
+  },
+  {
+    "id": "2.2-c45",
+    "objectiveId": "2.2.14",
+    "front": "Which services give high availability for web servers and a relational database across AZs?",
+    "back": "An Auto Scaling group over several AZs behind a load balancer for the servers, and RDS Multi-AZ or Aurora with replicas in other AZs for the database."
+  },
+  {
+    "id": "2.2-c46",
+    "objectiveId": "2.2.14",
+    "front": "A relational database needs Region-level DR with minimal data loss and fast recovery. Which service?",
+    "back": "Aurora Global Database. It replicates at the storage level with typical lag under a second, and a secondary Region can take over."
+  },
+  {
+    "id": "2.2-c47",
+    "objectiveId": "2.2.14",
+    "front": "Users in several Regions must all write key-value data locally. Which service?",
+    "back": "DynamoDB global tables. They are multi-active, so every replica accepts reads and writes. Aurora's secondary Regions are read-only."
+  },
+  {
+    "id": "2.2-c48",
+    "objectiveId": "2.2.15",
+    "front": "The business says \"we can lose at most 5 minutes of orders\". Which metric do you watch?",
+    "back": "Replication lag against the RPO, for example Aurora Global Database lag, S3 RTC metrics or EFS time since last sync."
+  },
+  {
+    "id": "2.2-c49",
+    "objectiveId": "2.2.15",
+    "front": "Which metrics show whether a load-balanced tier is healthy?",
+    "back": "HealthyHostCount and UnHealthyHostCount per target group and AZ, HTTP 5xx counts and target response time."
+  },
+  {
+    "id": "2.2-c50",
+    "objectiveId": "2.2.15",
+    "front": "Why use latency percentiles such as p99 and alarm on symptoms?",
+    "back": "Averages hide slow requests. Alarm on what users feel (errors, latency, missing orders), not just causes such as CPU."
+  },
+  {
+    "id": "2.2-c51",
+    "objectiveId": "2.2.16",
+    "front": "A single database instance is a single point of failure. What is the fix?",
+    "back": "RDS Multi-AZ, or Aurora with replicas in other AZs. The application only changes its endpoint."
+  },
+  {
+    "id": "2.2-c52",
+    "objectiveId": "2.2.16",
+    "front": "Name three single points of failure in the network and their fixes.",
+    "back": "One NAT gateway needs one per AZ. One on-premises link to AWS needs two Direct Connect connections or Direct Connect plus VPN. A load balancer in one AZ needs two or more enabled AZs."
+  },
+  {
+    "id": "2.2-c53",
+    "objectiveId": "2.2.16",
+    "front": "What is a hidden single point of failure in a standby design?",
+    "back": "A shared dependency such as one KMS key policy, one account quota, one deployment pipeline or one DNS provider. Check that the standby does not depend on what the primary depends on."
+  },
+  {
+    "id": "2.2-c54",
+    "objectiveId": "2.2.16",
+    "front": "Which database deployment serves reads from standbys and fails over: Multi-AZ DB instance or cluster?",
+    "back": "The Multi-AZ DB cluster deployment: one writer and two readable standbys. In an instance deployment, the single standby serves no reads."
+  },
+  {
+    "id": "2.2-c55",
+    "objectiveId": "2.2.17",
+    "front": "Which service sets a central backup policy across services and accounts?",
+    "back": "AWS Backup. A backup plan sets schedules and retention, and a vault stores recovery points. It can copy to another Region or account."
+  },
+  {
+    "id": "2.2-c56",
+    "objectiveId": "2.2.17",
+    "front": "Why is replication not a backup?",
+    "back": "It copies deletions and corruption to the other Region too. Add S3 versioning, DynamoDB point-in-time recovery or AWS Backup with a separate vault."
+  },
+  {
+    "id": "2.2-c57",
+    "objectiveId": "2.2.17",
+    "front": "Which feature restores a DynamoDB table to any second within the retention window?",
+    "back": "Point-in-time recovery. For S3, versioning keeps older versions after an overwrite or delete."
+  },
+  {
+    "id": "2.2-c58",
+    "objectiveId": "2.2.17",
+    "front": "What four questions does a good backup plan answer?",
+    "back": "How often (the RPO), how long to keep copies, where the copies live (another Region or account), and whether restore has been tested."
+  },
+  {
+    "id": "2.2-c59",
+    "objectiveId": "2.2.18",
+    "front": "Data may be restored from last night's copy, a day of downtime is acceptable, lowest cost. Which DR strategy?",
+    "back": "Backup and restore. It runs nothing in the DR Region but backups and infrastructure as code ready to deploy."
+  },
+  {
+    "id": "2.2-c60",
+    "objectiveId": "2.2.18",
+    "front": "Recover within the hour, low cost, data nearly current. Which strategy?",
+    "back": "Pilot light, with a live database replica and compute switched off until needed."
+  },
+  {
+    "id": "2.2-c61",
+    "objectiveId": "2.2.18",
+    "front": "Servers in a data centre need a DR site in AWS with minimal changes. Which service?",
+    "back": "AWS Elastic Disaster Recovery. It replicates whole servers at the block level into a low-cost staging area, and launches recovery instances in minutes for a recovery or a drill."
+  },
+  {
+    "id": "2.2-c62",
+    "objectiveId": "2.2.18",
+    "front": "No downtime for a Regional failure, users on several continents, cost is secondary. Which strategy?",
+    "back": "Multi-site active-active. Full workloads serve users in several Regions, so traffic simply stops going to the failed Region."
+  },
+  {
+    "id": "2.2-c63",
+    "objectiveId": "2.2.19",
+    "front": "A legacy single server must restart itself if it fails, with no code changes. What is the favourite answer?",
+    "back": "An Auto Scaling group with minimum, maximum and desired capacity of 1. It replaces an unhealthy instance, with a short outage while the replacement boots."
+  },
+  {
+    "id": "2.2-c64",
+    "objectiveId": "2.2.19",
+    "front": "A legacy application stores files on the instance's disk and they must survive replacement. Which fix?",
+    "back": "Amazon EFS mounted at the same path, or FSx for Windows File Server for Windows apps. They are shared and Multi-AZ."
+  },
+  {
+    "id": "2.2-c65",
+    "objectiveId": "2.2.19",
+    "front": "A legacy app has a hard-coded IP address. How do you make it resilient?",
+    "back": "Use an Elastic IP that moves to the replacement instance, or an NLB with a static IP per AZ."
+  },
+  {
+    "id": "2.2-c66",
+    "objectiveId": "2.2.19",
+    "front": "\"Rewrite the app as microservices\" appears as an option for a no-changes stem. Is it the answer?",
+    "back": "Never. Add resilience around the app instead: a load balancer, an Auto Scaling group of one, RDS Multi-AZ, EFS and Elastic Disaster Recovery."
+  },
+  {
+    "id": "2.2-c67",
+    "objectiveId": "2.2.20",
+    "front": "Two designs both meet the requirement. Which wins \"LEAST operational overhead\"?",
+    "back": "The one using a managed, purpose-built service (Aurora, DynamoDB, SQS, Polly, Comprehend) over self-managed software on EC2."
+  },
+  {
+    "id": "2.2-c68",
+    "objectiveId": "2.2.20",
+    "front": "Why are managed purpose-built services a reliability win?",
+    "back": "They are Regional, built across AZs and need no servers from you. AWS handles availability, scaling and patching."
+  },
+  {
+    "id": "2.2-c69",
+    "objectiveId": "2.2.20",
+    "front": "Which services convert speech to text, translate text and build chatbots?",
+    "back": "Amazon Transcribe for speech to text, Amazon Translate for translation and Amazon Lex for chatbots and voice interfaces."
+  }
+]
