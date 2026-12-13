@@ -1,0 +1,194 @@
+[
+  {
+    "id": "3.4-c01",
+    "objectiveId": "3.4.1",
+    "front": "Users worldwide download product images and videos, and Brightwater wants less load on the origin. CloudFront or Global Accelerator?",
+    "back": "CloudFront, a content delivery network that caches content at edge locations over HTTP and HTTPS. Global Accelerator does no caching."
+  },
+  {
+    "id": "3.4-c02",
+    "objectiveId": "3.4.1",
+    "front": "A game uses UDP traffic and needs fast failover between Regions. Which edge service?",
+    "back": "AWS Global Accelerator. It routes TCP or UDP traffic over the AWS network to the best healthy Regional endpoint, and health checks redirect traffic on failure. CloudFront handles only HTTP and HTTPS."
+  },
+  {
+    "id": "3.4-c03",
+    "objectiveId": "3.4.1",
+    "front": "The deciding question between CloudFront and Global Accelerator?",
+    "back": "Can the response be cached? Yes points to CloudFront. Non-HTTP traffic, fixed IP addresses or quick Regional failover points to Global Accelerator."
+  },
+  {
+    "id": "3.4-c04",
+    "objectiveId": "3.4.1",
+    "front": "Block certain countries and use WAF at the edge for a global web site. Which edge service?",
+    "back": "CloudFront, which supports geographic restrictions and AWS WAF at the edge. Global Accelerator does not cache or filter content."
+  },
+  {
+    "id": "3.4-c05",
+    "objectiveId": "3.4.2",
+    "front": "Which three subnet tiers form the classic layout, and which are public?",
+    "back": "Web or entry tier is public (load balancers, NAT gateways). Application tier is private. Data tier is private, often with no internet route. A subnet is public because of its route table."
+  },
+  {
+    "id": "3.4-c06",
+    "objectiveId": "3.4.2",
+    "front": "A private subnet downloads large files from S3 through a NAT gateway. How do you cut cost and keep traffic private?",
+    "back": "Add a gateway VPC endpoint for S3. It is a route-table target with no extra charge for S3, so the traffic avoids NAT gateway data charges. DynamoDB has gateway endpoints too."
+  },
+  {
+    "id": "3.4-c07",
+    "objectiveId": "3.4.2",
+    "front": "How many usable IP addresses does a /28 subnet have?",
+    "back": "11. A /28 has 16 addresses, and AWS reserves the first four and the last one in every subnet."
+  },
+  {
+    "id": "3.4-c08",
+    "objectiveId": "3.4.2",
+    "front": "Private IPv6 instances need outbound-only internet access. Which gateway?",
+    "back": "An egress-only internet gateway. Instances can start connections, and connections started from the internet are blocked. NAT gateways are for IPv4."
+  },
+  {
+    "id": "3.4-c09",
+    "objectiveId": "3.4.3",
+    "front": "Which load balancer routes by URL path or host name, and supports Lambda targets?",
+    "back": "Application Load Balancer, which works at layer 7 with HTTP, HTTPS and gRPC. Network Load Balancer works at layer 4 and Gateway Load Balancer at layer 3."
+  },
+  {
+    "id": "3.4-c10",
+    "objectiveId": "3.4.3",
+    "front": "Partners must allow-list Brightwater's IP addresses for TCP traffic with extreme throughput. Which load balancer?",
+    "back": "Network Load Balancer, which keeps a static IP per zone, supports Elastic IPs and handles millions of requests per second. For a global fixed IP, put Global Accelerator in front."
+  },
+  {
+    "id": "3.4-c11",
+    "objectiveId": "3.4.3",
+    "front": "All traffic must pass through a third-party firewall appliance fleet. Which load balancer?",
+    "back": "Gateway Load Balancer. It forwards all IP packets using GENEVE to virtual appliances behind one entry and exit point. Choosing ALB for a firewall appliance is a trap."
+  },
+  {
+    "id": "3.4-c12",
+    "objectiveId": "3.4.3",
+    "front": "Cross-zone load balancing defaults: ALB, NLB and GWLB?",
+    "back": "On at the load balancer level for ALB. Off by default for NLB and GWLB. Turn it on when target counts differ between zones, or the smaller zone is overloaded."
+  },
+  {
+    "id": "3.4-c13",
+    "objectiveId": "3.4.4",
+    "front": "The new data centre link must carry steady high bandwidth with consistent latency. VPN or Direct Connect?",
+    "back": "Direct Connect, a dedicated private link with consistent, lower latency not shared with internet traffic. A Site-to-Site VPN runs encrypted over the public internet and has variable latency."
+  },
+  {
+    "id": "3.4-c14",
+    "objectiveId": "3.4.4",
+    "front": "Connectivity is needed this week. Which connection option?",
+    "back": "Site-to-Site VPN, set up in minutes to hours. Direct Connect takes weeks because it needs physical circuits."
+  },
+  {
+    "id": "3.4-c15",
+    "objectiveId": "3.4.4",
+    "front": "Direct Connect is private. Is it encrypted?",
+    "back": "No, not by default. Add MACsec on supported connections, or run a VPN over Direct Connect. A VPN is also a cheap, quick backup path for Direct Connect."
+  },
+  {
+    "id": "3.4-c16",
+    "objectiveId": "3.4.4",
+    "front": "Expose one API to many customer VPCs, some with overlapping CIDR blocks. Which option?",
+    "back": "AWS PrivateLink. It is one-way, service-level private access through an interface endpoint, and needs no routes between VPCs, so overlapping ranges are fine."
+  },
+  {
+    "id": "3.4-c17",
+    "objectiveId": "3.4.5",
+    "front": "Two VPCs need connecting cheaply. Dozens of VPCs and an on-premises network need connecting. Which services?",
+    "back": "Two VPCs: VPC peering, with no hourly connection charge. Dozens of VPCs plus on premises: Transit Gateway, a hub with one attachment per VPC. Peering is not transitive."
+  },
+  {
+    "id": "3.4-c18",
+    "objectiveId": "3.4.5",
+    "front": "VPC A peers with B and B peers with C. Can A reach C?",
+    "back": "No. VPC peering is not transitive, and peers cannot have overlapping CIDR blocks. A transit gateway provides transitive routing through its hub."
+  },
+  {
+    "id": "3.4-c19",
+    "objectiveId": "3.4.5",
+    "front": "How should Brightwater's multi-account network share connectivity?",
+    "back": "A hub-and-spoke design: a central networking account holds a transit gateway shared to workload accounts through AWS Resource Access Manager. Shared inspection runs on GWLB or Network Firewall."
+  },
+  {
+    "id": "3.4-c20",
+    "objectiveId": "3.4.5",
+    "front": "A multi-tier design chains security groups. What does each tier allow?",
+    "back": "The app tier allows traffic only from the load balancer's security group. The data tier allows traffic only from the app tier's security group."
+  },
+  {
+    "id": "3.4-c21",
+    "objectiveId": "3.4.6",
+    "front": "Which network resource is the hardest to add later, and how do you plan for it?",
+    "back": "Address space. Use a large VPC CIDR (a /16 per major environment), subnets sized for growth, secondary CIDR blocks or IPv6, and one organization-wide plan so ranges never overlap."
+  },
+  {
+    "id": "3.4-c22",
+    "objectiveId": "3.4.6",
+    "front": "Ten VPCs must all reach each other. What goes wrong with peering?",
+    "back": "A full mesh needs 45 peerings and becomes unmanageable. Use Transit Gateway as the hub, with one attachment per VPC."
+  },
+  {
+    "id": "3.4-c23",
+    "objectiveId": "3.4.6",
+    "front": "VPN bandwidth is too low and Direct Connect is not ready. What helps?",
+    "back": "Several tunnels aggregated with ECMP on a transit gateway, or large bandwidth tunnels (up to 5 Gbps). Direct Connect is the longer-term option."
+  },
+  {
+    "id": "3.4-c24",
+    "objectiveId": "3.4.6",
+    "front": "Which network services scale by themselves, and which need one per zone?",
+    "back": "Load balancers, CloudFront, transit gateways and PrivateLink scale automatically. A standard NAT gateway is zonal, so put one in each zone, or use a regional NAT gateway, which expands across zones by itself."
+  },
+  {
+    "id": "3.4-c25",
+    "objectiveId": "3.4.7",
+    "front": "Which subnet should hold a database that the internet should never reach directly?",
+    "back": "A private data subnet, often with no internet route. Only things the internet must reach directly, such as load balancers, go in public subnets."
+  },
+  {
+    "id": "3.4-c26",
+    "objectiveId": "3.4.7",
+    "front": "Why place chatty resources in the same Availability Zone where possible?",
+    "back": "Traffic between zones and between Regions costs more and adds latency. A cluster placement group is the extreme case."
+  },
+  {
+    "id": "3.4-c27",
+    "objectiveId": "3.4.7",
+    "front": "Which options put compute closer to users, a mobile network or the premises?",
+    "back": "CloudFront for content and Global Accelerator for entry points. Local Zones for a city, Wavelength for mobile networks, Outposts for on-premises needs."
+  },
+  {
+    "id": "3.4-c28",
+    "objectiveId": "3.4.7",
+    "front": "What should you weigh when choosing a Region?",
+    "back": "Closeness to users, data-residency law, whether it offers the services you need, and budget. Put compute in the same Region as the data it processes."
+  },
+  {
+    "id": "3.4-c29",
+    "objectiveId": "3.4.8",
+    "front": "Several services must sit behind one domain. Which load balancing strategy?",
+    "back": "An ALB with listener rules (path or host) and one target group per service, so one load balancer serves many services."
+  },
+  {
+    "id": "3.4-c30",
+    "objectiveId": "3.4.8",
+    "front": "Lowest latency for users on several continents. Which strategy?",
+    "back": "Route 53 latency routing to Regional load balancers, or Global Accelerator in front of them. Each Region keeps its own targets."
+  },
+  {
+    "id": "3.4-c31",
+    "objectiveId": "3.4.8",
+    "front": "One zone has two targets and another has eight, and one zone is overloaded. What is the fix?",
+    "back": "Cross-zone load balancing, so every load balancer node can send to targets in all enabled zones. It is always on for ALB and off by default for NLB."
+  },
+  {
+    "id": "3.4-c32",
+    "objectiveId": "3.4.8",
+    "front": "Expose a service privately to other VPCs or accounts. Which pattern?",
+    "back": "An NLB behind a PrivateLink endpoint service. Consumers reach it through an interface endpoint without peering or routes between networks."
+  }
+]

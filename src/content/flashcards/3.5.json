@@ -1,0 +1,326 @@
+[
+  {
+    "id": "3.5-c01",
+    "objectiveId": "3.5.1",
+    "front": "Ad-hoc SQL on files in S3 with no infrastructure, or a warehouse for many concurrent BI users?",
+    "back": "Athena for ad-hoc serverless SQL on S3. Redshift for a data warehouse serving many concurrent BI users with repeated complex queries. Athena charges for the data each query reads."
+  },
+  {
+    "id": "3.5-c02",
+    "objectiveId": "3.5.1",
+    "front": "Different teams must see different columns of the same lake table. Which service?",
+    "back": "Lake Formation. It manages fine-grained permissions at database, table and column level over S3 data and the Data Catalog. It governs access and neither stores nor moves data."
+  },
+  {
+    "id": "3.5-c03",
+    "objectiveId": "3.5.1",
+    "front": "Business users want dashboards without writing SQL, built on Athena. Which service?",
+    "back": "Quick Sight, part of AWS Quick (formerly QuickSight). It connects to sources such as Athena and offers interactive dashboards, with SPICE as its fast in-memory engine."
+  },
+  {
+    "id": "3.5-c04",
+    "objectiveId": "3.5.1",
+    "front": "Search and log analytics, or Spark and Hadoop processing. Which services?",
+    "back": "Amazon OpenSearch Service for search and log analytics. Amazon EMR for Spark and Hadoop processing."
+  },
+  {
+    "id": "3.5-c05",
+    "objectiveId": "3.5.2",
+    "front": "Brightwater's warehouse system exports data nightly. Streaming service or batch tools?",
+    "back": "Batch tools such as DataSync, Transfer Family or a Glue job. A streaming service is more expensive and needs more work for a nightly pattern."
+  },
+  {
+    "id": "3.5-c06",
+    "objectiveId": "3.5.2",
+    "front": "The stem says near real time, within a minute, and wants delivery to S3. Which service?",
+    "back": "Amazon Data Firehose. It buffers data by size or time before delivering, so it is near real time, not real time. Kinesis Data Streams suits real-time work with several consumers."
+  },
+  {
+    "id": "3.5-c07",
+    "objectiveId": "3.5.2",
+    "front": "Which ingestion pattern keeps order tables in the database continuously replicated into the lake?",
+    "back": "Change data capture with DMS ongoing replication. It reads the database log and delivers continuously to S3 or a stream."
+  },
+  {
+    "id": "3.5-c08",
+    "objectiveId": "3.5.2",
+    "front": "Sub-second processing with several consumers, or an existing Kafka application. Which services?",
+    "back": "Kinesis Data Streams (or MSK) for real-time, multi-consumer streaming. MSK when the application already uses Kafka."
+  },
+  {
+    "id": "3.5-c09",
+    "objectiveId": "3.5.3",
+    "front": "Copy terabytes of files to S3 over the network, on a schedule, with verification. Which service?",
+    "back": "AWS DataSync. It is a managed, high-speed online transfer with scheduled tasks, automatic encryption and integrity checks. Storage Gateway is for ongoing access instead."
+  },
+  {
+    "id": "3.5-c10",
+    "objectiveId": "3.5.3",
+    "front": "Partners upload files by SFTP and Brightwater wants to retire its own server. Which service?",
+    "back": "AWS Transfer Family, managed SFTP, FTPS, FTP and AS2 endpoints that store data directly in S3 or EFS."
+  },
+  {
+    "id": "3.5-c11",
+    "objectiveId": "3.5.3",
+    "front": "Match the verb to the service: copy, receive uploads, keep using.",
+    "back": "Copy: DataSync. Receive uploads over SFTP or FTP: Transfer Family. Keep using a share or tapes with a local cache: Storage Gateway."
+  },
+  {
+    "id": "3.5-c12",
+    "objectiveId": "3.5.3",
+    "front": "Salesforce and other SaaS application data must land in S3. Which service?",
+    "back": "Amazon AppFlow. DMS handles databases, DataSync handles file and object stores, and Kinesis or MSK handle event streams."
+  },
+  {
+    "id": "3.5-c13",
+    "objectiveId": "3.5.4",
+    "front": "Discover the schema of data in S3 automatically. Which Glue part?",
+    "back": "A Glue crawler. It scans the store, infers format and schema with classifiers, and writes table definitions to the Data Catalog."
+  },
+  {
+    "id": "3.5-c14",
+    "objectiveId": "3.5.4",
+    "front": "Does the Glue Data Catalog store data?",
+    "back": "No. It stores metadata only: databases, tables, schemas and locations. Athena, EMR, Redshift Spectrum and Glue jobs read it to see the same tables."
+  },
+  {
+    "id": "3.5-c15",
+    "objectiveId": "3.5.4",
+    "front": "A scheduled Glue job should process only new files each night. What feature?",
+    "back": "Job bookmarks. They remember what a job already processed, so the next run handles only new data."
+  },
+  {
+    "id": "3.5-c16",
+    "objectiveId": "3.5.4",
+    "front": "Glue, EMR or Athena: serverless scheduled ETL with least operational overhead?",
+    "back": "Glue. EMR gives the most control for Spark or Hadoop code and large processing. Athena suits one-off or occasional SQL transformations such as CTAS."
+  },
+  {
+    "id": "3.5-c17",
+    "objectiveId": "3.5.5",
+    "front": "How do you keep Kinesis Data Streams traffic off the public internet?",
+    "back": "Use interface VPC endpoints (AWS PrivateLink), with least-privilege IAM for producers and consumers and server-side encryption with KMS."
+  },
+  {
+    "id": "3.5-c18",
+    "objectiveId": "3.5.5",
+    "front": "A Transfer Family endpoint must accept connections only from approved addresses. How?",
+    "back": "Host the endpoint in a VPC with security groups, and use Elastic IP addresses if it is internet-facing. Use the VPC endpoint type, since the older VPC_ENDPOINT type is discontinued for new use."
+  },
+  {
+    "id": "3.5-c19",
+    "objectiveId": "3.5.5",
+    "front": "Which controls secure an MSK cluster?",
+    "back": "Place it in your VPC with security groups, add client authentication (IAM or mutual TLS) and Kafka ACLs, and encrypt data in transit and at rest."
+  },
+  {
+    "id": "3.5-c20",
+    "objectiveId": "3.5.5",
+    "front": "The usual pattern for ingesting privately?",
+    "back": "A VPC endpoint or private endpoint type, least-privilege IAM, KMS encryption and security groups. Control who can write, how data travels and where the endpoint is exposed."
+  },
+  {
+    "id": "3.5-c21",
+    "objectiveId": "3.5.6",
+    "front": "Streaming writes arrive at 6 MB per second. How many Kinesis shards in provisioned mode?",
+    "back": "At least six. Each shard takes 1 MB per second or 1,000 records per second of writes. Compute both limits and use the larger answer."
+  },
+  {
+    "id": "3.5-c22",
+    "objectiveId": "3.5.6",
+    "front": "Writes throttle on one Kinesis shard while the others sit idle. Why?",
+    "back": "A hot shard from an uneven partition key. Use a key with many distinct values such as a device ID. On-demand mode cannot exceed one shard's limit for a single key."
+  },
+  {
+    "id": "3.5-c23",
+    "objectiveId": "3.5.6",
+    "front": "Three consumers must each read a stream at full speed. What feature?",
+    "back": "Enhanced fan-out, up to 2 MB per second per shard dedicated to each registered consumer. Without it, standard consumers share 2 MB per second per shard."
+  },
+  {
+    "id": "3.5-c24",
+    "objectiveId": "3.5.6",
+    "front": "Before choosing a transfer service for a huge dataset, which check comes first?",
+    "back": "Compare the data volume with the link bandwidth to get the transfer time. If it is too long, use a faster link such as Direct Connect, DataSync, or move the data physically."
+  },
+  {
+    "id": "3.5-c25",
+    "objectiveId": "3.5.7",
+    "front": "Kinesis Data Streams: provisioned or on-demand for spiky, unpredictable flash-sale traffic?",
+    "back": "On-demand. Kinesis manages shards and scales automatically. Provisioned suits steady, predictable throughput where you want cost control, and you manage the shard count."
+  },
+  {
+    "id": "3.5-c26",
+    "objectiveId": "3.5.7",
+    "front": "Data Streams, Flink and Firehose: who collects, computes and delivers?",
+    "back": "Data Streams collects, Managed Service for Apache Flink computes (continuous, stateful processing), and Firehose delivers to destinations such as S3, Redshift or OpenSearch."
+  },
+  {
+    "id": "3.5-c27",
+    "objectiveId": "3.5.7",
+    "front": "How long does Kinesis Data Streams keep records, and why does it matter?",
+    "back": "24 hours by default, up to 365 days. Longer retention lets consumers replay data, for example after a bug fix. Records can be up to 10 MiB."
+  },
+  {
+    "id": "3.5-c28",
+    "objectiveId": "3.5.7",
+    "front": "Kinesis Data Streams or MSK for a team with no Kafka mention that wants least operational overhead?",
+    "back": "Kinesis Data Streams, an AWS-native API with no cluster concepts. When the stem says Kafka, or needs Kafka APIs and tooling, choose MSK."
+  },
+  {
+    "id": "3.5-c29",
+    "objectiveId": "3.5.8",
+    "front": "Which service handles fine-grained governance over a data lake in S3, and what replaces piles of bucket policies?",
+    "back": "AWS Lake Formation. It grants and revokes access at database, table and column level, and tag-based access control (LF-TBAC) scales to many catalogue objects."
+  },
+  {
+    "id": "3.5-c30",
+    "objectiveId": "3.5.8",
+    "front": "Name the lake layers that secure it besides Lake Formation permissions.",
+    "back": "IAM and bucket policies with Block Public Access, KMS encryption at rest, TLS in transit, VPC endpoints for the network path, and CloudTrail for audit."
+  },
+  {
+    "id": "3.5-c31",
+    "objectiveId": "3.5.8",
+    "front": "Which zones organize a lake, and which Glue feature catalogues them?",
+    "back": "Raw, cleaned and curated zones as separate prefixes or buckets. Glue crawlers create a table for each dataset in the Data Catalog."
+  },
+  {
+    "id": "3.5-c32",
+    "objectiveId": "3.5.8",
+    "front": "Brightwater's lake spans many accounts. Where should the data and catalogue live?",
+    "back": "In a central account, shared to analytics accounts through Lake Formation. Lake Formation can share data across accounts and organizations."
+  },
+  {
+    "id": "3.5-c33",
+    "objectiveId": "3.5.9",
+    "front": "Collect clickstream into the lake with no custom code. Which streaming design?",
+    "back": "Producers to Firehose to S3, converting to Parquet and partitioning by date. Firehose needs no consumer code."
+  },
+  {
+    "id": "3.5-c34",
+    "objectiveId": "3.5.9",
+    "front": "Real-time metrics, alerts and archiving to S3. Which design?",
+    "back": "Producers to Kinesis Data Streams, Managed Service for Apache Flink for aggregations, and Firehose as another consumer that archives to S3."
+  },
+  {
+    "id": "3.5-c35",
+    "objectiveId": "3.5.9",
+    "front": "React to each stream record with a small piece of code. Which consumer?",
+    "back": "Lambda reading from Kinesis Data Streams. Data Streams also feeds Flink, Firehose and applications on EC2."
+  },
+  {
+    "id": "3.5-c36",
+    "objectiveId": "3.5.9",
+    "front": "Which design rule keeps streaming producers and consumers independent?",
+    "back": "Put a stream between them, size shards by per-shard limits or use on-demand, spread partition keys, and prefer Firehose over custom consumers when the destination is one it supports."
+  },
+  {
+    "id": "3.5-c37",
+    "objectiveId": "3.5.10",
+    "front": "Hundreds of terabytes must move and the link can't carry them before the deadline. Which answer?",
+    "back": "A Snow Family offline device, the classic case for huge data and a link that cannot carry it in time. If the link can carry it in time, DataSync wins."
+  },
+  {
+    "id": "3.5-c38",
+    "objectiveId": "3.5.10",
+    "front": "A file server's terabytes must be copied to S3 and then kept in sync. Which service?",
+    "back": "DataSync on a schedule. For sensitive data, use Direct Connect or a VPN plus VPC endpoints, not the public internet."
+  },
+  {
+    "id": "3.5-c39",
+    "objectiveId": "3.5.10",
+    "front": "An office keeps an SMB share while its data lands in S3. Which design?",
+    "back": "Storage Gateway, S3 File Gateway. The office applications keep using the share and the gateway stores files as S3 objects with a local cache."
+  },
+  {
+    "id": "3.5-c40",
+    "objectiveId": "3.5.10",
+    "front": "Database to data lake with minimal downtime. Which design?",
+    "back": "DMS with a full load first, then ongoing change data capture to S3 or a stream."
+  },
+  {
+    "id": "3.5-c41",
+    "objectiveId": "3.5.11",
+    "front": "Dashboards must stay fast for many viewers. SPICE or direct query?",
+    "back": "Import into SPICE, Quick Sight's encrypted in-memory engine, which is fast and takes load off the source. Use direct query when data must be current to the minute."
+  },
+  {
+    "id": "3.5-c42",
+    "objectiveId": "3.5.11",
+    "front": "Different viewers must see different rows or columns in dashboards. Which controls?",
+    "back": "Dataset permissions in Quick, plus Lake Formation for the underlying lake, so dashboards and SQL users see the same rules."
+  },
+  {
+    "id": "3.5-c43",
+    "objectiveId": "3.5.11",
+    "front": "Which data should dashboards sit on to stay fast and cheap?",
+    "back": "Curated, partitioned Parquet tables, not raw CSV. Query cost and time follow the amount of data scanned."
+  },
+  {
+    "id": "3.5-c44",
+    "objectiveId": "3.5.12",
+    "front": "Existing Spark jobs and full control of the framework. Which service?",
+    "back": "Amazon EMR. It runs Spark, Hadoop and Hive on managed clusters. Glue is for serverless ETL and Athena is for SQL on S3."
+  },
+  {
+    "id": "3.5-c45",
+    "objectiveId": "3.5.12",
+    "front": "EMR on EC2, EMR on EKS or EMR Serverless for the least operational overhead?",
+    "back": "EMR Serverless. It works out the resources a job needs and releases them afterwards. EMR on EC2 gives the most control, and EMR on EKS shares an existing Kubernetes cluster."
+  },
+  {
+    "id": "3.5-c46",
+    "objectiveId": "3.5.12",
+    "front": "Which EMR nodes can use Spot Instances to cut cost?",
+    "back": "Task nodes, which do work without holding data. Core nodes keep data and run the job coordinator."
+  },
+  {
+    "id": "3.5-c47",
+    "objectiveId": "3.5.13",
+    "front": "A stream delivers a tiny file every few seconds and Athena slows down. What helps?",
+    "back": "Larger Firehose buffer size or interval, or a periodic compaction job. Thousands of tiny objects are handled poorly, so bigger buffers produce fewer, larger files."
+  },
+  {
+    "id": "3.5-c48",
+    "objectiveId": "3.5.13",
+    "front": "Which Firehose settings land query-ready data in S3?",
+    "back": "Format conversion to Parquet or ORC, using a schema from the Glue Data Catalog, and dynamic partitioning by record keys into matching prefixes. Both make later Athena queries cheaper."
+  },
+  {
+    "id": "3.5-c49",
+    "objectiveId": "3.5.13",
+    "front": "Which settings control delivery delay in Firehose, and how do bigger buffers change delivery?",
+    "back": "Buffer size in MB and buffer interval in seconds. Firehose delivers when either is reached. Bigger buffers mean fewer, larger files but a longer delay."
+  },
+  {
+    "id": "3.5-c50",
+    "objectiveId": "3.5.13",
+    "front": "How soon new data shows up in the Data Catalog depends on which setting?",
+    "back": "The Glue crawler schedule. A crawler runs on demand or on a schedule, so new data appears in the catalog after the next run."
+  },
+  {
+    "id": "3.5-c51",
+    "objectiveId": "3.5.14",
+    "front": "Why are Parquet and ORC faster and cheaper than CSV for Athena?",
+    "back": "They are columnar and compressed, support predicate pushdown and are splittable. A query reads only the columns it needs, so less data is scanned."
+  },
+  {
+    "id": "3.5-c52",
+    "objectiveId": "3.5.14",
+    "front": "One-off conversion of a CSV table to Parquet with SQL skills and no ETL infrastructure. Which method?",
+    "back": "Athena CTAS (CREATE TABLE AS SELECT), which writes a new table in Parquet or ORC with optional partitioning and compression. Use a Glue job for recurring pipelines."
+  },
+  {
+    "id": "3.5-c53",
+    "objectiveId": "3.5.14",
+    "front": "Streaming JSON must land in S3 as Parquet. Which service converts it?",
+    "back": "Amazon Data Firehose format conversion, using a schema from the Glue Data Catalog. CSV input must go through a Lambda function to JSON first."
+  },
+  {
+    "id": "3.5-c54",
+    "objectiveId": "3.5.14",
+    "front": "Which two techniques combine with columnar formats to cut Athena scans?",
+    "back": "Partitioning, folders by date or country so a query reads only the files it needs, and compression."
+  }
+]

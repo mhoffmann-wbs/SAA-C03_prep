@@ -10,6 +10,7 @@ export const meta = {
     { title: 'Configure route tables', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html' },
     { title: 'Route table options and route priority', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html' },
     { title: 'NAT gateways', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html' },
+    { title: 'Regional NAT gateways for automatic multi-AZ expansion', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html' },
     { title: 'Enable outbound IPv6 traffic using an egress-only internet gateway', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html' },
     { title: 'Gateway endpoints (Amazon S3 and DynamoDB)', url: 'https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html' },
     { title: 'What is AWS PrivateLink?', url: 'https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html' },
@@ -19,6 +20,7 @@ export const meta = {
     { title: 'How Elastic Load Balancing works (cross-zone load balancing)', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html' },
     { title: 'What is Amazon CloudFront?', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html' },
     { title: 'Customize at the edge (CloudFront Functions and Lambda@Edge)', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html' },
+    { title: 'Request Anycast static IPs for CloudFront', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/request-static-ips.html' },
     { title: 'What is AWS Global Accelerator?', url: 'https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html' },
     { title: 'Global Accelerator components (listeners, endpoint groups)', url: 'https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-components.html' },
     { title: 'CloudFront origin failover (origin groups)', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html' },
@@ -66,7 +68,7 @@ A **VPC** is your private network in a Region. You divide it into **subnets**, a
 | **Application** | Private | Web or app servers, containers, Lambda in the VPC | Outbound only, through a NAT gateway (or none) |
 | **Data** | Private (often with no internet route at all) | Databases, caches | None |
 
-Repeat each tier in at least **two Availability Zones**. Put one load balancer node and one NAT gateway in each zone so that losing a zone does not cut off the others.
+Repeat each tier in at least **two Availability Zones**. Put one load balancer node and one standard (zonal) NAT gateway in each zone so that losing a zone does not cut off the others, or use a regional NAT gateway, which expands across zones by itself (see [task 1.2](/learn/1.2)).
 
 **Routing.** A route table holds routes, each with a destination (a CIDR block or prefix list) and a target (internet gateway, NAT gateway, peering connection, VPN connection, transit gateway and so on). Every route table has a **local** route for traffic inside the VPC. When more than one route matches, AWS uses the **most specific route**. The main parts:
 
@@ -100,7 +102,7 @@ Both services use the AWS global network and edge locations, which is why they a
 | **Good for** | Static assets (images, video, JavaScript), downloads, streaming, and speeding up dynamic sites | Non-HTTP applications (gaming, voice, IoT), apps that need **fixed IP addresses** for allow-lists, and **fast regional failover** |
 | **Origins or endpoints** | S3 buckets, load balancers, EC2, custom HTTP origins | ALBs, NLBs, EC2 instances, Elastic IP addresses, in one or more Regions |
 | **Failover** | Origin groups (primary and secondary origin) | Health checks redirect traffic to a healthy endpoint, and traffic dials let you shift load between Regions |
-| **IP addresses** | Many addresses, changing | Two static IPv4 addresses (and two IPv6 for dual-stack) for the life of the accelerator |
+| **IP addresses** | Many addresses, changing by default; you can request Anycast static IPs, mainly for apex domains and IP allow-lists | Two static IPv4 addresses (and two IPv6 for dual-stack) for the life of the accelerator |
 
 The decision question: **can the response be cached?**
 

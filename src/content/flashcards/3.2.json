@@ -1,0 +1,242 @@
+[
+  {
+    "id": "3.2-c01",
+    "objectiveId": "3.2.1",
+    "front": "Brightwater renders thousands of independent product-video jobs overnight on shared capacity. Which compute service?",
+    "back": "AWS Batch. It queues the jobs, provisions compute in a compute environment, runs them and removes the capacity afterwards. Lambda suits short event-driven code, and EMR suits Spark or Hadoop."
+  },
+  {
+    "id": "3.2-c02",
+    "objectiveId": "3.2.1",
+    "front": "A team needs Spark analytics over terabytes of data lake files. Batch, EMR or Lambda?",
+    "back": "Amazon EMR, a managed cluster platform for frameworks such as Spark and Hadoop. Batch runs many independent jobs, and Lambda runs short event-triggered code."
+  },
+  {
+    "id": "3.2-c03",
+    "objectiveId": "3.2.1",
+    "front": "Containers must run without managing servers. Which compute pairing?",
+    "back": "ECS or EKS on AWS Fargate. Fargate runs each task without you choosing server types or scaling a cluster. If you need GPUs or host-level control, use EC2 capacity instead."
+  },
+  {
+    "id": "3.2-c04",
+    "objectiveId": "3.2.1",
+    "front": "Which EMR nodes are the usual place for Spot Instances, and why?",
+    "back": "Task nodes. They do work without storing data, so losing one is safe. Core nodes keep data and run the job coordinator."
+  },
+  {
+    "id": "3.2-c05",
+    "objectiveId": "3.2.2",
+    "front": "Users in one city far from any Region need low latency. Which option?",
+    "back": "AWS Local Zones, which place compute and storage close to large population centres. Wavelength is for mobile devices on 5G, and Outposts is for capacity at your own site."
+  },
+  {
+    "id": "3.2-c06",
+    "objectiveId": "3.2.2",
+    "front": "Which option gives ultra-low latency to mobile devices on a telecom provider's 5G network?",
+    "back": "AWS Wavelength. It puts standard AWS compute and storage at the edge of telecom networks. Local Zones serve a city, and Outposts serve your own premises."
+  },
+  {
+    "id": "3.2-c07",
+    "objectiveId": "3.2.2",
+    "front": "A system must process data locally and stay in Brightwater's own data centre, using AWS APIs. Which service?",
+    "back": "AWS Outposts, a pool of AWS capacity at your site, managed by AWS as part of a Region. It fits local processing and latency-sensitive systems that must stay on premises."
+  },
+  {
+    "id": "3.2-c08",
+    "objectiveId": "3.2.2",
+    "front": "CloudFront Functions or Lambda@Edge for a high-scale URL or header rewrite?",
+    "back": "CloudFront Functions. They are lightweight JavaScript with sub-millisecond startup. Lambda@Edge (Node.js or Python, authored in US East N. Virginia) suits heavier customization."
+  },
+  {
+    "id": "3.2-c09",
+    "objectiveId": "3.2.3",
+    "front": "Order events must be copied to billing, shipping and analytics, each with its own buffer. Which pattern?",
+    "back": "SNS fan-out to SQS queues. Publish once to a topic, and each subscribed queue feeds one consumer. Every subscriber gets a copy, and a slow consumer does not affect the others."
+  },
+  {
+    "id": "3.2-c10",
+    "objectiveId": "3.2.3",
+    "front": "SQS or SNS: one message must be handled by exactly one of many identical workers.",
+    "back": "SQS. Consumers poll the queue and one consumer handles each message. SNS pushes a copy to every subscriber."
+  },
+  {
+    "id": "3.2-c11",
+    "objectiveId": "3.2.3",
+    "front": "Which SQS setting stops a poison message from blocking the queue?",
+    "back": "A dead-letter queue. It collects messages that keep failing, so they no longer block the others. The visibility timeout only hides a message while a consumer works on it."
+  },
+  {
+    "id": "3.2-c12",
+    "objectiveId": "3.2.3",
+    "front": "A consumer takes 90 seconds per SQS message but messages keep reappearing. What is the fix?",
+    "back": "Set the visibility timeout longer than the processing time. The default is 30 seconds, so an undeleted message becomes visible again and another consumer receives it."
+  },
+  {
+    "id": "3.2-c13",
+    "objectiveId": "3.2.4",
+    "front": "EC2 Auto Scaling or AWS Auto Scaling: scale a fleet of web servers.",
+    "back": "EC2 Auto Scaling. It manages a group with minimum, desired and maximum size, replaces unhealthy instances and spreads them over zones. AWS Auto Scaling is the scaling-plan view across several services."
+  },
+  {
+    "id": "3.2-c14",
+    "objectiveId": "3.2.4",
+    "front": "Which scaling policy type is the default choice for an Auto Scaling group?",
+    "back": "Target tracking. You pick a metric and a target value, such as 50 percent average CPU, and the service manages the alarms and adds or removes instances to hold it."
+  },
+  {
+    "id": "3.2-c15",
+    "objectiveId": "3.2.4",
+    "front": "Flash sale starts at a known minute. Which scaling approach avoids waiting for a metric to cross a threshold?",
+    "back": "Scheduled scaling, which sets capacity at specific times. Predictive scaling also adds capacity ahead of time, using historical patterns for cyclical traffic."
+  },
+  {
+    "id": "3.2-c16",
+    "objectiveId": "3.2.4",
+    "front": "Which resources can AWS Auto Scaling scaling plans cover together?",
+    "back": "EC2 Auto Scaling groups, ECS service task counts, DynamoDB provisioned capacity, Aurora read replicas and Spot Fleet. For EC2 fleets only, EC2 Auto Scaling is enough."
+  },
+  {
+    "id": "3.2-c17",
+    "objectiveId": "3.2.5",
+    "front": "Lambda is slow on a CPU-bound task. What should you change?",
+    "back": "Raise the memory setting. Lambda has no separate CPU setting, and CPU is allocated in proportion to memory, about one vCPU at 1,769 MB. Adding concurrency does not speed up one request."
+  },
+  {
+    "id": "3.2-c18",
+    "objectiveId": "3.2.5",
+    "front": "What is Lambda's maximum timeout, and what is a poor fit for Lambda?",
+    "back": "30 minutes (1,800 seconds), not 15. Work longer than that, needing a specific OS or kernel, or holding long-lived connections is a poor fit."
+  },
+  {
+    "id": "3.2-c19",
+    "objectiveId": "3.2.5",
+    "front": "Why is Fargate described as serverless containers?",
+    "back": "You set CPU and memory per task and launch it. You never choose server types, scale a cluster or pack tasks. Each task has its own isolation boundary."
+  },
+  {
+    "id": "3.2-c20",
+    "objectiveId": "3.2.5",
+    "front": "Which Fargate option cuts cost for interruption-tolerant tasks?",
+    "back": "Fargate Spot. It runs tasks on spare capacity at a discount. When AWS needs the capacity back, the task gets a two-minute warning."
+  },
+  {
+    "id": "3.2-c21",
+    "objectiveId": "3.2.6",
+    "front": "The team already runs Kubernetes and wants to move without changing manifests. ECS or EKS?",
+    "back": "EKS, managed Kubernetes. ECS is AWS's own orchestrator and is simpler for teams with no Kubernetes experience."
+  },
+  {
+    "id": "3.2-c22",
+    "objectiveId": "3.2.6",
+    "front": "Containers with the least operational overhead and no Kubernetes experience. Which design?",
+    "back": "ECS on Fargate. ECS is the simplest AWS-native orchestrator, and Fargate removes server management."
+  },
+  {
+    "id": "3.2-c23",
+    "objectiveId": "3.2.6",
+    "front": "Is Fargate an orchestrator like ECS and EKS?",
+    "back": "No. ECS and EKS orchestrate containers. Fargate is the serverless compute underneath, so ECS on Fargate and EKS on Fargate are both valid."
+  },
+  {
+    "id": "3.2-c24",
+    "objectiveId": "3.2.6",
+    "front": "In EKS standard mode, what does AWS manage, and how does EKS Auto Mode differ?",
+    "back": "Standard mode: AWS manages only the control plane. Auto Mode: AWS also provisions and patches the nodes. Both pull images from Amazon ECR."
+  },
+  {
+    "id": "3.2-c25",
+    "objectiveId": "3.2.7",
+    "front": "Web orders spike and the order processor falls behind. How do you decouple so each side scales on its own?",
+    "back": "Put an SQS queue between them. The web tier drops messages and moves on, the queue absorbs the spike, and workers scale by backlog at their own speed."
+  },
+  {
+    "id": "3.2-c26",
+    "objectiveId": "3.2.7",
+    "front": "Which decoupling service fits each need: coordinate a multi-step workflow with retries and branches?",
+    "back": "Step Functions. SQS buffers work, SNS fans out, and EventBridge routes events by content."
+  },
+  {
+    "id": "3.2-c27",
+    "objectiveId": "3.2.7",
+    "front": "Why must web servers be stateless for independent scaling?",
+    "back": "If a server keeps the session in its own memory, you cannot add or remove servers freely. Keep sessions in ElastiCache, DynamoDB or a database, so any instance can serve any request."
+  },
+  {
+    "id": "3.2-c28",
+    "objectiveId": "3.2.7",
+    "front": "Four benefits of putting a queue between two components?",
+    "back": "Independent scaling, smoothing spikes so consumers are sized for the average, fault isolation when a consumer fails, and retry controls such as visibility timeouts and dead-letter queues."
+  },
+  {
+    "id": "3.2-c29",
+    "objectiveId": "3.2.8",
+    "front": "Workers read an SQS queue. Which metric should the scaling policy track?",
+    "back": "Backlog per instance: visible messages divided by running instances. Raw queue length ignores how many workers exist, so it can add more instances than needed."
+  },
+  {
+    "id": "3.2-c30",
+    "objectiveId": "3.2.8",
+    "front": "Web tier behind an ALB: which predefined target-tracking metric fits?",
+    "back": "ALB request count per target, the requests each instance receives. Use average CPU for CPU-bound work, and network in or out for network-limited work."
+  },
+  {
+    "id": "3.2-c31",
+    "objectiveId": "3.2.8",
+    "front": "An Auto Scaling group has several target tracking policies. When does it scale out and in?",
+    "back": "It scales out if any policy says so, and scales in only when all of them agree. Availability wins over cost."
+  },
+  {
+    "id": "3.2-c32",
+    "objectiveId": "3.2.8",
+    "front": "Instances fail the load balancer check but the group does not replace them. What should be turned on?",
+    "back": "The Elastic Load Balancing health check for the group. By default the group replaces instances that fail the EC2 status checks."
+  },
+  {
+    "id": "3.2-c33",
+    "objectiveId": "3.2.9",
+    "front": "Which instance family suits CPU-bound batch work or media encoding?",
+    "back": "Compute optimized (C). Memory optimized (R, X) suits in-memory databases and caches, and storage optimized (I, D) suits high local IOPS."
+  },
+  {
+    "id": "3.2-c34",
+    "objectiveId": "3.2.9",
+    "front": "The software supports Arm, and Brightwater wants lower cost without changing the application. Which instance type?",
+    "back": "A Graviton instance, marked by g in the name (such as m7g). It is positioned for better price performance, but x86-only binaries and images will not start on it."
+  },
+  {
+    "id": "3.2-c35",
+    "objectiveId": "3.2.9",
+    "front": "Cluster, partition or spread placement group for a tightly coupled HPC job needing low latency?",
+    "back": "Cluster. It packs instances close together in one Availability Zone for high network throughput. The trade-off is that one zone is a single point of failure."
+  },
+  {
+    "id": "3.2-c36",
+    "objectiveId": "3.2.9",
+    "front": "A few critical instances must not fail together. Which placement group?",
+    "back": "Spread. Each instance sits on distinct hardware, up to seven running instances per Availability Zone per group. Partition suits big replicated stores such as Hadoop or Cassandra."
+  },
+  {
+    "id": "3.2-c37",
+    "objectiveId": "3.2.10",
+    "front": "The API must answer fast on the first request after idle. Reserved or provisioned concurrency?",
+    "back": "Provisioned concurrency. It keeps environments pre-initialized, so no cold start, and it is billed. SnapStart is another option. Reserved concurrency does not pre-warm anything."
+  },
+  {
+    "id": "3.2-c38",
+    "objectiveId": "3.2.10",
+    "front": "A critical function is throttled because another function uses all the account concurrency. What helps?",
+    "back": "Reserved concurrency on the critical function. It guarantees a share and stops others taking it, and it costs nothing. The account default is 1,000 concurrent executions per Region."
+  },
+  {
+    "id": "3.2-c39",
+    "objectiveId": "3.2.10",
+    "front": "Lambda is scaling past what a downstream database can take. How do you cap it?",
+    "back": "Set reserved concurrency as a maximum on the function, and put RDS Proxy in front of the database. Reserved concurrency sets both a floor and a ceiling for one function."
+  },
+  {
+    "id": "3.2-c40",
+    "objectiveId": "3.2.10",
+    "front": "Why can giving a Lambda function more memory lower its bill?",
+    "back": "More memory means more CPU, so a function can finish in a fraction of the time and cost less overall. Measure to find the setting. Compute Optimizer can recommend one."
+  }
+]
