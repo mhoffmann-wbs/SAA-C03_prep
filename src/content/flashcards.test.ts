@@ -30,8 +30,7 @@ describe('flashcards', () => {
     expect(fronts.filter((f, i) => fronts.indexOf(f) !== i)).toEqual([])
   })
 
-  // Gated until the phase 4 flashcards are written (189 objectives × 3).
-  it.skipIf(CARDS.length < 567)(`has at least ${MIN_PER_OBJECTIVE} cards for every objective`, () => {
+  it(`has at least ${MIN_PER_OBJECTIVE} cards for every objective`, () => {
     const short = TASKS.flatMap((t) => t.objectives)
       .map((o) => [o.id, CARDS.filter((c) => c.objectiveId === o.id).length] as const)
       .filter(([, n]) => n < MIN_PER_OBJECTIVE)

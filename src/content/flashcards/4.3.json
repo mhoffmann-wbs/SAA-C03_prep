@@ -1,0 +1,326 @@
+[
+  {
+    "id": "4.3-c01",
+    "objectiveId": "4.3.1",
+    "front": "Why are untagged database snapshots a common source of mystery spend?",
+    "back": "Snapshots keep costing money long after an instance is deleted. Tag RDS, DynamoDB, ElastiCache resources and snapshots so Project and Environment show up once activated."
+  },
+  {
+    "id": "4.3-c02",
+    "objectiveId": "4.3.1",
+    "front": "Can a Database Savings Plan or RDS Reserved Instance bought centrally cover databases in other accounts?",
+    "back": "Yes. Consolidated billing in AWS Organizations shares commitments across accounts. One account per environment also separates production and development bills without tags."
+  },
+  {
+    "id": "4.3-c03",
+    "objectiveId": "4.3.1",
+    "front": "Why does one account per environment help database cost tracking?",
+    "back": "Production and development bills separate in Cost Explorer with no tagging effort, and a centrally bought commitment still applies across accounts."
+  },
+  {
+    "id": "4.3-c04",
+    "objectiveId": "4.3.2",
+    "front": "Which tool compares DynamoDB storage cost with throughput cost when choosing a table class?",
+    "back": "Cost Explorer or the Cost and Usage Report, as the DynamoDB documentation itself says. The report, queried with Athena, can show the cost of every snapshot."
+  },
+  {
+    "id": "4.3-c05",
+    "objectiveId": "4.3.2",
+    "front": "Which tool alerts when a database Reserved Instance or Savings Plan is underused?",
+    "back": "AWS Budgets, through RI and Savings Plans utilization and coverage alerts. Cost Explorer shows the recommendations."
+  },
+  {
+    "id": "4.3-c06",
+    "objectiveId": "4.3.2",
+    "front": "Which tool lists the cost of every database snapshot, and which gives RI recommendations?",
+    "back": "The Cost and Usage Report (CUR 2.0 through Data Exports), queried with Athena, for per-resource cost. Cost Explorer gives Reserved Instance and Savings Plans recommendations."
+  },
+  {
+    "id": "4.3-c07",
+    "objectiveId": "4.3.3",
+    "front": "Which pattern loads data into the cache only when asked for, and what does a miss cost?",
+    "back": "Lazy loading. The cache holds only requested data, and a miss costs one database read. Write-through caches data that may never be read."
+  },
+  {
+    "id": "4.3-c08",
+    "objectiveId": "4.3.3",
+    "front": "Many repeated reads of the same hot product pages. Cache or read replica, for cost?",
+    "back": "A cache. One hit replaces a database read, so a small cache can stand in for several replicas. Replicas suit varied queries such as reports."
+  },
+  {
+    "id": "4.3-c09",
+    "objectiveId": "4.3.3",
+    "front": "What is DynamoDB Accelerator for, and which ElastiCache engines exist?",
+    "back": "DAX is a cache built for heavy repeated DynamoDB reads. ElastiCache supports Valkey, Memcached and Redis OSS, serverless or node-based."
+  },
+  {
+    "id": "4.3-c10",
+    "objectiveId": "4.3.3",
+    "front": "What does a TTL on cache entries do for cost?",
+    "back": "It expires entries after a time, limiting stale data and keeping memory use in check."
+  },
+  {
+    "id": "4.3-c11",
+    "objectiveId": "4.3.4",
+    "front": "How does DynamoDB remove expired items, and does it use write capacity?",
+    "back": "With TTL. Expired items are deleted without consuming write capacity, typically within a few days of expiry."
+  },
+  {
+    "id": "4.3-c12",
+    "objectiveId": "4.3.4",
+    "front": "Seven years of orders sit in the primary database but nobody queries the old rows. Cost fix?",
+    "back": "Export old rows to S3 and let lifecycle rules move them to cheaper classes. Otherwise you pay instance and I/O cost for data nobody reads."
+  },
+  {
+    "id": "4.3-c13",
+    "objectiveId": "4.3.4",
+    "front": "Rarely read data must stay in a DynamoDB table. Which setting cuts cost?",
+    "back": "The Standard-IA table class, which has lower storage cost and the same performance."
+  },
+  {
+    "id": "4.3-c14",
+    "objectiveId": "4.3.4",
+    "front": "Which sets the earliest deletion time and which the real one?",
+    "back": "The legal minimum sets the earliest deletion. The business need sets the real one. Document both."
+  },
+  {
+    "id": "4.3-c15",
+    "objectiveId": "4.3.5",
+    "front": "What do one RCU and one WCU represent in DynamoDB?",
+    "back": "One RCU is one strongly consistent read per second (two eventually consistent) for an item up to 4 KB. One WCU is one write per second for an item up to 1 KB."
+  },
+  {
+    "id": "4.3-c16",
+    "objectiveId": "4.3.5",
+    "front": "Unpredictable or spiky DynamoDB traffic. Which capacity mode, and what is billed?",
+    "back": "On-demand, billed per request with no capacity to plan, plus storage. AWS calls it the default and recommended mode for most workloads."
+  },
+  {
+    "id": "4.3-c17",
+    "objectiveId": "4.3.5",
+    "front": "Steady, forecastable DynamoDB traffic. Cheapest approach?",
+    "back": "Provisioned capacity with auto scaling, plus reserved capacity if the traffic is forecastable for a year or more. Provisioned capacity bills used or not."
+  },
+  {
+    "id": "4.3-c18",
+    "objectiveId": "4.3.5",
+    "front": "What are the limits of DynamoDB reserved capacity?",
+    "back": "It is only for provisioned tables in the Standard class, bought in blocks of 100 units for one year (three in select Regions) in one Region. It can't be sold, cancelled or transferred."
+  },
+  {
+    "id": "4.3-c19",
+    "objectiveId": "4.3.5",
+    "front": "What do the on-demand throughput caps do?",
+    "back": "They set a maximum read or write rate per table or index, so a surprise surge doesn't become a surprise bill."
+  },
+  {
+    "id": "4.3-c20",
+    "objectiveId": "4.3.5",
+    "front": "What is an ACU, and which service bills in it?",
+    "back": "An Aurora capacity unit, about 2 GiB of memory plus matching CPU and networking. Aurora Serverless v2 scales between a minimum and maximum and bills by ACU-hour."
+  },
+  {
+    "id": "4.3-c21",
+    "objectiveId": "4.3.6",
+    "front": "Lambda functions open many short database connections and the team is about to buy a larger instance. Alternative?",
+    "back": "RDS Proxy. It pools and shares connections so a smaller instance can do the work, and it keeps client connections during failover."
+  },
+  {
+    "id": "4.3-c22",
+    "objectiveId": "4.3.6",
+    "front": "How is RDS Proxy billed, and when is it not worth it?",
+    "back": "Per vCPU per hour of the database (per ACU-hour for Aurora Serverless). It is a cost you add, so skip it for steady applications with few connections."
+  },
+  {
+    "id": "4.3-c23",
+    "objectiveId": "4.3.6",
+    "front": "Which constraints apply to an RDS Proxy?",
+    "back": "It must be in the same VPC as the database and can't be publicly accessible. It can enforce IAM authentication and use Secrets Manager credentials."
+  },
+  {
+    "id": "4.3-c24",
+    "objectiveId": "4.3.7",
+    "front": "Brightwater wants to cut the licence cost of a commercial database. Which migration?",
+    "back": "A heterogeneous migration to an open-source or Aurora engine. DMS with Schema Conversion removes the licence, but conversion and testing take effort."
+  },
+  {
+    "id": "4.3-c25",
+    "objectiveId": "4.3.7",
+    "front": "Same-engine migration (MySQL to RDS for MySQL): which approach, and does it need schema conversion?",
+    "back": "DMS homogeneous migration or native backup and restore. No schema conversion is needed, so it is the simplest."
+  },
+  {
+    "id": "4.3-c26",
+    "objectiveId": "4.3.7",
+    "front": "What does the DMS Serverless option save?",
+    "back": "It provisions and scales replication capacity for you and bills for use, so you don't pay for an idle or oversized replication instance."
+  },
+  {
+    "id": "4.3-c27",
+    "objectiveId": "4.3.8",
+    "front": "How is an RDS read replica billed?",
+    "back": "As a standard DB instance at the rate of its class. In-Region replication has no transfer charge; a cross-Region replica adds transfer cost."
+  },
+  {
+    "id": "4.3-c28",
+    "objectiveId": "4.3.8",
+    "front": "Does adding a read replica lower the primary's cost?",
+    "back": "No. It lets the primary avoid growing. Use a replica for varied, fresh reads such as reporting, not for repeated reads of the same data."
+  },
+  {
+    "id": "4.3-c29",
+    "objectiveId": "4.3.8",
+    "front": "Reporting queries slow the primary and reads are varied but need fresh data. Cost-effective fix?",
+    "back": "An RDS read replica, an asynchronous read-only copy that moves reporting off the primary. It bills as a standard instance, so don't add one for repeated reads of the same data."
+  },
+  {
+    "id": "4.3-c30",
+    "objectiveId": "4.3.9",
+    "front": "Which database type avoids paying for the wrong features?",
+    "back": "A purpose-built one. Key-value in DynamoDB, in-memory in ElastiCache, columnar analytics in Redshift. Forcing the wrong workload into a big RDS instance burns money."
+  },
+  {
+    "id": "4.3-c31",
+    "objectiveId": "4.3.9",
+    "front": "Cost shape of RDS, DynamoDB, ElastiCache and Redshift in one line each?",
+    "back": "RDS: instance hours, storage, backups, licence. DynamoDB: per request or provisioned units, plus storage. ElastiCache: node hours or serverless usage. Redshift: compute plus managed storage."
+  },
+  {
+    "id": "4.3-c32",
+    "objectiveId": "4.3.9",
+    "front": "Relational data but only simple key lookups. Cost-effective option?",
+    "back": "Consider DynamoDB. It has no instance hours at all, only request or capacity and storage charges."
+  },
+  {
+    "id": "4.3-c33",
+    "objectiveId": "4.3.10",
+    "front": "What is the RDS automated backup retention range and default?",
+    "back": "0 to 35 days; 0 turns automated backups off. The default is 7 days in the console and 1 day through the API or CLI."
+  },
+  {
+    "id": "4.3-c34",
+    "objectiveId": "4.3.10",
+    "front": "How much RDS backup storage is free?",
+    "back": "100 percent of the total provisioned database storage in the account and Region. You pay for backup storage beyond that."
+  },
+  {
+    "id": "4.3-c35",
+    "objectiveId": "4.3.10",
+    "front": "Which costs more over time, snapshot frequency or retention?",
+    "back": "Retention. The cost is in keeping hundreds of snapshots for years, not one more. Manual snapshots stay until you delete them and outlive the instance."
+  },
+  {
+    "id": "4.3-c36",
+    "objectiveId": "4.3.10",
+    "front": "Dev and test database that can be rebuilt. Which backup policy?",
+    "back": "Short retention of 1 to 3 days, or none. Cross-Region copies are only for the critical databases."
+  },
+  {
+    "id": "4.3-c37",
+    "objectiveId": "4.3.11",
+    "front": "Which database engines carry no licence fee?",
+    "back": "MySQL, MariaDB and PostgreSQL, and Aurora (MySQL- and PostgreSQL-compatible). Commercial engines (Oracle, SQL Server, Db2) add licence cost to the hourly price."
+  },
+  {
+    "id": "4.3-c38",
+    "objectiveId": "4.3.11",
+    "front": "Existing Oracle licences should be kept. Which RDS option?",
+    "back": "RDS for Oracle with Bring Your Own License. A BYOL discount doesn't apply to a licence-included instance."
+  },
+  {
+    "id": "4.3-c39",
+    "objectiveId": "4.3.11",
+    "front": "A database is past its end of standard support and billing extra. Fix?",
+    "back": "Upgrade the major version. RDS Extended Support allows running it for an additional cost, which upgrading removes."
+  },
+  {
+    "id": "4.3-c40",
+    "objectiveId": "4.3.11",
+    "front": "MySQL versus PostgreSQL for cost: which wins?",
+    "back": "Neither. Both are free engines, so the application's compatibility decides. Cost then comes from Aurora, instance size and commitments."
+  },
+  {
+    "id": "4.3-c41",
+    "objectiveId": "4.3.12",
+    "front": "Relational, variable or spiky load. Cost-effective service?",
+    "back": "Aurora Serverless v2. For steady 24/7 relational load, provisioned RDS or Aurora with a Reserved Instance or Database Savings Plan."
+  },
+  {
+    "id": "4.3-c42",
+    "objectiveId": "4.3.12",
+    "front": "How does Aurora Serverless v2 cost nothing while idle?",
+    "back": "Set the minimum to zero ACUs. At zero it auto-pauses after no connections for a set time, and only storage is charged. Resume takes about 15 seconds or more."
+  },
+  {
+    "id": "4.3-c43",
+    "objectiveId": "4.3.12",
+    "front": "Is serverless always cheaper for a database?",
+    "back": "No. A database busy all day, every day usually costs less provisioned with a commitment. Serverless pays off when load varies a lot or is idle for long stretches."
+  },
+  {
+    "id": "4.3-c44",
+    "objectiveId": "4.3.12",
+    "front": "Aurora I/O is a large share of the bill. Which storage configuration?",
+    "back": "Aurora I/O-Optimized, with no I/O charges. It is cheaper when I/O is 25 percent or more of total Aurora spend. Standard wins below that."
+  },
+  {
+    "id": "4.3-c45",
+    "objectiveId": "4.3.12",
+    "front": "How often can you switch Aurora Standard to I/O-Optimized, and back?",
+    "back": "To I/O-Optimized once every 30 days. Back to Standard at any time."
+  },
+  {
+    "id": "4.3-c46",
+    "objectiveId": "4.3.12",
+    "front": "What is a Database Savings Plan, and can it be combined with RIs?",
+    "back": "A one-year dollars-per-hour commitment across Aurora, RDS, DynamoDB, ElastiCache and other database services, whatever the engine, size or Region. It can't combine with RIs or DynamoDB reserved capacity for one workload."
+  },
+  {
+    "id": "4.3-c47",
+    "objectiveId": "4.3.12",
+    "front": "RDS Reserved Instances: when are they size-flexible?",
+    "back": "For MySQL, MariaDB and PostgreSQL within the same family. Not for SQL Server and Oracle License Included."
+  },
+  {
+    "id": "4.3-c48",
+    "objectiveId": "4.3.13",
+    "front": "Analytic queries touch a few columns across terabytes. Which type, and why is it cheaper?",
+    "back": "Columnar, Amazon Redshift. A column store reads far less data per query than an OLTP database running big aggregations."
+  },
+  {
+    "id": "4.3-c49",
+    "objectiveId": "4.3.13",
+    "front": "A data warehouse is used only at month end. Two cost options?",
+    "back": "Redshift Serverless, or pause the provisioned cluster. While paused, only storage is charged."
+  },
+  {
+    "id": "4.3-c50",
+    "objectiveId": "4.3.13",
+    "front": "How does Redshift managed storage change billing?",
+    "back": "On RA3 and RG nodes, compute and storage scale and bill separately, and data beyond the local SSDs moves to S3 at the same storage rate."
+  },
+  {
+    "id": "4.3-c51",
+    "objectiveId": "4.3.13",
+    "front": "High-rate time-stamped readings with recent data hot. What database idea fits?",
+    "back": "A time series store with tiered retention. Keep hot data in a fast store only as long as it is queried. DynamoDB with TTL or S3 can also hold time series data."
+  },
+  {
+    "id": "4.3-c52",
+    "objectiveId": "4.3.14",
+    "front": "Brightwater moves Oracle to Aurora PostgreSQL. Which tools?",
+    "back": "DMS plus Schema Conversion, which assesses and converts the schema. DMS Fleet Advisor discovers the source databases."
+  },
+  {
+    "id": "4.3-c53",
+    "objectiveId": "4.3.14",
+    "front": "When should DMS replication resources be stopped?",
+    "back": "After cutover. Replication capacity bills while it runs."
+  },
+  {
+    "id": "4.3-c54",
+    "objectiveId": "4.3.14",
+    "front": "Large one-off migration with spare time. Cheaper than DMS?",
+    "back": "Possibly a native dump and load, which may avoid DMS cost."
+  }
+]

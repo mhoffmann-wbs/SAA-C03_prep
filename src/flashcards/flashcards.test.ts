@@ -48,8 +48,7 @@ describe('schedule', () => {
 })
 
 describe('decks', () => {
-  // Every domain has cards once the phase 4 flashcards are written.
-  it.skipIf(CARDS.length < 567)('has a built-in deck per domain plus the service deck', () => {
+  it('has a built-in deck per domain plus the service deck', () => {
     expect(BUILT_IN_DECKS.map((d) => d.id)).toEqual(['d1', 'd2', 'd3', 'd4', 'services'])
   })
 

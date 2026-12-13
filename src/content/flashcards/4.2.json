@@ -1,0 +1,362 @@
+[
+  {
+    "id": "4.2-c01",
+    "objectiveId": "4.2.1",
+    "front": "How do you make sure EC2 cost shows up by Project and Environment in reports?",
+    "back": "Tag instances, Auto Scaling groups and their volumes at launch through launch templates and tag specifications, then activate the tags as cost allocation tags."
+  },
+  {
+    "id": "4.2-c02",
+    "objectiveId": "4.2.1",
+    "front": "Which compute tool uses tags to stop instances outside working hours?",
+    "back": "Instance Scheduler on AWS. It uses resource tags and Lambda to stop and start EC2 and RDS instances on a schedule."
+  },
+  {
+    "id": "4.2-c03",
+    "objectiveId": "4.2.1",
+    "front": "One Brightwater account buys a Savings Plan. Can other accounts use it?",
+    "back": "Yes. With consolidated billing, Savings Plans and Reserved Instance discounts can apply to matching usage in other accounts, so a central FinOps team can manage the commitment."
+  },
+  {
+    "id": "4.2-c04",
+    "objectiveId": "4.2.2",
+    "front": "Which cost tool shows Savings Plans and Reserved Instance recommendations?",
+    "back": "Cost Explorer. It also groups EC2 cost by instance type, Region, linked account or tag."
+  },
+  {
+    "id": "4.2-c05",
+    "objectiveId": "4.2.2",
+    "front": "Bea bought a Savings Plan. Which tool alerts if utilization drops or coverage falls?",
+    "back": "AWS Budgets. It tracks Savings Plans and Reserved Instance utilization and coverage. Low utilization means you bought more than you use; low coverage means steady usage runs On-Demand."
+  },
+  {
+    "id": "4.2-c06",
+    "objectiveId": "4.2.2",
+    "front": "How do you prove one Auto Scaling group costs a particular amount per hour?",
+    "back": "The Cost and Usage Report. It has per-hour, per-resource data, which Cost Explorer's summary view doesn't."
+  },
+  {
+    "id": "4.2-c07",
+    "objectiveId": "4.2.3",
+    "front": "A stem has no latency or residency rule. How can Region choice cut compute cost?",
+    "back": "Prices differ between Regions, so the cheaper Region is allowed. Brightwater's rule that European customer data stays in Europe removes that option."
+  },
+  {
+    "id": "4.2-c08",
+    "objectiveId": "4.2.3",
+    "front": "Why is a single AZ a deliberate saving in development?",
+    "back": "Multi-AZ needs spare instances and cross-AZ transfer, which is charged in each direction. Production needs that; development usually doesn't."
+  },
+  {
+    "id": "4.2-c09",
+    "objectiveId": "4.2.3",
+    "front": "Which commitment follows usage across Regions, and which is tied to an AZ or Region?",
+    "back": "Compute Savings Plans follow usage across Regions. Zonal Reserved Instances are tied to an AZ, and regional ones to a Region."
+  },
+  {
+    "id": "4.2-c10",
+    "objectiveId": "4.2.4",
+    "front": "What does a Savings Plan commit you to, and what if you use less?",
+    "back": "A spend in dollars per hour for one or three years. Usage above it bills On-Demand. If you use less, you still pay the commitment."
+  },
+  {
+    "id": "4.2-c11",
+    "objectiveId": "4.2.4",
+    "front": "Which Savings Plans type covers EC2 any family or Region, plus Fargate and Lambda?",
+    "back": "Compute Savings Plans. EC2 Instance Savings Plans are tied to one family in one Region but give a bigger discount."
+  },
+  {
+    "id": "4.2-c12",
+    "objectiveId": "4.2.4",
+    "front": "How many Savings Plans types exist now, and which are they?",
+    "back": "Four: Compute, EC2 Instance, Database and SageMaker AI. Older notes list two or three."
+  },
+  {
+    "id": "4.2-c13",
+    "objectiveId": "4.2.4",
+    "front": "Can you change a Savings Plan after purchase?",
+    "back": "No. Terms are one or three years with All, Partial or No Upfront payment, and the plan can't be changed. Buy more plans as usage grows."
+  },
+  {
+    "id": "4.2-c14",
+    "objectiveId": "4.2.4",
+    "front": "Standard versus Convertible Reserved Instance: what is the trade-off?",
+    "back": "Standard has the larger discount, can't be exchanged and can be sold on the Marketplace. Convertible has a smaller discount and can be exchanged for other attributes, but not sold."
+  },
+  {
+    "id": "4.2-c15",
+    "objectiveId": "4.2.4",
+    "front": "Regional versus zonal Reserved Instance: which reserves capacity?",
+    "back": "Zonal reserves capacity in one AZ but has no size flexibility. Regional doesn't reserve capacity but applies in any AZ with size flexibility. Price is the same."
+  },
+  {
+    "id": "4.2-c16",
+    "objectiveId": "4.2.4",
+    "front": "Savings Plans or Reserved Instances when instance families will change or work moves to Fargate or Lambda?",
+    "back": "Savings Plans. They are simpler and more flexible, with similar maximum discounts. Standard RIs suit a fixed configuration and resale."
+  },
+  {
+    "id": "4.2-c17",
+    "objectiveId": "4.2.4",
+    "front": "A nightly batch job is fault tolerant and flexible. Cheapest EC2 option, and what warning does it get?",
+    "back": "Spot Instances, with a two-minute interruption notice. A rebalance recommendation signal may arrive earlier."
+  },
+  {
+    "id": "4.2-c18",
+    "objectiveId": "4.2.4",
+    "front": "How should a Spot fleet be set up to avoid running out of capacity?",
+    "back": "Diversify across many instance types, sizes and AZs, use an Auto Scaling group with mixed instances and the price-capacity-optimized strategy. Lowest-price has the highest interruption risk."
+  },
+  {
+    "id": "4.2-c19",
+    "objectiveId": "4.2.4",
+    "front": "A web tier needs guaranteed baseline capacity and low cost for the rest. Which design?",
+    "back": "A mixed instances Auto Scaling group with a small On-Demand base and Spot for the rest."
+  },
+  {
+    "id": "4.2-c20",
+    "objectiveId": "4.2.4",
+    "front": "When do Dedicated Hosts make sense, and how are they billed?",
+    "back": "When licence compliance (per-socket, per-core or per-VM licences) or host affinity is required. They are billed per host and cost more, so use them only when a rule demands it."
+  },
+  {
+    "id": "4.2-c21",
+    "objectiveId": "4.2.4",
+    "front": "Does an On-Demand Capacity Reservation lower the price?",
+    "back": "No. It guarantees capacity in one AZ and you pay the On-Demand rate whether or not you use it. A Savings Plan lowers price without a guarantee; zonal RIs do both."
+  },
+  {
+    "id": "4.2-c22",
+    "objectiveId": "4.2.5",
+    "front": "Redirects and header rewrites run for every request and waste Region compute. Where to run them?",
+    "back": "At the edge with CloudFront Functions, which suit short, simple work. Lambda@Edge suits heavier work with more memory and network calls."
+  },
+  {
+    "id": "4.2-c23",
+    "objectiveId": "4.2.5",
+    "front": "Do Outposts, Local Zones and Wavelength save money compared with a Region?",
+    "back": "Rarely. They are chosen for latency or data-residency requirements. Do only the part that must be near users at the edge."
+  },
+  {
+    "id": "4.2-c24",
+    "objectiveId": "4.2.5",
+    "front": "Which edge option suits heavier work such as longer-running code, more memory or network calls?",
+    "back": "Lambda@Edge. CloudFront Functions suit short, simple work such as cache key normalization, redirects and token checks."
+  },
+  {
+    "id": "4.2-c25",
+    "objectiveId": "4.2.6",
+    "front": "Brightwater needs AWS-style compute in its own data centre for low-latency local systems. Which service, and is it cheaper?",
+    "back": "AWS Outposts. It is chosen for latency, local processing and residency, not savings. Outposts racks are bought for a three-year term and paid for whether used or not."
+  },
+  {
+    "id": "4.2-c26",
+    "objectiveId": "4.2.6",
+    "front": "A stem says only 'reduce data centre cost'. Outposts or something else?",
+    "back": "Migrate to a Region. Outposts is the answer only when the stem demands on-premises compute that behaves like AWS."
+  },
+  {
+    "id": "4.2-c27",
+    "objectiveId": "4.2.6",
+    "front": "Which options run containers on your own servers with no AWS hardware?",
+    "back": "ECS Anywhere and EKS Anywhere."
+  },
+  {
+    "id": "4.2-c28",
+    "objectiveId": "4.2.7",
+    "front": "Which instance family is cheapest for CPU-bound batch work, and which for a big in-memory cache?",
+    "back": "Compute optimized (C) for CPU-bound work. Memory optimized (R, X) for in-memory databases and caches. You avoid paying for resources you don't need."
+  },
+  {
+    "id": "4.2-c29",
+    "objectiveId": "4.2.7",
+    "front": "What is the catch with burstable T instances?",
+    "back": "They are cheap for light, spiky workloads such as dev servers and small websites, but have a limit on sustained CPU, so they suit steady high load poorly."
+  },
+  {
+    "id": "4.2-c30",
+    "objectiveId": "4.2.7",
+    "front": "What does the g in m7g.xlarge mean, and what is the cost benefit?",
+    "back": "A Graviton (Arm) processor, designed for the best EC2 price performance. The software must run on arm64."
+  },
+  {
+    "id": "4.2-c31",
+    "objectiveId": "4.2.7",
+    "front": "Does Graviton also apply outside EC2?",
+    "back": "Yes. Lambda functions can use arm64 (AWS describes up to 34 percent better price performance) and Fargate supports Arm for ECS tasks."
+  },
+  {
+    "id": "4.2-c32",
+    "objectiveId": "4.2.7",
+    "front": "Why can the operating system change the hourly price of an instance?",
+    "back": "Windows and SQL Server licences add to the hourly price. Linux is cheaper."
+  },
+  {
+    "id": "4.2-c33",
+    "objectiveId": "4.2.8",
+    "front": "Low or unpredictable utilization, or high and steady utilization. Which compute model suits each?",
+    "back": "Low or unpredictable utilization favours Lambda or Fargate. High, steady utilization favours EC2 with Savings Plans."
+  },
+  {
+    "id": "4.2-c34",
+    "objectiveId": "4.2.8",
+    "front": "How do containers on EC2 cut cost compared with many half-idle instances?",
+    "back": "Bin packing. Several services share larger instances, so more of what you pay for does work."
+  },
+  {
+    "id": "4.2-c35",
+    "objectiveId": "4.2.8",
+    "front": "Why can Lambda be cheapest for low traffic?",
+    "back": "It charges per request and duration, and costs nothing when not running. Long, steady, CPU-heavy load can cost more than EC2."
+  },
+  {
+    "id": "4.2-c36",
+    "objectiveId": "4.2.9",
+    "front": "Brightwater's traffic is high 08:00 to 20:00 and quiet overnight, every day. Which Auto Scaling type?",
+    "back": "Scheduled scaling for the known pattern. Predictive scaling uses history to scale ahead of recurring load; target tracking holds a metric."
+  },
+  {
+    "id": "4.2-c37",
+    "objectiveId": "4.2.9",
+    "front": "Which two Auto Scaling settings act as cost guardrails?",
+    "back": "The minimum, so the group isn't larger than the baseline, and the maximum, a ceiling on spend. Scale in as readily as you scale out."
+  },
+  {
+    "id": "4.2-c38",
+    "objectiveId": "4.2.9",
+    "front": "What do you pay while an EC2 instance is hibernated?",
+    "back": "No instance charge. You pay only for the EBS storage, including the saved RAM contents, and any Elastic IP addresses."
+  },
+  {
+    "id": "4.2-c39",
+    "objectiveId": "4.2.9",
+    "front": "Can an instance in an Auto Scaling group hibernate?",
+    "back": "No. Instances in Auto Scaling groups or used by ECS can't hibernate. The root volume must be encrypted, and instance store data is lost."
+  },
+  {
+    "id": "4.2-c40",
+    "objectiveId": "4.2.9",
+    "front": "How long can an instance stay hibernated, and what is the RAM limit on Linux?",
+    "back": "Up to 60 days. Linux instances with more than 150 GiB of RAM can't hibernate."
+  },
+  {
+    "id": "4.2-c41",
+    "objectiveId": "4.2.10",
+    "front": "Many microservices each have their own load balancer. How to cut the hourly charge?",
+    "back": "Consolidate on one ALB. Listener rules with path or host conditions let many services share it."
+  },
+  {
+    "id": "4.2-c42",
+    "objectiveId": "4.2.10",
+    "front": "Which load balancer for TCP or UDP, static IPs and extreme throughput, and which for third-party firewalls?",
+    "back": "NLB for Layer 4 traffic, static IPs and extreme throughput. GWLB for inserting inspection appliances in the traffic path."
+  },
+  {
+    "id": "4.2-c43",
+    "objectiveId": "4.2.10",
+    "front": "How are load balancers billed?",
+    "back": "Per hour plus capacity units used per minute: LCUs for ALB, NLCUs for NLB and GLCUs for GWLB."
+  },
+  {
+    "id": "4.2-c44",
+    "objectiveId": "4.2.10",
+    "front": "Cross-zone load balancing on an NLB: default, and cost impact?",
+    "back": "Off by default. Turning it on brings cross-AZ data transfer charges, billed in each direction. With evenly spread targets, leaving it off keeps traffic in the zone."
+  },
+  {
+    "id": "4.2-c45",
+    "objectiveId": "4.2.11",
+    "front": "Horizontal or vertical scaling for variable load, and which for right-sizing?",
+    "back": "Horizontal for elasticity: you pay only for what runs. Vertical to right-size an instance that is always too big or small; it needs a stop and start."
+  },
+  {
+    "id": "4.2-c46",
+    "objectiveId": "4.2.11",
+    "front": "What does vertical scaling require, and what limits it?",
+    "back": "A stop and start of the instance, and it is limited by the largest size. It suits a single node that can't be spread out."
+  },
+  {
+    "id": "4.2-c47",
+    "objectiveId": "4.2.11",
+    "front": "Cheapest scaling method for a predictable daily pattern, and for an idle single dev workstation?",
+    "back": "Scheduled scaling for the predictable pattern. Hibernation for the workstation, with zero instance cost while hibernated."
+  },
+  {
+    "id": "4.2-c48",
+    "objectiveId": "4.2.12",
+    "front": "What do Lambda, Fargate and EC2 each charge for?",
+    "back": "Lambda charges requests and duration. Fargate charges vCPU, memory and storage requested by running tasks, per second. EC2 charges instance time whether busy or idle."
+  },
+  {
+    "id": "4.2-c49",
+    "objectiveId": "4.2.12",
+    "front": "Containers for interruption-tolerant batch work at lowest cost, without managing servers?",
+    "back": "Fargate Spot, for interrupt-tolerant ECS tasks on spare capacity at a discount. Lambda has no Spot option."
+  },
+  {
+    "id": "4.2-c50",
+    "objectiveId": "4.2.12",
+    "front": "Spiky short tasks, containers without servers, or steady long-running load: which compute?",
+    "back": "Lambda, Fargate and EC2 with Savings Plans or Reserved Instances. Compute Savings Plans cover all three, so one commitment can mix them."
+  },
+  {
+    "id": "4.2-c51",
+    "objectiveId": "4.2.12",
+    "front": "In Lambda, how does memory relate to CPU and cost?",
+    "back": "CPU grows with memory. More memory costs more per second but can shorten the run, so measure and tune. arm64 can lower the per-second price."
+  },
+  {
+    "id": "4.2-c52",
+    "objectiveId": "4.2.13",
+    "front": "How should availability differ between production and development to save money?",
+    "back": "Production gets Multi-AZ, Auto Scaling and a load balancer. Non-production gets one AZ, small sizes, no HA, and is scheduled off outside working hours."
+  },
+  {
+    "id": "4.2-c53",
+    "objectiveId": "4.2.13",
+    "front": "What is the biggest non-production compute saving, and what still bills while an instance is stopped?",
+    "back": "Turning it off, for example with Instance Scheduler. Compute stops billing, but EBS volumes and Elastic IP addresses still bill."
+  },
+  {
+    "id": "4.2-c54",
+    "objectiveId": "4.2.13",
+    "front": "Cheapest DR approach, and what costs more?",
+    "back": "Backup and restore is cheapest. Warm standby and active-active cost more, so the RTO and RPO decide."
+  },
+  {
+    "id": "4.2-c55",
+    "objectiveId": "4.2.14",
+    "front": "Four steps to pick an instance family?",
+    "back": "Find the limiting resource (CPU, memory, balanced, burst, GPU), prefer a current generation, consider Graviton if arm64 works, and check the licence pricing."
+  },
+  {
+    "id": "4.2-c56",
+    "objectiveId": "4.2.14",
+    "front": "Why does a memory-heavy family waste money on a CPU-bound job?",
+    "back": "You pay for RAM the job never uses. Match the family to the bottleneck: compute optimized for CPU-bound work, memory optimized for memory-bound work."
+  },
+  {
+    "id": "4.2-c57",
+    "objectiveId": "4.2.14",
+    "front": "An Oracle licence is priced per vCPU. How does that change instance choice?",
+    "back": "It pushes toward fewer, faster cores, since each vCPU adds licence cost."
+  },
+  {
+    "id": "4.2-c58",
+    "objectiveId": "4.2.15",
+    "front": "Which tool recommends instance sizes and finds idle resources?",
+    "back": "AWS Compute Optimizer. It covers EC2, Auto Scaling groups, EBS, Lambda, ECS on Fargate, and Aurora and RDS, with cross-account views from the management account."
+  },
+  {
+    "id": "4.2-c59",
+    "objectiveId": "4.2.15",
+    "front": "Right-size or commit first?",
+    "back": "Right-size first, then commit the steady baseline with Savings Plans or RIs, so you don't commit to capacity you are about to shrink."
+  },
+  {
+    "id": "4.2-c60",
+    "objectiveId": "4.2.15",
+    "front": "What does right-sizing mean in practice?",
+    "back": "Choosing the smallest instance that comfortably meets measured demand. One size down in a family usually halves the price for a mostly idle instance."
+  }
+]

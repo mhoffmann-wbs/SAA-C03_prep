@@ -1,0 +1,326 @@
+[
+  {
+    "id": "4.4-c01",
+    "objectiveId": "4.4.1",
+    "front": "Why tag a NAT gateway, Transit Gateway or Direct Connect port?",
+    "back": "One shared resource serves everyone, so a high bill has no obvious owner. Tag it and activate the tags to find who drives the cost."
+  },
+  {
+    "id": "4.4-c02",
+    "objectiveId": "4.4.1",
+    "front": "How does a shared networking account help cost visibility?",
+    "back": "An account that owns the Transit Gateway and Direct Connect shows what the hub and its data processing cost, separately from the workloads."
+  },
+  {
+    "id": "4.4-c03",
+    "objectiveId": "4.4.1",
+    "front": "How is data transfer out to the internet priced as volume grows?",
+    "back": "In tiers based on aggregate usage across services such as EC2, S3 and RDS, so the per-GB rate falls as volume grows."
+  },
+  {
+    "id": "4.4-c04",
+    "objectiveId": "4.4.2",
+    "front": "Which tool flags a sudden terabytes-through-NAT deployment, and which finds the specific NAT gateway?",
+    "back": "Cost Anomaly Detection flags unusual spend using machine learning. The Cost and Usage Report, with Athena, shows line items per resource."
+  },
+  {
+    "id": "4.4-c05",
+    "objectiveId": "4.4.2",
+    "front": "How do you see which part of the bill is data transfer, NAT or load balancer capacity?",
+    "back": "Cost Explorer grouped by service and usage type. Budgets can alert when network-heavy services cross a threshold."
+  },
+  {
+    "id": "4.4-c06",
+    "objectiveId": "4.4.2",
+    "front": "Which free path costs nothing: data into AWS, or data out to the internet?",
+    "back": "Data from the internet into AWS is free. Data out is charged per GB in tiers, with the first 100 GB per month free across services."
+  },
+  {
+    "id": "4.4-c07",
+    "objectiveId": "4.4.3",
+    "front": "What does cross-zone load balancing cost on an ALB compared with an NLB?",
+    "back": "On an ALB it is always on at the load balancer level. On an NLB and GWLB it is off by default, and enabling it brings cross-AZ EC2 data transfer charges."
+  },
+  {
+    "id": "4.4-c08",
+    "objectiveId": "4.4.3",
+    "front": "Is traffic between an ALB and EC2 targets in the same VPC charged?",
+    "back": "Not over private IPs. The load balancer itself bills per hour plus capacity units used per minute."
+  },
+  {
+    "id": "4.4-c09",
+    "objectiveId": "4.4.3",
+    "front": "Why run one ALB for many services?",
+    "back": "One ALB hosts many services through path or host rules. One load balancer per service multiplies the hourly charge."
+  },
+  {
+    "id": "4.4-c10",
+    "objectiveId": "4.4.4",
+    "front": "What are the two parts of a NAT gateway bill?",
+    "back": "Each hour the gateway exists, plus each GB it processes. The processing charge is paid on top of any data transfer charge."
+  },
+  {
+    "id": "4.4-c11",
+    "objectiveId": "4.4.4",
+    "front": "Small dev account with light outbound traffic and acceptable operational work. Cheapest NAT?",
+    "back": "A NAT instance. It has no per-GB processing fee, but it is a single point of failure that you patch, and its bandwidth is capped by the instance."
+  },
+  {
+    "id": "4.4-c12",
+    "objectiveId": "4.4.4",
+    "front": "Production, highly available, least operational overhead. NAT instance or gateway?",
+    "back": "NAT gateway. It is AWS-managed, scales from 5 Gbps up to 100 Gbps, and is redundant within its AZ."
+  },
+  {
+    "id": "4.4-c13",
+    "objectiveId": "4.4.4",
+    "front": "Private instances copy huge data to S3 and the NAT bill is high. Fix?",
+    "back": "An S3 gateway endpoint. It has no extra charge and removes the NAT processing fee on every gigabyte. A DynamoDB gateway endpoint works the same way."
+  },
+  {
+    "id": "4.4-c14",
+    "objectiveId": "4.4.5",
+    "front": "Cheapest private link for small or occasional traffic to AWS?",
+    "back": "Site-to-Site VPN, billed per connection-hour plus data transfer out. Direct Connect's fixed cost pays off only for steady, large traffic."
+  },
+  {
+    "id": "4.4-c15",
+    "objectiveId": "4.4.5",
+    "front": "A Direct Connect link is being installed, or needs a backup path. Which option?",
+    "back": "VPN. A temporary link during installation, or a low-cost backup for Direct Connect, is a common design."
+  },
+  {
+    "id": "4.4-c16",
+    "objectiveId": "4.4.5",
+    "front": "What are Direct Connect's cost components?",
+    "back": "Port-hours for capacity plus data transfer out per GB. Data transfer in is free. It needs a physical circuit at a Direct Connect location."
+  },
+  {
+    "id": "4.4-c17",
+    "objectiveId": "4.4.5",
+    "front": "Which virtual interface for S3, a VPC, and a Transit Gateway?",
+    "back": "Public for public services such as S3, private for a VPC, and transit for a Transit Gateway."
+  },
+  {
+    "id": "4.4-c18",
+    "objectiveId": "4.4.6",
+    "front": "A few VPCs exchange lots of data. Peering or Transit Gateway, for cost?",
+    "back": "Peering. It has no charge to create, and data is free within an AZ. Transit Gateway bills per attachment-hour plus per GB."
+  },
+  {
+    "id": "4.4-c19",
+    "objectiveId": "4.4.6",
+    "front": "Many VPCs plus on-premises connections need central routing. Which service, and what trade-off?",
+    "back": "Transit Gateway. You pay attachment-hours and processing, but get transitive routing and simpler operations. Peering is not transitive."
+  },
+  {
+    "id": "4.4-c20",
+    "objectiveId": "4.4.6",
+    "front": "Transit Gateway exists but two VPCs exchange heavy traffic. Cost fix?",
+    "back": "Add a direct VPC peering for that pair, so the volume avoids the Transit Gateway processing charge."
+  },
+  {
+    "id": "4.4-c21",
+    "objectiveId": "4.4.6",
+    "front": "Which constraint blocks VPC peering between two VPCs?",
+    "back": "Overlapping CIDR ranges. Peering also becomes a mesh of connections as VPCs grow."
+  },
+  {
+    "id": "4.4-c22",
+    "objectiveId": "4.4.7",
+    "front": "Which Route 53 queries are free?",
+    "back": "Alias queries to AWS resources such as load balancers, CloudFront, Elastic Beanstalk, API Gateway, VPC endpoints and S3 website endpoints, and all queries on private hosted zones."
+  },
+  {
+    "id": "4.4-c23",
+    "objectiveId": "4.4.7",
+    "front": "Alias record or CNAME for cost, and where does a CNAME fail?",
+    "back": "Alias is cheaper, since CNAME queries are billed, and a CNAME to another record in a zone counts as two. A CNAME is not allowed at the zone apex."
+  },
+  {
+    "id": "4.4-c24",
+    "objectiveId": "4.4.7",
+    "front": "How do hosted zones add cost?",
+    "back": "Billed per zone per month. A zone deleted within 12 hours of creation isn't charged, so don't leave unused test zones."
+  },
+  {
+    "id": "4.4-c25",
+    "objectiveId": "4.4.8",
+    "front": "One shared NAT gateway or one per AZ: compare cost and availability.",
+    "back": "Shared is cheapest in hours but adds cross-AZ transfer and loses internet access if its AZ fails. One per AZ costs more hours but keeps traffic in the zone and is AWS's recommendation."
+  },
+  {
+    "id": "4.4-c26",
+    "objectiveId": "4.4.8",
+    "front": "Which environments can accept a single shared NAT gateway?",
+    "back": "Dev and test, accepting the cross-AZ charge and single point of failure. Production needs a NAT gateway per AZ."
+  },
+  {
+    "id": "4.4-c27",
+    "objectiveId": "4.4.8",
+    "front": "What does a regional NAT gateway change, and does it cut cost?",
+    "back": "It spans the VPC and expands across AZs automatically with one ID and route. It bills hours per AZ, so it simplifies availability but is not cheaper."
+  },
+  {
+    "id": "4.4-c28",
+    "objectiveId": "4.4.8",
+    "front": "Regional NAT gateway limits to remember?",
+    "back": "Expansion to a new AZ can take up to 60 minutes, it supports up to 32 IP addresses per AZ (8 for zonal), and it does not support private NAT."
+  },
+  {
+    "id": "4.4-c29",
+    "objectiveId": "4.4.9",
+    "front": "How does the cost basis differ between internet, VPN and Direct Connect?",
+    "back": "Internet: transfer out per GB. VPN: per connection-hour plus transfer out. Direct Connect: port-hours plus transfer out per GB; transfer in is free."
+  },
+  {
+    "id": "4.4-c30",
+    "objectiveId": "4.4.9",
+    "front": "Steady, large or latency-sensitive traffic from on premises. Which connection?",
+    "back": "Direct Connect, whose predictable path justifies its fixed cost. VPN runs over the internet, so its performance varies."
+  },
+  {
+    "id": "4.4-c31",
+    "objectiveId": "4.4.9",
+    "front": "Many VPCs across Regions need Direct Connect. Which design?",
+    "back": "A Direct Connect gateway with a transit virtual interface to a Transit Gateway."
+  },
+  {
+    "id": "4.4-c32",
+    "objectiveId": "4.4.10",
+    "front": "Private subnet to a non-S3 AWS service, heavy traffic. Cheaper than NAT?",
+    "back": "An interface endpoint, if traffic justifies its cost. It bills per hour in each AZ plus per GB, so weigh it against NAT. Gateway endpoints cover only S3 and DynamoDB."
+  },
+  {
+    "id": "4.4-c33",
+    "objectiveId": "4.4.10",
+    "front": "Why use private IPs between instances in a Region?",
+    "back": "Using a public or Elastic IPv4 address is charged in each direction even in one Region. Private IPs in the same AZ are free."
+  },
+  {
+    "id": "4.4-c34",
+    "objectiveId": "4.4.10",
+    "front": "How can an app and database exchanging heavy traffic avoid cross-AZ charges?",
+    "back": "Keep the busy pair in one AZ where the availability rule allows, or read from a replica in the same AZ. Cross-AZ is charged in each direction."
+  },
+  {
+    "id": "4.4-c35",
+    "objectiveId": "4.4.10",
+    "front": "Which flows cost nothing: EC2 to S3 through an endpoint, or S3 to CloudFront?",
+    "back": "Both data transfers are free in the same Region: EC2 to S3 or DynamoDB through endpoints, and AWS origins to CloudFront. A NAT gateway or PrivateLink in the path adds its own charge."
+  },
+  {
+    "id": "4.4-c36",
+    "objectiveId": "4.4.10",
+    "front": "Repeated large copies between Regions. Cost fix?",
+    "back": "Copy once, cache, or place compute where the data is. Inter-Region transfer is charged per GB leaving the source Region."
+  },
+  {
+    "id": "4.4-c37",
+    "objectiveId": "4.4.11",
+    "front": "Which service cuts the cost of serving cacheable content to global users, and why?",
+    "back": "CloudFront. Repeat requests are served from the edge, and data transfer from AWS origins to CloudFront is free."
+  },
+  {
+    "id": "4.4-c38",
+    "objectiveId": "4.4.11",
+    "front": "Which CloudFront setting lowers delivery cost for a less global audience?",
+    "back": "Price classes, which exclude the most expensive edge locations. Longer TTLs and Origin Shield also cut requests to the origin."
+  },
+  {
+    "id": "4.4-c39",
+    "objectiveId": "4.4.11",
+    "front": "What do CloudFront flat-rate plans offer?",
+    "back": "Free, Pro, Business and Premium tiers that bundle delivery with WAF, DDoS protection, Route 53, a TLS certificate and S3 credits. No overage charges, no annual commitment."
+  },
+  {
+    "id": "4.4-c40",
+    "objectiveId": "4.4.11",
+    "front": "What does CloudFront's pay-as-you-go free tier include?",
+    "back": "1 TB of data transfer out and 10 million requests per month, across the account."
+  },
+  {
+    "id": "4.4-c41",
+    "objectiveId": "4.4.11",
+    "front": "Global Accelerator or CloudFront for non-HTTP traffic with static IPs and fast regional failover?",
+    "back": "Global Accelerator. It is not a cache. You pay an hourly fee per accelerator plus a data transfer premium. CloudFront also offers Anycast Static IPs, mainly for apex domains."
+  },
+  {
+    "id": "4.4-c42",
+    "objectiveId": "4.4.12",
+    "front": "First step of a network cost review?",
+    "back": "Find where the money is: Cost Explorer by service and usage type, Cost Anomaly Detection for spikes, then the Cost and Usage Report with Athena for the resource."
+  },
+  {
+    "id": "4.4-c43",
+    "objectiveId": "4.4.12",
+    "front": "Which tools show what is sending the traffic?",
+    "back": "VPC Flow Logs show which instances talk to which destinations and how much. CloudWatch metrics for a NAT gateway show bytes processed."
+  },
+  {
+    "id": "4.4-c44",
+    "objectiveId": "4.4.12",
+    "front": "Name idle network components that quietly bill by the hour.",
+    "back": "Unused NAT gateways, idle interface endpoints, unattached Elastic IPs, forgotten VPN connections and load balancers with no targets. Cost Optimization Hub collects recommendations."
+  },
+  {
+    "id": "4.4-c45",
+    "objectiveId": "4.4.13",
+    "front": "Different request limits for different customers on Brightwater's partner API. Which feature?",
+    "back": "API Gateway usage plans with API keys, setting a rate, a burst and a quota per client."
+  },
+  {
+    "id": "4.4-c46",
+    "objectiveId": "4.4.13",
+    "front": "What does a client get when it exceeds an API Gateway throttle?",
+    "back": "HTTP 429 Too Many Requests, and it should retry with back-off. Limits are best-effort targets, not hard guarantees."
+  },
+  {
+    "id": "4.4-c47",
+    "objectiveId": "4.4.13",
+    "front": "A burst must not make the backend scale up and bill. Which design?",
+    "back": "Throttle at API Gateway and buffer with an SQS queue, so the backend is sized for the average, not the peak."
+  },
+  {
+    "id": "4.4-c48",
+    "objectiveId": "4.4.13",
+    "front": "Protect one critical Lambda function from consuming all concurrency. Which setting?",
+    "back": "Reserved concurrency, which caps the function's concurrency and protects downstream databases."
+  },
+  {
+    "id": "4.4-c49",
+    "objectiveId": "4.4.13",
+    "front": "Throttling or caching: which lowers the cost of repeated requests?",
+    "back": "Caching answers repeats without reaching the backend. Throttling limits the cost of excess requests."
+  },
+  {
+    "id": "4.4-c50",
+    "objectiveId": "4.4.14",
+    "front": "How many tunnels does a Site-to-Site VPN connection have, and what are the limits?",
+    "back": "Two tunnels in different AZs. A standard tunnel supports up to 1.25 Gbps; a large bandwidth tunnel up to 5 Gbps on connections attached to Transit Gateway or Cloud WAN."
+  },
+  {
+    "id": "4.4-c51",
+    "objectiveId": "4.4.14",
+    "front": "A single VPN connection is a bottleneck. How do you add bandwidth?",
+    "back": "ECMP across several tunnels or connections, which needs a Transit Gateway and dynamic routing (BGP). Or use a large bandwidth tunnel. More connections cost more."
+  },
+  {
+    "id": "4.4-c52",
+    "objectiveId": "4.4.14",
+    "front": "Which Direct Connect connection can change speed later, dedicated or hosted?",
+    "back": "Hosted, through the partner. A dedicated port speed can't be changed after the request, so you create a new connection."
+  },
+  {
+    "id": "4.4-c53",
+    "objectiveId": "4.4.14",
+    "front": "A site moves about 200 Mbps of stock events. Which Direct Connect size?",
+    "back": "A 200 or 500 Mbps hosted connection. A 1 Gbps or 10 Gbps dedicated port bills port-hours for capacity no one uses."
+  },
+  {
+    "id": "4.4-c54",
+    "objectiveId": "4.4.14",
+    "front": "Steady 10 Gbps or more, ongoing. Which Direct Connect type?",
+    "back": "Dedicated Direct Connect, with 1, 10, 100 or 400 Gbps ports."
+  }
+]

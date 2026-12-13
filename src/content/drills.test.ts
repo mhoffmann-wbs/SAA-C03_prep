@@ -31,8 +31,7 @@ describe('drill decks', () => {
     expect(problems).toEqual([])
   })
 
-  // Gated until the phase 4 decks are written.
-  it.skipIf(DRILL_DECKS.filter((d) => d.kind === 'which').length < 8)('makes every in-scope service the answer of a "Which service?" card', () => {
+  it('makes every in-scope service the answer of a "Which service?" card', () => {
     const answers = new Set(DRILL_DECKS.flatMap((d) => (d.kind === 'which' ? d.cards.map((c) => c.answer) : [])))
     expect(IN_SCOPE_SERVICES.filter((s) => !answers.has(s.id)).map((s) => s.id)).toEqual([])
   })
