@@ -1,0 +1,178 @@
+{
+  "id": "migration-cost",
+  "kind": "which",
+  "title": "Migration and cost tools: which service?",
+  "description": "Match Brightwater's migration, data transfer and cost-control needs to the migration services, cost tools and purchasing options.",
+  "tasks": [
+    "3.5",
+    "4.1",
+    "4.2"
+  ],
+  "cards": [
+    {
+      "id": "migration-cost-01",
+      "prompt": "Before a migration, Noor wants to collect configuration and usage data about the on-premises servers and databases.",
+      "answer": "application-discovery",
+      "distractors": [
+        "application-migration",
+        "dms",
+        "config"
+      ],
+      "why": "Application Discovery Service collects data about on-premises servers to plan a migration. Application Migration Service moves the servers, DMS moves databases, and Config records AWS resources."
+    },
+    {
+      "id": "migration-cost-02",
+      "prompt": "The team wants to rehost on-premises servers as EC2 instances with continuous replication and minimal downtime.",
+      "answer": "application-migration",
+      "distractors": [
+        "dms",
+        "datasync",
+        "snow-family"
+      ],
+      "why": "Lift-and-shift of servers with continuous replication is Application Migration Service. DMS migrates databases, DataSync copies files, and Snow devices move data offline."
+    },
+    {
+      "id": "migration-cost-03",
+      "prompt": "Rafael must migrate an on-premises Oracle database to Aurora PostgreSQL while the source stays in use.",
+      "answer": "dms",
+      "distractors": [
+        "datasync",
+        "application-migration",
+        "glue"
+      ],
+      "why": "DMS migrates databases between engines while the source keeps running. DataSync copies files, Application Migration Service rehosts servers, and Glue transforms data."
+    },
+    {
+      "id": "migration-cost-04",
+      "prompt": "About 500 TB of warehouse archives must reach AWS, and the site's internet link could not carry the data for months.",
+      "answer": "snow-family",
+      "distractors": [
+        "datasync",
+        "direct-connect",
+        "transfer-family"
+      ],
+      "why": "Huge data on a link that can't carry it in time is the case for Snow devices shipped to you. DataSync and Transfer Family still need the network, and Direct Connect takes time to install."
+    },
+    {
+      "id": "migration-cost-05",
+      "prompt": "Partners upload files by SFTP and the files must land in S3. The partners' existing clients must keep working.",
+      "answer": "transfer-family",
+      "distractors": [
+        "datasync",
+        "storage-gateway",
+        "s3"
+      ],
+      "why": "Managed SFTP, FTPS and FTP endpoints that store files in S3 are Transfer Family. DataSync copies between storage systems, Storage Gateway is hybrid storage for applications, and S3 has no SFTP server."
+    },
+    {
+      "id": "migration-cost-06",
+      "prompt": "Bea wants an alert when the month's spending is forecast to exceed 40,000 USD.",
+      "answer": "budgets",
+      "distractors": [
+        "cost-explorer",
+        "cur",
+        "cost-allocation-tags"
+      ],
+      "why": "Budgets alerts when spending goes over, or is forecast to go over, a threshold. Cost Explorer shows spend but doesn't alert, the Cost and Usage Report is a data file, and tags only label costs."
+    },
+    {
+      "id": "migration-cost-07",
+      "prompt": "Bea wants the most detailed record of costs and usage, as files in S3, to query with Athena.",
+      "answer": "cur",
+      "distractors": [
+        "cost-explorer",
+        "budgets",
+        "cost-allocation-tags"
+      ],
+      "why": "The Cost and Usage Report is the most detailed record, delivered to S3. Cost Explorer is a console view, Budgets alerts, and tags label costs."
+    },
+    {
+      "id": "migration-cost-08",
+      "prompt": "Bea wants to chart the last six months of cost by service and see a forecast, in the console.",
+      "answer": "cost-explorer",
+      "distractors": [
+        "budgets",
+        "cur",
+        "compute-optimizer"
+      ],
+      "why": "Cost Explorer visualizes past costs and forecasts. Budgets alerts, the Cost and Usage Report is raw data in S3, and Compute Optimizer recommends sizes."
+    },
+    {
+      "id": "migration-cost-09",
+      "prompt": "Steady EC2, Fargate and Lambda usage is expected for three years. Bea wants to commit to an hourly spend for a discount that applies across them.",
+      "answer": "savings-plans",
+      "distractors": [
+        "reserved-instances",
+        "spot-instances",
+        "on-demand-instances"
+      ],
+      "why": "A Compute Savings Plan applies a discount to a committed hourly spend across EC2, Fargate and Lambda. Reserved Instances fix a specific instance configuration, Spot can be interrupted, and On-Demand has no discount."
+    },
+    {
+      "id": "migration-cost-10",
+      "prompt": "Bea wants Cost and Usage Report 2.0 data exported to S3 on a schedule through the newer export feature.",
+      "answer": "data-exports",
+      "distractors": [
+        "cur",
+        "cost-explorer",
+        "budgets"
+      ],
+      "why": "Data Exports delivers billing and cost data, including CUR 2.0, to S3 on a schedule. The original Cost and Usage Report is the older delivery, and Cost Explorer and Budgets are views and alerts."
+    },
+    {
+      "id": "migration-cost-11",
+      "prompt": "Bea needs to break costs down by project and by team, after the teams label their resources.",
+      "answer": "cost-allocation-tags",
+      "distractors": [
+        "budgets",
+        "cost-explorer",
+        "consolidated-billing"
+      ],
+      "why": "Activated cost allocation tags break costs down by project or team. Budgets alerts on spend, Cost Explorer needs the tags to filter by them, and consolidated billing joins accounts."
+    },
+    {
+      "id": "migration-cost-12",
+      "prompt": "Noor wants one bill for all accounts in the organization, with combined usage counting toward volume discounts.",
+      "answer": "consolidated-billing",
+      "distractors": [
+        "cost-explorer",
+        "cur",
+        "budgets"
+      ],
+      "why": "Consolidated billing gives one bill across accounts and combines usage for discounts. Cost Explorer, the Cost and Usage Report and Budgets report or alert on costs."
+    },
+    {
+      "id": "migration-cost-13",
+      "prompt": "The order API runs on one instance family in one Region, around the clock for three years, and the team accepts a commitment to that specific configuration.",
+      "answer": "reserved-instances",
+      "distractors": [
+        "spot-instances",
+        "on-demand-instances",
+        "savings-plans"
+      ],
+      "why": "A commitment to a specific instance configuration for one or three years is a Reserved Instance. Spot can be interrupted, On-Demand has no discount, and a Savings Plan commits to spend, not to one configuration."
+    },
+    {
+      "id": "migration-cost-14",
+      "prompt": "A research partner downloads Brightwater's large public dataset from S3 and should pay the request and transfer costs, not Brightwater.",
+      "answer": "s3-requester-pays",
+      "distractors": [
+        "cost-allocation-tags",
+        "budgets",
+        "data-exchange"
+      ],
+      "why": "Requester Pays makes the downloader pay for requests and transfer. Tags label costs, Budgets alerts, and Data Exchange is for subscribing to datasets."
+    },
+    {
+      "id": "migration-cost-15",
+      "prompt": "After the first load, Rafael needs the on-premises database's ongoing changes copied to AWS continuously until cut-over.",
+      "answer": "dms",
+      "distractors": [
+        "datasync",
+        "application-migration",
+        "snow-family"
+      ],
+      "why": "DMS can keep replicating ongoing changes after the initial load. DataSync and Snow devices copy files, and Application Migration Service replicates servers, not database changes."
+    }
+  ]
+}

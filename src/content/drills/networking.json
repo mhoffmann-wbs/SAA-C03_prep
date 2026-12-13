@@ -1,0 +1,212 @@
+{
+  "id": "networking",
+  "kind": "which",
+  "title": "Networking and content delivery: which service?",
+  "description": "Match Brightwater's connectivity, routing, load balancing and edge needs to the VPC, hybrid, DNS and content delivery services.",
+  "tasks": [
+    "3.4",
+    "1.2",
+    "2.2",
+    "4.4"
+  ],
+  "cards": [
+    {
+      "id": "networking-01",
+      "prompt": "Aiko needs an isolated virtual network with its own IP range, subnets, route tables and gateways for the new platform.",
+      "answer": "vpc",
+      "distractors": [
+        "subnets",
+        "transit-gateway",
+        "privatelink"
+      ],
+      "why": "A VPC is the isolated network itself. Subnets are only a part of it, Transit Gateway connects networks, and PrivateLink reaches services privately."
+    },
+    {
+      "id": "networking-02",
+      "prompt": "Product images and style sheets must be cached close to shoppers around the world, so repeat requests don't reach the origin.",
+      "answer": "cloudfront",
+      "distractors": [
+        "global-accelerator",
+        "elb",
+        "route-53"
+      ],
+      "why": "Caching content at edge locations is CloudFront. Global Accelerator speeds up the path but caches nothing, a load balancer spreads traffic in a Region, and Route 53 answers DNS queries."
+    },
+    {
+      "id": "networking-03",
+      "prompt": "A live-auction service uses UDP. Users worldwide must enter the AWS network at the nearest edge and reach the closest healthy Region, through fixed IP addresses.",
+      "answer": "global-accelerator",
+      "distractors": [
+        "cloudfront",
+        "route-53",
+        "elb"
+      ],
+      "why": "Fixed IP addresses and routing of TCP and UDP traffic over the AWS global network is Global Accelerator. CloudFront serves HTTP content, Route 53 answers DNS, and a load balancer works inside one Region."
+    },
+    {
+      "id": "networking-04",
+      "prompt": "Noor wants a dedicated private link from the warehouse data centre to AWS, with consistent low latency that doesn't depend on the internet.",
+      "answer": "direct-connect",
+      "distractors": [
+        "site-to-site-vpn",
+        "client-vpn",
+        "transit-gateway"
+      ],
+      "why": "A dedicated, private connection is Direct Connect. Site-to-Site VPN runs over the internet, Client VPN is for individual users, and Transit Gateway is a hub, not a link."
+    },
+    {
+      "id": "networking-05",
+      "prompt": "A new branch office needs an encrypted connection to AWS within days, at low cost, and traffic over the internet is acceptable.",
+      "answer": "site-to-site-vpn",
+      "distractors": [
+        "direct-connect",
+        "client-vpn",
+        "vpc-peering"
+      ],
+      "why": "An encrypted tunnel over the internet that is quick to set up is Site-to-Site VPN. Direct Connect takes time to install, Client VPN is for single devices, and peering joins two VPCs."
+    },
+    {
+      "id": "networking-06",
+      "prompt": "Remote employees need to connect securely from their own laptops, wherever they are, to resources in AWS and on premises.",
+      "answer": "client-vpn",
+      "distractors": [
+        "site-to-site-vpn",
+        "direct-connect",
+        "privatelink"
+      ],
+      "why": "Client VPN connects individual devices. Site-to-Site VPN and Direct Connect join whole networks, and PrivateLink reaches a service rather than joining users to a network."
+    },
+    {
+      "id": "networking-07",
+      "prompt": "Twelve VPCs and two on-premises networks must all reach each other through one central hub, not a mesh of separate connections.",
+      "answer": "transit-gateway",
+      "distractors": [
+        "vpc-peering",
+        "privatelink",
+        "site-to-site-vpn"
+      ],
+      "why": "A central hub for many VPCs and on-premises networks is Transit Gateway. Peering would need a connection per pair and isn't transitive, PrivateLink exposes single services, and a VPN is one link."
+    },
+    {
+      "id": "networking-08",
+      "prompt": "Two VPCs, and only those two, need a private connection to each other. No central hub is needed.",
+      "answer": "vpc-peering",
+      "distractors": [
+        "transit-gateway",
+        "privatelink",
+        "internet-gateway"
+      ],
+      "why": "Peering is the simple private link between two VPCs. Transit Gateway adds a hub that isn't needed, PrivateLink exposes a service, and an internet gateway sends traffic to the public internet."
+    },
+    {
+      "id": "networking-09",
+      "prompt": "A partner offers a service in its own VPC. Brightwater must reach only that service privately, without opening up its networks to each other.",
+      "answer": "privatelink",
+      "distractors": [
+        "vpc-peering",
+        "transit-gateway",
+        "internet-gateway"
+      ],
+      "why": "PrivateLink exposes one service through an interface endpoint. Peering and Transit Gateway connect whole networks, and an internet gateway uses the public internet."
+    },
+    {
+      "id": "networking-10",
+      "prompt": "Brightwater needs a highly available DNS service that also registers domains and runs health checks on its endpoints.",
+      "answer": "route-53",
+      "distractors": [
+        "cloudfront",
+        "elb",
+        "global-accelerator"
+      ],
+      "why": "DNS, domain registration and health checks are Route 53. CloudFront caches content, a load balancer spreads traffic to targets, and Global Accelerator routes traffic to endpoints through fixed IP addresses."
+    },
+    {
+      "id": "networking-11",
+      "prompt": "Incoming requests must be spread across healthy instances in several Availability Zones behind one DNS name.",
+      "answer": "elb",
+      "distractors": [
+        "ec2-auto-scaling",
+        "route-53",
+        "global-accelerator"
+      ],
+      "why": "Spreading traffic over healthy targets in several AZs is Elastic Load Balancing. Auto Scaling changes the number of instances, Route 53 answers DNS queries, and Global Accelerator works across Regions."
+    },
+    {
+      "id": "networking-12",
+      "prompt": "One load balancer must send requests for /api to one set of servers and /images to another, based on the HTTP path.",
+      "answer": "alb",
+      "distractors": [
+        "nlb",
+        "gwlb",
+        "cloudfront"
+      ],
+      "why": "Routing by path or host name at layer 7 is the Application Load Balancer. A Network Load Balancer works at layer 4, a Gateway Load Balancer sends traffic to appliances, and CloudFront is a CDN."
+    },
+    {
+      "id": "networking-13",
+      "prompt": "A TCP service needs extreme throughput and one static IP address per Availability Zone.",
+      "answer": "nlb",
+      "distractors": [
+        "alb",
+        "gwlb",
+        "global-accelerator"
+      ],
+      "why": "Layer 4 load balancing with very high throughput and static IPs is the Network Load Balancer. The Application Load Balancer routes HTTP, a Gateway Load Balancer feeds appliances, and Global Accelerator isn't a load balancer in a VPC."
+    },
+    {
+      "id": "networking-14",
+      "prompt": "Traffic must pass through a fleet of third-party virtual firewall appliances that Brightwater licenses from a vendor, and the fleet must scale.",
+      "answer": "gwlb",
+      "distractors": [
+        "network-firewall",
+        "alb",
+        "nlb"
+      ],
+      "why": "A Gateway Load Balancer sends traffic through third-party appliances and scales them. AWS Network Firewall is AWS's own managed firewall, not a vendor's appliance, and the other load balancers don't steer traffic through appliances."
+    },
+    {
+      "id": "networking-15",
+      "prompt": "Instances in private subnets must download patches from the internet but must not be reachable from it, and the team wants no server to manage.",
+      "answer": "nat-gateway",
+      "distractors": [
+        "internet-gateway",
+        "nat-instance",
+        "vpc-endpoints"
+      ],
+      "why": "A managed NAT gateway gives private subnets outbound internet access. An internet gateway would make resources reachable, a NAT instance has to be managed by the team, and endpoints reach only AWS services."
+    },
+    {
+      "id": "networking-16",
+      "prompt": "Instances in private subnets must read from S3 without using the internet or a NAT gateway.",
+      "answer": "vpc-endpoints",
+      "distractors": [
+        "nat-gateway",
+        "internet-gateway",
+        "site-to-site-vpn"
+      ],
+      "why": "A gateway endpoint gives a private route to S3. A NAT gateway and internet gateway send the traffic out toward the internet, and a VPN is for connecting networks."
+    },
+    {
+      "id": "networking-17",
+      "prompt": "A DNS setting must return a different answer to each user based on the lowest latency, and shift users away from an unhealthy Region, with no extra service in the path.",
+      "answer": "route-53-routing-policies",
+      "distractors": [
+        "global-accelerator",
+        "cloudfront",
+        "elb"
+      ],
+      "why": "Routing policies such as latency and failover are Route 53 features that act at DNS level. Global Accelerator and CloudFront sit in the data path, and a load balancer works inside a Region."
+    },
+    {
+      "id": "networking-18",
+      "prompt": "A public subnet must be reachable from the internet, with a route to 0.0.0.0/0 pointing at a gateway.",
+      "answer": "internet-gateway",
+      "distractors": [
+        "nat-gateway",
+        "vpc-peering",
+        "transit-gateway"
+      ],
+      "why": "A public subnet is one whose route table sends internet traffic to an internet gateway. A NAT gateway only gives outbound access to private subnets, and peering and Transit Gateway connect networks."
+    }
+  ]
+}

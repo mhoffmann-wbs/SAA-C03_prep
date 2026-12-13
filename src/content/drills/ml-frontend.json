@@ -1,0 +1,177 @@
+{
+  "id": "ml-frontend",
+  "kind": "which",
+  "title": "Machine learning and app front ends: which service?",
+  "description": "Match Brightwater's text, speech, image and chatbot needs, and its web, mobile and API needs, to the managed AI and front-end services.",
+  "tasks": [
+    "2.1",
+    "2.2"
+  ],
+  "cards": [
+    {
+      "id": "ml-frontend-01",
+      "prompt": "Bea wants to find the sentiment and key phrases in thousands of customer reviews, and to detect personal information in them.",
+      "answer": "comprehend",
+      "distractors": [
+        "textract",
+        "lex",
+        "transcribe"
+      ],
+      "why": "Comprehend does natural language processing on text. Textract extracts text from documents, Lex builds chatbots, and Transcribe converts speech to text."
+    },
+    {
+      "id": "ml-frontend-02",
+      "prompt": "Brightwater wants a chatbot that answers order-status questions in chat and by voice.",
+      "answer": "lex",
+      "distractors": [
+        "polly",
+        "comprehend",
+        "transcribe"
+      ],
+      "why": "Lex builds conversational chat and voice bots. Polly only speaks text, Comprehend analyzes text, and Transcribe only converts speech to text."
+    },
+    {
+      "id": "ml-frontend-03",
+      "prompt": "Product descriptions must be read aloud as lifelike speech in the mobile app.",
+      "answer": "polly",
+      "distractors": [
+        "transcribe",
+        "lex",
+        "translate"
+      ],
+      "why": "Polly turns text into speech. Transcribe does the opposite, Lex builds bots, and Translate changes the language."
+    },
+    {
+      "id": "ml-frontend-04",
+      "prompt": "Uploaded photos must be checked for objects, faces and unsafe content.",
+      "answer": "rekognition",
+      "distractors": [
+        "textract",
+        "comprehend",
+        "sagemaker-ai"
+      ],
+      "why": "Rekognition analyzes images and video. Textract reads documents, Comprehend works on text, and SageMaker would mean building a model from scratch."
+    },
+    {
+      "id": "ml-frontend-05",
+      "prompt": "Data scientists want to build, train and deploy their own demand-forecasting model on managed infrastructure.",
+      "answer": "sagemaker-ai",
+      "distractors": [
+        "comprehend",
+        "rekognition",
+        "lex"
+      ],
+      "why": "Building and training your own model is SageMaker AI. Comprehend, Rekognition and Lex are ready-made services for fixed tasks."
+    },
+    {
+      "id": "ml-frontend-06",
+      "prompt": "Scanned supplier invoices must be turned into text, with the forms and tables extracted.",
+      "answer": "textract",
+      "distractors": [
+        "rekognition",
+        "comprehend",
+        "transcribe"
+      ],
+      "why": "Extracting text, forms and tables from scanned documents is Textract. Rekognition analyzes pictures, Comprehend analyzes text that already exists, and Transcribe handles audio."
+    },
+    {
+      "id": "ml-frontend-07",
+      "prompt": "Call-centre recordings must be converted into text so they can be searched.",
+      "answer": "transcribe",
+      "distractors": [
+        "polly",
+        "lex",
+        "comprehend"
+      ],
+      "why": "Speech to text is Transcribe. Polly goes from text to speech, Lex runs a bot, and Comprehend needs text as input."
+    },
+    {
+      "id": "ml-frontend-08",
+      "prompt": "Product listings must be translated into German and French.",
+      "answer": "translate",
+      "distractors": [
+        "comprehend",
+        "polly",
+        "lex"
+      ],
+      "why": "Translate does neural machine translation. Comprehend analyzes text, Polly produces speech, and Lex builds bots."
+    },
+    {
+      "id": "ml-frontend-09",
+      "prompt": "A front-end team wants to build, deploy and host a full-stack web and mobile app quickly.",
+      "answer": "amplify",
+      "distractors": [
+        "elastic-beanstalk",
+        "api-gateway",
+        "cloudfront"
+      ],
+      "why": "Amplify builds, deploys and hosts full-stack web and mobile apps. Beanstalk runs server-side applications, API Gateway is only an API front door, and CloudFront only caches content."
+    },
+    {
+      "id": "ml-frontend-10",
+      "prompt": "Jonas wants a managed HTTPS front door for a Lambda backend, with authorization, throttling and monitoring, and no servers.",
+      "answer": "api-gateway",
+      "distractors": [
+        "alb",
+        "cloudfront",
+        "eventbridge"
+      ],
+      "why": "API Gateway publishes and secures APIs with throttling and monitoring. An Application Load Balancer routes traffic but has no API management, CloudFront caches content, and EventBridge routes events."
+    },
+    {
+      "id": "ml-frontend-11",
+      "prompt": "The mobile team must test the app on real phones and tablets without buying devices.",
+      "answer": "device-farm",
+      "distractors": [
+        "amplify",
+        "ec2",
+        "x-ray"
+      ],
+      "why": "Device Farm tests apps on real devices hosted by AWS. Amplify builds and hosts apps, EC2 runs servers, and X-Ray traces requests."
+    },
+    {
+      "id": "ml-frontend-12",
+      "prompt": "The checkout page must show live order status that the backend pushes to open browsers, through a managed WebSocket API.",
+      "answer": "api-gateway",
+      "distractors": [
+        "sns",
+        "sqs",
+        "eventbridge"
+      ],
+      "why": "API Gateway offers WebSocket APIs with two-way connections. SNS and SQS don't hold connections to browsers, and EventBridge routes events."
+    },
+    {
+      "id": "ml-frontend-13",
+      "prompt": "A support team wants to find entities such as product names and locations in free-text tickets.",
+      "answer": "comprehend",
+      "distractors": [
+        "textract",
+        "rekognition",
+        "translate"
+      ],
+      "why": "Finding entities in text is Comprehend. Textract and Rekognition read documents and images, and Translate changes the language."
+    },
+    {
+      "id": "ml-frontend-14",
+      "prompt": "Security cameras at the warehouse must be checked for people and objects in video frames.",
+      "answer": "rekognition",
+      "distractors": [
+        "transcribe",
+        "textract",
+        "comprehend"
+      ],
+      "why": "Rekognition detects objects and people in images and video. Transcribe handles audio, Textract reads documents, and Comprehend analyzes text."
+    },
+    {
+      "id": "ml-frontend-15",
+      "prompt": "Training videos need captions generated from their audio.",
+      "answer": "transcribe",
+      "distractors": [
+        "polly",
+        "translate",
+        "rekognition"
+      ],
+      "why": "Captions come from speech to text, which is Transcribe. Polly goes the other way, Translate changes language, and Rekognition analyzes pictures."
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "id": "cues-resilient",
+  "kind": "cue",
+  "title": "Resilience cues",
+  "description": "Find the phrase that decides a resilience question, such as work that can wait, one copy for each subscriber or a standby that takes requests now, then the pattern it points to.",
+  "tasks": [
+    "2.1",
+    "2.2"
+  ],
+  "patterns": [
+    {
+      "id": "sqs",
+      "label": "SQS queue between the tiers",
+      "text": "A managed queue that holds work until consumers pull it, so spikes wait instead of overwhelming them."
+    },
+    {
+      "id": "sns-fanout",
+      "label": "SNS topic fanned out to queues",
+      "text": "One published message is pushed as a copy to every subscriber, often one SQS queue each."
+    },
+    {
+      "id": "step-functions",
+      "label": "Step Functions workflow",
+      "text": "A visual, serverless workflow with ordered steps, branches, waits and retries."
+    },
+    {
+      "id": "mq",
+      "label": "Amazon MQ",
+      "text": "Managed ActiveMQ and RabbitMQ brokers for applications that already speak JMS, AMQP or similar protocols."
+    },
+    {
+      "id": "multi-az",
+      "label": "RDS Multi-AZ",
+      "text": "A standby in another Availability Zone with automatic failover, for availability."
+    },
+    {
+      "id": "read-replica",
+      "label": "Read replica",
+      "text": "An asynchronous, read-only copy that takes read traffic off the primary."
+    },
+    {
+      "id": "rds-proxy",
+      "label": "RDS Proxy",
+      "text": "Pools and shares database connections so many short-lived clients don't overwhelm the database."
+    },
+    {
+      "id": "backup-restore",
+      "label": "Backup and restore",
+      "text": "Only backups and templates exist in the DR Region, so recovery is the slowest and cheapest."
+    },
+    {
+      "id": "pilot-light",
+      "label": "Pilot light",
+      "text": "The data is replicated and live in the DR Region, and the compute is switched off until needed."
+    },
+    {
+      "id": "warm-standby",
+      "label": "Warm standby",
+      "text": "A scaled-down but working copy of the whole stack that can take requests now."
+    },
+    {
+      "id": "active-active",
+      "label": "Multi-site active-active",
+      "text": "Full capacity serves users in several Regions at once, with no failover step."
+    },
+    {
+      "id": "route53-failover",
+      "label": "Route 53 failover routing",
+      "text": "Health checks and DNS answers that move users to a standby when the primary is unhealthy."
+    }
+  ],
+  "cards": [
+    {
+      "id": "cues-resilient-01",
+      "stem": "During flash sales the checkout service gets ten times its usual orders, while the fulfilment workers handle a fixed number per minute and can take their turn later.",
+      "cue": "handle a fixed number per minute and can take their turn later",
+      "decoys": [
+        "flash sales",
+        "fulfilment workers"
+      ],
+      "pattern": "sqs",
+      "distractors": [
+        "sns-fanout",
+        "step-functions",
+        "route53-failover"
+      ],
+      "why": "Work that can wait for slower consumers belongs in a queue. A topic pushes to everyone immediately, a workflow orders steps, and DNS failover moves users between Regions."
+    },
+    {
+      "id": "cues-resilient-02",
+      "stem": "When an order is placed, the inventory, email and analytics services must each get their own copy of the event at the same time.",
+      "cue": "each get their own copy of the event at the same time",
+      "decoys": [
+        "inventory, email and analytics services",
+        "an order is placed"
+      ],
+      "pattern": "sns-fanout",
+      "distractors": [
+        "sqs",
+        "step-functions",
+        "mq"
+      ],
+      "why": "One event delivered to several consumers is a topic. A single queue gives each message to one consumer pool, and a workflow or broker is not needed."
+    },
+    {
+      "id": "cues-resilient-03",
+      "stem": "The refund process checks the card, waits for a warehouse return scan, retries failed steps and branches on the outcome.",
+      "cue": "waits for a warehouse return scan, retries failed steps and branches on the outcome",
+      "decoys": [
+        "checks the card",
+        "refund process"
+      ],
+      "pattern": "step-functions",
+      "distractors": [
+        "sqs",
+        "sns-fanout",
+        "route53-failover"
+      ],
+      "why": "Ordered steps with waits, retries and branches are a workflow. Queues and topics pass messages and don't control the order of steps."
+    },
+    {
+      "id": "cues-resilient-04",
+      "stem": "A warehouse system exchanges messages over JMS through a self-managed broker. The vendor won't change the client code, and the team wants AWS to run the broker.",
+      "cue": "The vendor won't change the client code",
+      "decoys": [
+        "self-managed broker",
+        "warehouse system"
+      ],
+      "pattern": "mq",
+      "distractors": [
+        "sqs",
+        "sns-fanout",
+        "step-functions"
+      ],
+      "why": "Clients that can't change and speak JMS need a managed broker with that protocol. SQS and SNS use AWS APIs and would require code changes."
+    },
+    {
+      "id": "cues-resilient-05",
+      "stem": "The orders database on RDS must keep running automatically if one Availability Zone fails. Reporting load is light.",
+      "cue": "keep running automatically if one Availability Zone fails",
+      "decoys": [
+        "orders database",
+        "Reporting load is light"
+      ],
+      "pattern": "multi-az",
+      "distractors": [
+        "read-replica",
+        "rds-proxy",
+        "backup-restore"
+      ],
+      "why": "Automatic failover to another AZ is Multi-AZ. A replica is promoted by hand, a proxy doesn't add failover, and restoring a backup takes far longer."
+    },
+    {
+      "id": "cues-resilient-06",
+      "stem": "Reporting queries are slowing the primary RDS database. The analysts' reports can use data that is a little behind.",
+      "cue": "Reporting queries are slowing the primary RDS database",
+      "decoys": [
+        "The analysts' reports",
+        "a little behind"
+      ],
+      "pattern": "read-replica",
+      "distractors": [
+        "multi-az",
+        "rds-proxy",
+        "warm-standby"
+      ],
+      "why": "Offloading reads is the replica job. A Multi-AZ standby in the classic deployment serves no reads, a proxy doesn't add read capacity, and a warm standby is a DR design."
+    },
+    {
+      "id": "cues-resilient-07",
+      "stem": "During the sale, thousands of short-lived Lambda connections exhaust the connection limit of an RDS for MySQL database.",
+      "cue": "thousands of short-lived Lambda connections exhaust the connection limit",
+      "decoys": [
+        "During the sale",
+        "RDS for MySQL"
+      ],
+      "pattern": "rds-proxy",
+      "distractors": [
+        "read-replica",
+        "multi-az",
+        "sqs"
+      ],
+      "why": "Too many short-lived connections is the RDS Proxy problem. Replicas and Multi-AZ don't reduce the number of connections, and a queue would delay requests rather than pool connections."
+    },
+    {
+      "id": "cues-resilient-08",
+      "stem": "The internal wiki can be down for a day and lose a day of edits after a Regional failure.",
+      "cue": "down for a day and lose a day of edits",
+      "decoys": [
+        "internal wiki",
+        "Regional failure"
+      ],
+      "pattern": "backup-restore",
+      "distractors": [
+        "pilot-light",
+        "warm-standby",
+        "active-active"
+      ],
+      "why": "A day of downtime and data loss needs only backups. Every other strategy keeps something running and costs more than the need justifies."
+    },
+    {
+      "id": "cues-resilient-09",
+      "stem": "After a Regional failure the order platform must be recovered within the hour. The team is willing to switch on the application servers during the recovery, and Noor wants the lowest cost.",
+      "cue": "switch on the application servers during the recovery",
+      "decoys": [
+        "order platform",
+        "Noor"
+      ],
+      "pattern": "pilot-light",
+      "distractors": [
+        "backup-restore",
+        "warm-standby",
+        "active-active"
+      ],
+      "why": "Data kept live with compute switched on during recovery is pilot light. Backup and restore is too slow for the hour, and warm standby and active-active run more than is needed."
+    },
+    {
+      "id": "cues-resilient-10",
+      "stem": "The checkout in a second Region must be able to take requests immediately at reduced capacity, and then scale up if the primary Region fails.",
+      "cue": "take requests immediately at reduced capacity",
+      "decoys": [
+        "checkout",
+        "second Region"
+      ],
+      "pattern": "warm-standby",
+      "distractors": [
+        "pilot-light",
+        "backup-restore",
+        "active-active"
+      ],
+      "why": "A working copy that serves requests now is warm standby. Pilot light has the compute off, backup and restore has nothing running, and active-active runs at full capacity."
+    },
+    {
+      "id": "cues-resilient-11",
+      "stem": "Noor requires that shoppers on three continents see no downtime at all if a Region fails.",
+      "cue": "no downtime at all if a Region fails",
+      "decoys": [
+        "Noor",
+        "three continents"
+      ],
+      "pattern": "active-active",
+      "distractors": [
+        "warm-standby",
+        "pilot-light",
+        "multi-az"
+      ],
+      "why": "Zero downtime for a Regional failure needs full capacity already serving in several Regions. Warm standby and pilot light need a scale-up or switch-on, and Multi-AZ survives only a single-AZ failure."
+    },
+    {
+      "id": "cues-resilient-12",
+      "stem": "The storefront runs in a primary Region and a standby Region. When the primary's health check fails, DNS should send users to the standby.",
+      "cue": "When the primary's health check fails, DNS should send users to the standby",
+      "decoys": [
+        "storefront",
+        "standby Region"
+      ],
+      "pattern": "route53-failover",
+      "distractors": [
+        "sqs",
+        "multi-az",
+        "sns-fanout"
+      ],
+      "why": "A health check that changes the DNS answer is Route 53 failover routing. Queues and topics move messages, and Multi-AZ is a database feature."
+    }
+  ]
+}

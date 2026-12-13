@@ -1,0 +1,125 @@
+{
+  "id": "dr-strategies",
+  "kind": "sort",
+  "title": "Which disaster recovery strategy?",
+  "description": "Sort descriptions, recovery profiles and Brightwater needs by the DR strategy they describe, from backup and restore to multi-site active-active.",
+  "tasks": [
+    "2.2"
+  ],
+  "buckets": [
+    {
+      "id": "backup",
+      "label": "Backup and restore"
+    },
+    {
+      "id": "pilot",
+      "label": "Pilot light"
+    },
+    {
+      "id": "warm",
+      "label": "Warm standby"
+    },
+    {
+      "id": "active",
+      "label": "Multi-site active-active"
+    }
+  ],
+  "items": [
+    {
+      "id": "dr-strategies-01",
+      "text": "Only backups and infrastructure templates exist in the second Region",
+      "bucket": "backup",
+      "why": "Nothing runs in the DR Region until you restore data and redeploy from the templates."
+    },
+    {
+      "id": "dr-strategies-02",
+      "text": "RPO is the time since the last backup, and recovery takes hours",
+      "bucket": "backup",
+      "why": "Periodic backups set the RPO, and a rebuild from scratch is the slowest recovery."
+    },
+    {
+      "id": "dr-strategies-03",
+      "text": "The internal wiki can be down for a day after a Regional failure and lose a day of edits, at the lowest cost",
+      "bucket": "backup",
+      "why": "A day of downtime and data loss is acceptable, so the cheapest strategy is enough."
+    },
+    {
+      "id": "dr-strategies-04",
+      "text": "The database is replicated and live in the second Region, but the application servers are switched off",
+      "bucket": "pilot",
+      "why": "Live data with compute off is the definition of pilot light."
+    },
+    {
+      "id": "dr-strategies-05",
+      "text": "To recover, turn on and scale the compute, then switch traffic",
+      "bucket": "pilot",
+      "why": "Someone has to switch things on first, which is the mark of pilot light."
+    },
+    {
+      "id": "dr-strategies-06",
+      "text": "Recover within the hour at low cost, with data that is nearly current",
+      "bucket": "pilot",
+      "why": "Continuous data replication keeps the RPO small, and a modest RTO allows time to start the servers."
+    },
+    {
+      "id": "dr-strategies-07",
+      "text": "A scaled-down but fully working copy of the whole stack is always running in the second Region",
+      "bucket": "warm",
+      "why": "A running copy at reduced size is warm standby."
+    },
+    {
+      "id": "dr-strategies-08",
+      "text": "The second Region can take a request right now at reduced capacity, without anyone acting",
+      "bucket": "warm",
+      "why": "If the DR Region handles requests with no action, it is warm standby, not pilot light."
+    },
+    {
+      "id": "dr-strategies-09",
+      "text": "The order platform needs a five-minute RPO and recovery in minutes: scale the standby up, then switch traffic",
+      "bucket": "warm",
+      "why": "A running standby with continuous replication meets both numbers, and scaling it up is quick."
+    },
+    {
+      "id": "dr-strategies-10",
+      "text": "Full capacity serves users in several Regions at the same time",
+      "bucket": "active",
+      "why": "Serving everywhere at full size is multi-site active-active."
+    },
+    {
+      "id": "dr-strategies-11",
+      "text": "There is no failover step: traffic simply stops going to the failed Region",
+      "bucket": "active",
+      "why": "Because every Region already serves users, the failed one is just removed from rotation."
+    },
+    {
+      "id": "dr-strategies-12",
+      "text": "Shoppers on several continents must see no downtime if a Region fails, and cost is secondary",
+      "bucket": "active",
+      "why": "Near-zero RTO and RPO justify the highest cost."
+    },
+    {
+      "id": "dr-strategies-13",
+      "text": "The highest cost of the four strategies",
+      "bucket": "active",
+      "why": "Running full capacity in several Regions all the time costs the most."
+    },
+    {
+      "id": "dr-strategies-14",
+      "text": "The lowest cost of the four strategies, with the slowest recovery",
+      "bucket": "backup",
+      "why": "Paying only for stored backups is the cheapest and the slowest to recover from."
+    },
+    {
+      "id": "dr-strategies-15",
+      "text": "The restored environment is built by deploying the infrastructure-as-code templates, then loading the latest backup",
+      "bucket": "backup",
+      "why": "When nothing is running, recovery means redeploying everything."
+    },
+    {
+      "id": "dr-strategies-16",
+      "text": "Most of the stack stays idle, but the data layer is always current in the second Region",
+      "bucket": "pilot",
+      "why": "Only the data core is kept alive, like the pilot flame of a heater."
+    }
+  ]
+}

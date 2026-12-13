@@ -1,0 +1,105 @@
+{
+  "id": "sync-or-async",
+  "kind": "sort",
+  "title": "Synchronous or asynchronous?",
+  "description": "Sort designs and behaviours by whether the caller waits for the answer (synchronous) or hands the work off and moves on (asynchronous).",
+  "tasks": [
+    "2.1"
+  ],
+  "buckets": [
+    {
+      "id": "sync",
+      "label": "Synchronous"
+    },
+    {
+      "id": "async",
+      "label": "Asynchronous"
+    }
+  ],
+  "items": [
+    {
+      "id": "sync-or-async-01",
+      "text": "The web tier calls the order service and waits for its reply before answering the shopper",
+      "bucket": "sync",
+      "why": "The caller holds the request open until the callee answers, so a slow or failed callee slows or fails the caller."
+    },
+    {
+      "id": "sync-or-async-02",
+      "text": "The shopper's browser calls an API Gateway REST API, which invokes Lambda and returns the result",
+      "bucket": "sync",
+      "why": "The client waits for the response on the same connection."
+    },
+    {
+      "id": "sync-or-async-03",
+      "text": "The web tier puts the order on an SQS queue and returns 'order received' at once",
+      "bucket": "async",
+      "why": "The caller hands the work to a queue and moves on. Workers process it later."
+    },
+    {
+      "id": "sync-or-async-04",
+      "text": "SNS publishes one message and delivers a copy to every subscriber",
+      "bucket": "async",
+      "why": "The publisher does not wait for the subscribers to process anything."
+    },
+    {
+      "id": "sync-or-async-05",
+      "text": "An EventBridge rule routes a 'stock low' event to a Lambda function",
+      "bucket": "async",
+      "why": "The producer emits the event and moves on. It does not wait for a reply from the target."
+    },
+    {
+      "id": "sync-or-async-06",
+      "text": "Kinesis Data Streams consumers read records at their own pace",
+      "bucket": "async",
+      "why": "Producers write and carry on. Each consumer reads later, when it is ready."
+    },
+    {
+      "id": "sync-or-async-07",
+      "text": "A card authorization must return approved or declined before the checkout page continues",
+      "bucket": "sync",
+      "why": "The next step depends on the answer, so the caller must wait for it."
+    },
+    {
+      "id": "sync-or-async-08",
+      "text": "The confirmation email is sent after the order is saved",
+      "bucket": "async",
+      "why": "Nothing in the order flow depends on the email being finished, so it can be handled later."
+    },
+    {
+      "id": "sync-or-async-09",
+      "text": "An Application Load Balancer forwards an HTTP request to an instance and relays the response",
+      "bucket": "sync",
+      "why": "The client waits for the instance's response."
+    },
+    {
+      "id": "sync-or-async-10",
+      "text": "A slow downstream service makes the caller slow too, and its failure becomes the caller's failure",
+      "bucket": "sync",
+      "why": "This chain reaction is the cost of tight, synchronous coupling."
+    },
+    {
+      "id": "sync-or-async-11",
+      "text": "A flash sale sends ten times the usual orders and the backlog simply waits until the workers catch up",
+      "bucket": "async",
+      "why": "A queue absorbs the spike, and consumers fall behind instead of failing."
+    },
+    {
+      "id": "sync-or-async-12",
+      "text": "Lambda is invoked with a request-response call and the caller waits for the function's result",
+      "bucket": "sync",
+      "why": "A synchronous invocation returns the function's response to the caller."
+    },
+    {
+      "id": "sync-or-async-13",
+      "text": "A manager requests a large report and is told it will be emailed when it is ready",
+      "bucket": "async",
+      "why": "The request is accepted at once and the work finishes later, which is the way to handle long jobs."
+    },
+    {
+      "id": "sync-or-async-14",
+      "text": "A new image in S3 starts a Lambda function, and S3 does not wait for the function to finish",
+      "bucket": "async",
+      "why": "The S3 event invokes the function asynchronously, so S3 doesn't wait."
+    }
+  ]
+}

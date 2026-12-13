@@ -1,0 +1,107 @@
+{
+  "id": "scale-up-or-out",
+  "kind": "sort",
+  "title": "Scale up or scale out?",
+  "description": "Sort scaling actions by whether they make one resource bigger (vertical, scale up) or add more copies of a resource (horizontal, scale out).",
+  "tasks": [
+    "2.1",
+    "3.2",
+    "3.3"
+  ],
+  "buckets": [
+    {
+      "id": "up",
+      "label": "Scale up (vertical)"
+    },
+    {
+      "id": "out",
+      "label": "Scale out (horizontal)"
+    }
+  ],
+  "items": [
+    {
+      "id": "scale-up-or-out-01",
+      "text": "Move the RDS writer to a larger instance class",
+      "bucket": "up",
+      "why": "One bigger machine is vertical scaling. A single relational writer can't be split across copies."
+    },
+    {
+      "id": "scale-up-or-out-02",
+      "text": "Add more instances to the Auto Scaling group behind the load balancer",
+      "bucket": "out",
+      "why": "More copies behind a load balancer is horizontal scaling, which is what Auto Scaling does."
+    },
+    {
+      "id": "scale-up-or-out-03",
+      "text": "Lambda runs more copies of the function at the same time as requests arrive",
+      "bucket": "out",
+      "why": "Each extra concurrent execution is another copy."
+    },
+    {
+      "id": "scale-up-or-out-04",
+      "text": "Add read replicas to take reporting queries off the primary database",
+      "bucket": "out",
+      "why": "More copies of the data, for reads only, is horizontal scaling of reads."
+    },
+    {
+      "id": "scale-up-or-out-05",
+      "text": "Switch an EC2 instance to a type with more memory",
+      "bucket": "up",
+      "why": "Bigger size for the same server is vertical scaling."
+    },
+    {
+      "id": "scale-up-or-out-06",
+      "text": "Add shards to a Kinesis data stream to carry more throughput",
+      "bucket": "out",
+      "why": "More shards run in parallel, so capacity grows by adding units."
+    },
+    {
+      "id": "scale-up-or-out-07",
+      "text": "Add nodes to an ElastiCache cluster and spread the keys across them",
+      "bucket": "out",
+      "why": "Adding nodes to partition the data is horizontal scaling."
+    },
+    {
+      "id": "scale-up-or-out-08",
+      "text": "Raise the size of an EBS volume or its provisioned IOPS",
+      "bucket": "up",
+      "why": "The same volume gets more capacity or performance, which is vertical scaling."
+    },
+    {
+      "id": "scale-up-or-out-09",
+      "text": "An ECS service runs more tasks when the request rate rises",
+      "bucket": "out",
+      "why": "More tasks are more copies of the same container."
+    },
+    {
+      "id": "scale-up-or-out-10",
+      "text": "A legacy application cannot run in several copies, so it moves to a larger server",
+      "bucket": "up",
+      "why": "When the software can't be split, the only way to add capacity is a bigger server."
+    },
+    {
+      "id": "scale-up-or-out-11",
+      "text": "DynamoDB spreads items over more partitions as the table grows",
+      "bucket": "out",
+      "why": "Data and load are spread across more units, with no single machine to enlarge."
+    },
+    {
+      "id": "scale-up-or-out-12",
+      "text": "The change needs the instance to be stopped and restarted, so there is a short outage",
+      "bucket": "up",
+      "why": "Resizing one server usually means downtime, which is a typical cost of scaling up."
+    },
+    {
+      "id": "scale-up-or-out-13",
+      "text": "Capacity is not limited by the size of any one machine, and a failed copy is simply replaced",
+      "bucket": "out",
+      "why": "Many small copies that can be replaced is the cloud-native, horizontal pattern."
+    },
+    {
+      "id": "scale-up-or-out-14",
+      "text": "The single writer database is the bottleneck for writes, so give it more CPU and memory",
+      "bucket": "up",
+      "why": "Read replicas don't add write capacity. A bigger writer is the vertical answer."
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "id": "compute",
+  "kind": "which",
+  "title": "Compute and containers: which service?",
+  "description": "Match Brightwater's compute needs to EC2, serverless, container and edge services, and to the EC2 features that change how instances run.",
+  "tasks": [
+    "2.1",
+    "3.2",
+    "4.2"
+  ],
+  "cards": [
+    {
+      "id": "compute-01",
+      "prompt": "Jonas must install a licensed search engine that needs a specific operating system, custom kernel settings and full control of the server.",
+      "answer": "ec2",
+      "distractors": [
+        "lambda",
+        "fargate",
+        "elastic-beanstalk"
+      ],
+      "why": "Control of the operating system means a virtual server you manage, which is EC2. Lambda and Fargate hide the OS, and Elastic Beanstalk manages the platform for you."
+    },
+    {
+      "id": "compute-02",
+      "prompt": "Jonas wants a group that keeps a set number of EC2 instances running, replaces any that fail a health check and spreads them across Availability Zones.",
+      "answer": "ec2-auto-scaling",
+      "distractors": [
+        "auto-scaling",
+        "batch",
+        "capacity-reservations"
+      ],
+      "why": "An Auto Scaling group is the thing that replaces unhealthy instances and balances them across AZs. AWS Auto Scaling scaling plans coordinate scaling for several resource types and don't manage the instance fleet, Batch runs queued jobs, and a Capacity Reservation only holds capacity."
+    },
+    {
+      "id": "compute-03",
+      "prompt": "A small team has a Java web application. They want to upload the code and have AWS handle capacity, load balancing, scaling and health monitoring, without writing templates.",
+      "answer": "elastic-beanstalk",
+      "distractors": [
+        "ec2",
+        "cloudformation",
+        "lambda"
+      ],
+      "why": "Beanstalk takes the code and builds and runs the environment. EC2 leaves all of that to the team, CloudFormation needs a template that describes every resource, and Lambda would mean re-architecting a web application into functions."
+    },
+    {
+      "id": "compute-04",
+      "prompt": "Rafael's team must run 20,000 independent file-conversion jobs every night. Each job runs for several hours, and AWS should provision and scale the compute for the queue of jobs.",
+      "answer": "batch",
+      "distractors": [
+        "ec2-auto-scaling",
+        "lambda",
+        "emr"
+      ],
+      "why": "Batch queues the jobs and provisions compute for them. A Lambda function can run for at most 30 minutes, EMR is for big-data frameworks such as Spark, and an Auto Scaling group would leave the job queue and scheduling for the team to build."
+    },
+    {
+      "id": "compute-05",
+      "prompt": "An image uploaded to S3 must start a thumbnail routine that runs for a few seconds. Aiko wants code that runs on that event, with no server and no container to build, and to pay only while it runs.",
+      "answer": "lambda",
+      "distractors": [
+        "ec2",
+        "fargate",
+        "batch"
+      ],
+      "why": "Code that runs in response to an event, billed only while it runs, is Lambda. Fargate needs a container image and a task definition, EC2 needs a server, and Batch is for large queues of long jobs."
+    },
+    {
+      "id": "compute-06",
+      "prompt": "The checkout service is already packaged as containers that serve requests all day. Jonas wants to run them without managing or patching any EC2 instances.",
+      "answer": "fargate",
+      "distractors": [
+        "ec2",
+        "lambda",
+        "batch"
+      ],
+      "why": "Fargate runs containers without servers to manage. Running them on EC2 means patching the instances, Lambda functions are limited to 30 minutes per invocation, and Batch is for job queues, not always-on services."
+    },
+    {
+      "id": "compute-07",
+      "prompt": "Jonas wants AWS's own container orchestrator. The team has no Kubernetes experience and doesn't need to move the workload to other platforms.",
+      "answer": "ecs",
+      "distractors": [
+        "eks",
+        "ecr",
+        "ec2"
+      ],
+      "why": "ECS is AWS's own service for running and scaling containers, with no Kubernetes to learn. EKS is Kubernetes, ECR only stores images, and EC2 alone has no orchestrator."
+    },
+    {
+      "id": "compute-08",
+      "prompt": "Brightwater's platform team already has Kubernetes manifests and Helm charts. It wants a managed control plane on AWS and the same Kubernetes API.",
+      "answer": "eks",
+      "distractors": [
+        "ecs",
+        "ecr",
+        "fargate"
+      ],
+      "why": "Existing Kubernetes manifests mean the Kubernetes API, which EKS provides as a managed service. ECS uses its own API, ECR is a registry, and Fargate is a way to run containers, not a control plane."
+    },
+    {
+      "id": "compute-09",
+      "prompt": "The build pipeline needs a private place to store and version container images that ECS and EKS can pull.",
+      "answer": "ecr",
+      "distractors": [
+        "s3",
+        "ecs",
+        "fargate"
+      ],
+      "why": "A managed registry for container images is ECR. S3 can hold files but isn't an image registry that ECS and EKS pull from natively, and ECS and Fargate run containers, they don't store images."
+    },
+    {
+      "id": "compute-10",
+      "prompt": "A warehouse must run containers on its own servers in the building, managed with the same Amazon ECS control plane and API as in the cloud, with no new hardware from AWS.",
+      "answer": "ecs-anywhere",
+      "distractors": [
+        "eks-anywhere",
+        "outposts",
+        "ecs"
+      ],
+      "why": "ECS Anywhere extends the ECS control plane to your own servers. EKS Anywhere is Kubernetes, Outposts means AWS-managed racks installed on site, and plain ECS runs only in AWS."
+    },
+    {
+      "id": "compute-11",
+      "prompt": "The platform team wants to create and operate Kubernetes clusters on its own on-premises servers, with AWS support and EKS-style tooling to manage the clusters.",
+      "answer": "eks-anywhere",
+      "distractors": [
+        "ecs-anywhere",
+        "eks-distro",
+        "eks"
+      ],
+      "why": "EKS Anywhere gives you cluster operation tooling and AWS support on your own hardware. ECS Anywhere is the container service without Kubernetes, EKS Distro is only the software, and EKS runs in AWS."
+    },
+    {
+      "id": "compute-12",
+      "prompt": "A team wants the same Kubernetes build that Amazon EKS uses, but will install, run and support it entirely on its own, with no AWS service or support involved.",
+      "answer": "eks-distro",
+      "distractors": [
+        "eks-anywhere",
+        "eks",
+        "ecs-anywhere"
+      ],
+      "why": "EKS Distro is the Kubernetes distribution itself, free to run yourself. EKS Anywhere adds cluster tooling and support, EKS is a managed service in AWS, and ECS Anywhere is not Kubernetes."
+    },
+    {
+      "id": "compute-13",
+      "prompt": "Packing-line software in a Brightwater warehouse needs single-digit-millisecond latency to local machines and must process data on site, using AWS APIs on AWS-managed hardware installed in the building.",
+      "answer": "outposts",
+      "distractors": [
+        "wavelength",
+        "vmware-cloud",
+        "ecs-anywhere"
+      ],
+      "why": "AWS-managed racks installed in your own data centre are Outposts. Wavelength sits in telecom 5G networks, VMware Cloud on AWS runs in AWS, and ECS Anywhere uses your own servers rather than AWS-managed hardware."
+    },
+    {
+      "id": "compute-14",
+      "prompt": "A mobile augmented-reality feature lets shoppers try on gear over 5G. It needs single-digit-millisecond latency, with compute inside the telecom provider's network.",
+      "answer": "wavelength",
+      "distractors": [
+        "outposts",
+        "cloudfront",
+        "ec2"
+      ],
+      "why": "Compute embedded in the telecom provider's 5G network is Wavelength. Outposts sits in your own building, CloudFront caches content but doesn't run compute for the app, and EC2 in a Region is too far for that latency."
+    },
+    {
+      "id": "compute-15",
+      "prompt": "A subsidiary runs hundreds of vSphere virtual machines. It wants to move them to AWS and keep its VMware tools and processes, with no re-architecting.",
+      "answer": "vmware-cloud",
+      "distractors": [
+        "application-migration",
+        "ec2",
+        "outposts"
+      ],
+      "why": "Keeping VMware tools and vSphere operations is the VMware Cloud on AWS case. Application Migration Service and plain EC2 turn the virtual machines into EC2 instances, so the team would leave VMware, and Outposts is AWS hardware installed on site."
+    },
+    {
+      "id": "compute-16",
+      "prompt": "A developer wants to browse a catalogue of ready-made serverless applications, deploy one, and publish their own app for others to find.",
+      "answer": "serverless-application-repository",
+      "distractors": [
+        "service-catalog",
+        "cloudformation",
+        "lambda"
+      ],
+      "why": "The Serverless Application Repository is for finding, sharing and deploying ready-made serverless apps. Service Catalog lists infrastructure templates a company has approved, CloudFormation builds stacks from your own template, and Lambda runs code."
+    },
+    {
+      "id": "compute-17",
+      "prompt": "Rafael's web servers run open-source software with Arm builds. Bea wants better price performance with the least change.",
+      "answer": "graviton",
+      "distractors": [
+        "ec2-instance-types",
+        "spot-instances",
+        "reserved-instances"
+      ],
+      "why": "AWS Graviton Arm processors give better price performance for compatible software. Instance type families describe the choices in general, Spot can be interrupted, and Reserved Instances only discount a configuration you already run."
+    },
+    {
+      "id": "compute-18",
+      "prompt": "A tightly coupled simulation across 16 instances needs the lowest network latency and highest throughput between nodes, and may sit in one Availability Zone.",
+      "answer": "placement-groups",
+      "distractors": [
+        "ec2-instance-types",
+        "capacity-reservations",
+        "dedicated-hosts"
+      ],
+      "why": "A cluster placement group packs instances close together for low latency. Instance types set size and CPU, a Capacity Reservation holds capacity but not location, and Dedicated Hosts give a whole physical server."
+    },
+    {
+      "id": "compute-19",
+      "prompt": "Nightly image rendering can be stopped and restarted at any time. Bea wants the lowest price for the instances.",
+      "answer": "spot-instances",
+      "distractors": [
+        "reserved-instances",
+        "on-demand-instances",
+        "capacity-reservations"
+      ],
+      "why": "Interruptible work is the Spot case, with the steepest discount on spare capacity. Reserved Instances need a one- or three-year commitment, On-Demand costs more, and a Capacity Reservation adds cost to hold capacity."
+    },
+    {
+      "id": "compute-20",
+      "prompt": "A licence for existing database software is priced per physical socket, so the instances must run on a whole physical server that Brightwater can see.",
+      "answer": "dedicated-hosts",
+      "distractors": [
+        "capacity-reservations",
+        "reserved-instances",
+        "ec2-instance-types"
+      ],
+      "why": "A Dedicated Host is a whole physical server, which is what per-socket and per-core licences need. Reservations and instance types don't expose the physical server."
+    }
+  ]
+}

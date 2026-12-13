@@ -1,0 +1,178 @@
+{
+  "id": "databases",
+  "kind": "which",
+  "title": "Databases: which service?",
+  "description": "Match Brightwater's data needs to relational, NoSQL, graph and cache services, and to the RDS and DynamoDB features that add availability, read scale or capacity control.",
+  "tasks": [
+    "3.3",
+    "2.2",
+    "2.1"
+  ],
+  "cards": [
+    {
+      "id": "databases-01",
+      "prompt": "Jonas needs a managed Microsoft SQL Server database. AWS should handle patching and backups, and the application must not be rewritten.",
+      "answer": "rds",
+      "distractors": [
+        "aurora",
+        "dynamodb",
+        "documentdb"
+      ],
+      "why": "RDS offers SQL Server as a managed engine. Aurora is compatible only with MySQL and PostgreSQL, and DynamoDB and DocumentDB would mean rewriting the application."
+    },
+    {
+      "id": "databases-02",
+      "prompt": "The orders database must be a MySQL-compatible relational engine built for the cloud, with storage copied across three Availability Zones.",
+      "answer": "aurora",
+      "distractors": [
+        "rds",
+        "dynamodb",
+        "neptune"
+      ],
+      "why": "Storage replicated across three AZs is the Aurora design. A standard RDS MySQL instance keeps its storage in one AZ unless Multi-AZ is added, and DynamoDB and Neptune are not relational MySQL engines."
+    },
+    {
+      "id": "databases-03",
+      "prompt": "A staging reporting database is busy only a few hours a day. Its capacity should follow demand and be able to scale to 0 ACUs when idle.",
+      "answer": "aurora-serverless",
+      "distractors": [
+        "aurora",
+        "rds",
+        "elasticache"
+      ],
+      "why": "Aurora Serverless v2 scales in ACUs and can pause at 0 when idle. A provisioned Aurora cluster and an RDS instance keep their size and cost, and ElastiCache is a cache, not a database for reports."
+    },
+    {
+      "id": "databases-04",
+      "prompt": "The shopping cart needs a key-value store with single-digit-millisecond responses that absorbs flash-sale spikes, with no servers or capacity planning.",
+      "answer": "dynamodb",
+      "distractors": [
+        "rds",
+        "elasticache",
+        "documentdb"
+      ],
+      "why": "A serverless key-value database at any scale is DynamoDB. RDS has instances to size, ElastiCache holds data in memory and isn't the system of record, and DocumentDB is a document database on clusters."
+    },
+    {
+      "id": "databases-05",
+      "prompt": "The catalogue team stores JSON product documents and uses MongoDB drivers. It wants a managed database that keeps the same API.",
+      "answer": "documentdb",
+      "distractors": [
+        "dynamodb",
+        "rds",
+        "neptune"
+      ],
+      "why": "Compatibility with the MongoDB API is the DocumentDB feature. DynamoDB has its own API, RDS is relational, and Neptune stores graphs."
+    },
+    {
+      "id": "databases-06",
+      "prompt": "A team has an application written for Apache Cassandra and uses CQL. It wants a serverless, managed database with the same query language.",
+      "answer": "keyspaces",
+      "distractors": [
+        "dynamodb",
+        "documentdb",
+        "neptune"
+      ],
+      "why": "Keyspaces is the managed Cassandra-compatible database. DynamoDB uses a different API, DocumentDB speaks MongoDB, and Neptune is a graph database."
+    },
+    {
+      "id": "databases-07",
+      "prompt": "A recommendation engine and a fraud check must follow relationships between customers, devices and cards, several hops deep.",
+      "answer": "neptune",
+      "distractors": [
+        "rds",
+        "dynamodb",
+        "documentdb"
+      ],
+      "why": "Highly connected data and multi-hop relationships are what a graph database is for. Joining many tables in RDS gets slow and awkward, and DynamoDB and DocumentDB don't traverse relationships."
+    },
+    {
+      "id": "databases-08",
+      "prompt": "Brightwater's RDS for MySQL catalogue database runs the same queries thousands of times a minute. Jonas wants an in-memory cache to return them in microseconds.",
+      "answer": "elasticache",
+      "distractors": [
+        "dax",
+        "read-replicas",
+        "rds-proxy"
+      ],
+      "why": "A general in-memory cache in front of RDS is ElastiCache. DAX works only with DynamoDB, read replicas still read from disk in milliseconds, and RDS Proxy pools connections without caching results."
+    },
+    {
+      "id": "databases-09",
+      "prompt": "Reads of product prices from a DynamoDB table must drop from milliseconds to microseconds, using a cache that speaks the DynamoDB API.",
+      "answer": "dax",
+      "distractors": [
+        "elasticache",
+        "rds-proxy",
+        "read-replicas"
+      ],
+      "why": "DAX is the in-memory cache built for DynamoDB. ElastiCache needs custom caching code, and RDS Proxy and read replicas are RDS features that don't apply to DynamoDB."
+    },
+    {
+      "id": "databases-10",
+      "prompt": "The orders database on RDS must keep running automatically, without manual steps, if one Availability Zone fails.",
+      "answer": "rds-multi-az",
+      "distractors": [
+        "read-replicas",
+        "rds-proxy",
+        "aurora-global-database"
+      ],
+      "why": "A standby in another AZ with automatic failover is Multi-AZ. A read replica is promoted by hand, RDS Proxy only pools connections, and Aurora Global Database is for another Region."
+    },
+    {
+      "id": "databases-11",
+      "prompt": "Reporting queries slow down the primary RDS database. Analysts can accept results that are slightly behind the primary.",
+      "answer": "read-replicas",
+      "distractors": [
+        "rds-multi-az",
+        "rds-proxy",
+        "dax"
+      ],
+      "why": "Read-only, asynchronous copies take reads off the primary, and slightly stale results are fine. A Multi-AZ standby in the classic deployment serves no reads, RDS Proxy doesn't add read capacity, and DAX is for DynamoDB."
+    },
+    {
+      "id": "databases-12",
+      "prompt": "During a sale, thousands of short-lived Lambda connections exhaust the connection limit of an RDS database.",
+      "answer": "rds-proxy",
+      "distractors": [
+        "read-replicas",
+        "elasticache",
+        "rds-multi-az"
+      ],
+      "why": "RDS Proxy pools and shares connections so many short-lived clients don't overwhelm the database. Replicas and a cache spread reads, and Multi-AZ doesn't change the number of connections."
+    },
+    {
+      "id": "databases-13",
+      "prompt": "An Aurora cluster needs read-only copies in a second Region with typical lag under a second, local reads there, and a way to promote the copy if the Region fails.",
+      "answer": "aurora-global-database",
+      "distractors": [
+        "read-replicas",
+        "rds-multi-az",
+        "aurora-serverless"
+      ],
+      "why": "Aurora Global Database replicates at the storage level to secondary Regions for DR and local reads. RDS read replicas are a different engine feature with more lag, Multi-AZ stays in one Region, and Serverless changes capacity, not Regions."
+    },
+    {
+      "id": "databases-14",
+      "prompt": "A DynamoDB table must accept writes in two Regions at once, with changes replicated between them.",
+      "answer": "dynamodb",
+      "distractors": [
+        "aurora-global-database",
+        "rds",
+        "read-replicas"
+      ],
+      "why": "DynamoDB global tables are multi-active: every replica takes reads and writes. Aurora Global Database has one writer Region, and RDS and read replicas have a single primary."
+    },
+    {
+      "id": "databases-15",
+      "prompt": "The cart table is quiet for days and then takes thousands of requests per second. Bea wants to pay per request and not set read and write units.",
+      "answer": "dynamodb-capacity-modes",
+      "distractors": [
+        "dax",
+        "elasticache",
+        "aurora-serverless"
+      ],
+      "why": "On-demand capacity mode bills per request with nothing to forecast. DAX and ElastiCache reduce read latency and don't change how capacity is billed, and Aurora Serverless is a relational option."
+    }
+  ]
+}

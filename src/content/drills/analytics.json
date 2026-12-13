@@ -1,0 +1,176 @@
+{
+  "id": "analytics",
+  "kind": "which",
+  "title": "Analytics: which service?",
+  "description": "Match Brightwater's data lake, warehouse, search, streaming-analytics and reporting needs to the right analytics service.",
+  "tasks": [
+    "3.5"
+  ],
+  "cards": [
+    {
+      "id": "analytics-01",
+      "prompt": "Analysts run occasional SQL queries on CSV and Parquet files already in S3. They want no servers to manage and no data to load.",
+      "answer": "athena",
+      "distractors": [
+        "redshift",
+        "emr",
+        "glue"
+      ],
+      "why": "Athena queries data in S3 directly with SQL and no servers. Redshift needs data loaded into a warehouse, EMR needs clusters, and Glue prepares data rather than answering queries."
+    },
+    {
+      "id": "analytics-02",
+      "prompt": "The finance team's dashboards run complex joins over terabytes of structured sales data all day, for many users at once.",
+      "answer": "redshift",
+      "distractors": [
+        "athena",
+        "emr",
+        "opensearch"
+      ],
+      "why": "A managed data warehouse for heavy, repeated SQL analytics is Redshift. Athena suits occasional queries, EMR runs big-data frameworks, and OpenSearch is for search and logs."
+    },
+    {
+      "id": "analytics-03",
+      "prompt": "Rafael needs a serverless service that discovers schemas, keeps a data catalog and transforms raw files in an extract-transform-load job.",
+      "answer": "glue",
+      "distractors": [
+        "emr",
+        "data-pipeline",
+        "athena"
+      ],
+      "why": "Glue discovers, catalogs and transforms data without servers. EMR is a cluster you size, Data Pipeline schedules jobs but doesn't catalog data, and Athena only queries."
+    },
+    {
+      "id": "analytics-04",
+      "prompt": "The data team has existing Spark and Hadoop jobs and wants to run them on managed clusters.",
+      "answer": "emr",
+      "distractors": [
+        "glue",
+        "athena",
+        "redshift"
+      ],
+      "why": "Existing Spark and Hadoop frameworks run on EMR. Glue is serverless ETL with its own jobs, Athena runs SQL, and Redshift is a warehouse."
+    },
+    {
+      "id": "analytics-05",
+      "prompt": "Access to the S3 data lake must be controlled in one place, down to the column, for several teams.",
+      "answer": "lake-formation",
+      "distractors": [
+        "glue",
+        "athena",
+        "iam"
+      ],
+      "why": "Lake Formation manages fine-grained access to a data lake from one place. Glue prepares data, Athena queries it, and IAM policies would have to be repeated everywhere."
+    },
+    {
+      "id": "analytics-06",
+      "prompt": "Brightwater wants full-text search and log analytics with dashboards, on a managed service.",
+      "answer": "opensearch",
+      "distractors": [
+        "athena",
+        "redshift",
+        "cloudwatch"
+      ],
+      "why": "Managed search and log analytics are OpenSearch Service. Athena and Redshift answer SQL queries, and CloudWatch monitors metrics and logs but isn't a search engine."
+    },
+    {
+      "id": "analytics-07",
+      "prompt": "Business users need dashboards and BI reports over company data, built without writing code.",
+      "answer": "quick",
+      "distractors": [
+        "athena",
+        "opensearch",
+        "managed-grafana"
+      ],
+      "why": "Dashboards for business users are what Quick provides. Athena runs queries, OpenSearch is for search, and Managed Grafana visualizes operational metrics."
+    },
+    {
+      "id": "analytics-08",
+      "prompt": "The marketing team wants to subscribe to third-party datasets, such as weather data, and use them in its analysis.",
+      "answer": "data-exchange",
+      "distractors": [
+        "s3",
+        "athena",
+        "lake-formation"
+      ],
+      "why": "Finding and subscribing to third-party datasets is AWS Data Exchange. S3 stores data, Athena queries it, and Lake Formation controls access."
+    },
+    {
+      "id": "analytics-09",
+      "prompt": "A legacy pipeline definition schedules data movement and processing jobs between AWS services and on-premises sources at set times.",
+      "answer": "data-pipeline",
+      "distractors": [
+        "glue",
+        "datasync",
+        "step-functions"
+      ],
+      "why": "Scheduling data movement and processing jobs between AWS and on-premises sources is what Data Pipeline does. Glue is serverless ETL with a catalog, DataSync copies files and objects, and Step Functions orchestrates AWS service calls."
+    },
+    {
+      "id": "analytics-10",
+      "prompt": "Real-time analysis of the order stream, with sliding windows, must run as an Apache Flink application with no cluster to manage.",
+      "answer": "managed-flink",
+      "distractors": [
+        "firehose",
+        "athena",
+        "emr"
+      ],
+      "why": "Managed Service for Apache Flink processes streams in real time. Firehose delivers data without analysis, Athena queries stored data, and EMR needs clusters."
+    },
+    {
+      "id": "analytics-11",
+      "prompt": "Analysts query the load balancer's access logs in S3 a few times a month and want to pay per query.",
+      "answer": "athena",
+      "distractors": [
+        "redshift",
+        "opensearch",
+        "emr"
+      ],
+      "why": "Occasional queries on files in S3, paid per query, are the Athena case. A Redshift cluster and an OpenSearch domain run continuously, and EMR needs a cluster."
+    },
+    {
+      "id": "analytics-12",
+      "prompt": "Clickstream data must flow into Amazon Redshift without writing consumer code.",
+      "answer": "firehose",
+      "distractors": [
+        "managed-flink",
+        "kinesis",
+        "glue"
+      ],
+      "why": "Firehose delivers streaming data to Redshift, S3 and OpenSearch with no consumers to write. Managed Flink analyzes streams, Kinesis Data Streams needs a consumer, and Glue runs batch jobs."
+    },
+    {
+      "id": "analytics-13",
+      "prompt": "Shoppers need search-as-you-type over the product catalogue, with relevance ranking.",
+      "answer": "opensearch",
+      "distractors": [
+        "dynamodb",
+        "athena",
+        "documentdb"
+      ],
+      "why": "Full-text search with relevance is OpenSearch. DynamoDB and DocumentDB look up items by key or document, and Athena runs SQL over files."
+    },
+    {
+      "id": "analytics-14",
+      "prompt": "A scheduled serverless job must convert JSON files in S3 to Parquet so queries get cheaper.",
+      "answer": "glue",
+      "distractors": [
+        "athena",
+        "emr",
+        "lambda"
+      ],
+      "why": "Glue runs serverless ETL jobs that transform file formats. Athena queries but doesn't run scheduled transformations, EMR needs a cluster, and Lambda is limited to 30 minutes for large files."
+    },
+    {
+      "id": "analytics-15",
+      "prompt": "A very large Spark job needs custom libraries on a cluster that the data engineers size and control.",
+      "answer": "emr",
+      "distractors": [
+        "glue",
+        "athena",
+        "redshift"
+      ],
+      "why": "EMR gives cluster-level control for big-data frameworks. Glue hides the infrastructure, Athena runs SQL, and Redshift is a SQL warehouse."
+    }
+  ]
+}

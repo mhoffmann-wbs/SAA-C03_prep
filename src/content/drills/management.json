@@ -1,0 +1,234 @@
+{
+  "id": "management",
+  "kind": "which",
+  "title": "Management and governance: which service?",
+  "description": "Match Brightwater's monitoring, auditing, automation, multi-account and governance needs to the management and developer tools.",
+  "tasks": [
+    "1.1",
+    "1.3",
+    "2.2",
+    "4.1"
+  ],
+  "cards": [
+    {
+      "id": "management-01",
+      "prompt": "Jonas wants scaling plans that scale EC2 instances, ECS tasks, DynamoDB capacity and Aurora replicas together from one place.",
+      "answer": "auto-scaling",
+      "distractors": [
+        "ec2-auto-scaling",
+        "cloudwatch",
+        "compute-optimizer"
+      ],
+      "why": "AWS Auto Scaling sets up scaling for several resource types from scaling plans. An EC2 Auto Scaling group covers only instances, CloudWatch gives the metrics but doesn't scale, and Compute Optimizer only recommends sizes."
+    },
+    {
+      "id": "management-02",
+      "prompt": "An engineer wants to automate account tasks with scripts run from a terminal.",
+      "answer": "cli",
+      "distractors": [
+        "management-console",
+        "cloudformation",
+        "systems-manager"
+      ],
+      "why": "The CLI controls services from a command line and in scripts. The console is a web interface, CloudFormation builds from templates, and Systems Manager operates servers."
+    },
+    {
+      "id": "management-03",
+      "prompt": "The same stack of VPC, load balancer and database must be created identically in three Regions from one template.",
+      "answer": "cloudformation",
+      "distractors": [
+        "elastic-beanstalk",
+        "service-catalog",
+        "systems-manager"
+      ],
+      "why": "Infrastructure as code from a template is CloudFormation. Beanstalk deploys web applications, Service Catalog publishes approved templates, and Systems Manager operates running servers."
+    },
+    {
+      "id": "management-04",
+      "prompt": "Aiko needs to find out who deleted a security group last Tuesday, and from which IP address.",
+      "answer": "cloudtrail",
+      "distractors": [
+        "cloudwatch",
+        "config",
+        "x-ray"
+      ],
+      "why": "CloudTrail records who did what through API calls and console actions. CloudWatch holds metrics and logs, Config records how a resource's configuration changed rather than who made the call, and X-Ray traces requests."
+    },
+    {
+      "id": "management-05",
+      "prompt": "The platform team needs an alarm that fires when average CPU on the web fleet stays above 80 percent, plus a dashboard.",
+      "answer": "cloudwatch",
+      "distractors": [
+        "cloudtrail",
+        "x-ray",
+        "config"
+      ],
+      "why": "Metrics, alarms and dashboards are CloudWatch. CloudTrail logs API calls, X-Ray traces requests, and Config checks configuration."
+    },
+    {
+      "id": "management-06",
+      "prompt": "Bea wants recommendations to move overprovisioned instances to smaller sizes, based on measured utilization.",
+      "answer": "compute-optimizer",
+      "distractors": [
+        "cost-explorer",
+        "budgets",
+        "health-dashboard"
+      ],
+      "why": "Compute Optimizer recommends better-sized resources from usage. Cost Explorer shows spend, Budgets alerts on spend, and the Health Dashboard shows AWS service events."
+    },
+    {
+      "id": "management-07",
+      "prompt": "Aiko needs to see how a resource's configuration changed over time and flag any unencrypted EBS volume against a rule.",
+      "answer": "config",
+      "distractors": [
+        "cloudtrail",
+        "cloudwatch",
+        "inspector"
+      ],
+      "why": "Config records configuration over time and checks it against rules. CloudTrail records API calls, CloudWatch monitors metrics, and Inspector scans for software vulnerabilities."
+    },
+    {
+      "id": "management-08",
+      "prompt": "Noor wants a secure multi-account landing zone set up for Brightwater, with preconfigured guardrails.",
+      "answer": "control-tower",
+      "distractors": [
+        "organizations",
+        "service-catalog",
+        "iam-identity-center"
+      ],
+      "why": "Control Tower sets up and governs a landing zone with preconfigured controls. Organizations manages accounts but doesn't build the environment, Service Catalog lists templates, and Identity Center handles sign-in."
+    },
+    {
+      "id": "management-09",
+      "prompt": "Jonas wants to see AWS service events and planned maintenance that affect Brightwater's own resources.",
+      "answer": "health-dashboard",
+      "distractors": [
+        "cloudwatch",
+        "cloudtrail",
+        "well-architected-tool"
+      ],
+      "why": "The Health Dashboard shows AWS events that affect your resources. CloudWatch monitors your metrics, CloudTrail logs your API calls, and the Well-Architected Tool reviews designs."
+    },
+    {
+      "id": "management-10",
+      "prompt": "The licensing team must track Microsoft and Oracle licences used across AWS and on-premises servers.",
+      "answer": "license-manager",
+      "distractors": [
+        "dedicated-hosts",
+        "config",
+        "systems-manager"
+      ],
+      "why": "License Manager tracks software licences across AWS and on premises. Dedicated Hosts only provide physical servers, Config records configuration, and Systems Manager patches servers."
+    },
+    {
+      "id": "management-11",
+      "prompt": "The SRE team wants Grafana dashboards that combine CloudWatch metrics and other data sources, without running Grafana servers.",
+      "answer": "managed-grafana",
+      "distractors": [
+        "cloudwatch",
+        "quick",
+        "managed-prometheus"
+      ],
+      "why": "Managed Grafana provides dashboards over many data sources. CloudWatch has its own dashboards for its data, Quick is for business reports, and Managed Prometheus stores container metrics."
+    },
+    {
+      "id": "management-12",
+      "prompt": "The EKS team wants Prometheus-compatible monitoring of container metrics without running Prometheus servers.",
+      "answer": "managed-prometheus",
+      "distractors": [
+        "cloudwatch",
+        "managed-grafana",
+        "x-ray"
+      ],
+      "why": "Managed Prometheus stores and queries Prometheus-style container metrics. CloudWatch uses its own metrics model, Managed Grafana only visualizes, and X-Ray traces requests."
+    },
+    {
+      "id": "management-13",
+      "prompt": "A new team member wants to explore AWS services through a web interface, with point-and-click.",
+      "answer": "management-console",
+      "distractors": [
+        "cli",
+        "cloudformation",
+        "systems-manager"
+      ],
+      "why": "The web interface for using AWS is the Management Console. The CLI is text-based, CloudFormation uses templates, and Systems Manager operates servers."
+    },
+    {
+      "id": "management-14",
+      "prompt": "Noor wants many AWS accounts managed centrally, with one consolidated bill and policies such as SCPs applied to groups of accounts.",
+      "answer": "organizations",
+      "distractors": [
+        "control-tower",
+        "iam-identity-center",
+        "ram"
+      ],
+      "why": "Organizations manages many accounts with consolidated billing and policies. Control Tower builds a landing zone on top, Identity Center handles sign-in, and RAM shares resources."
+    },
+    {
+      "id": "management-15",
+      "prompt": "A platform team wants to publish standard templates for containers and serverless apps, which developers use to deploy without asking for help.",
+      "answer": "proton",
+      "distractors": [
+        "service-catalog",
+        "cloudformation",
+        "elastic-beanstalk"
+      ],
+      "why": "Proton lets platform teams publish templates that developers deploy for containers and serverless apps. Service Catalog lists approved infrastructure products, CloudFormation is the template engine, and Beanstalk deploys web apps from code."
+    },
+    {
+      "id": "management-16",
+      "prompt": "Teams should launch approved infrastructure products, such as an EC2 and RDS stack, from a catalogue that the platform team controls.",
+      "answer": "service-catalog",
+      "distractors": [
+        "cloudformation",
+        "control-tower",
+        "organizations"
+      ],
+      "why": "Service Catalog publishes approved products that teams launch themselves. CloudFormation has no catalogue of approved products, Control Tower builds the landing zone, and Organizations manages accounts."
+    },
+    {
+      "id": "management-17",
+      "prompt": "Jonas must patch 200 instances and run a command on all of them without opening SSH, and keep an inventory.",
+      "answer": "systems-manager",
+      "distractors": [
+        "cloudformation",
+        "config",
+        "cloudwatch"
+      ],
+      "why": "Systems Manager patches, runs commands and keeps inventory on servers at scale. CloudFormation provisions resources, Config checks configuration, and CloudWatch monitors metrics."
+    },
+    {
+      "id": "management-18",
+      "prompt": "Brightwater wants to review a workload against the six pillars and track the fixes over time.",
+      "answer": "well-architected-tool",
+      "distractors": [
+        "compute-optimizer",
+        "security-hub",
+        "health-dashboard"
+      ],
+      "why": "The Well-Architected Tool reviews workloads against the framework. Compute Optimizer recommends sizes, Security Hub reports security findings, and the Health Dashboard shows AWS events."
+    },
+    {
+      "id": "management-19",
+      "prompt": "A request goes through API Gateway, Lambda and DynamoDB, and Jonas needs to see which step is slow and where errors occur.",
+      "answer": "x-ray",
+      "distractors": [
+        "cloudwatch",
+        "cloudtrail",
+        "config"
+      ],
+      "why": "X-Ray traces a request across services to find errors and slow spots. CloudWatch gives metrics and logs per service, CloudTrail logs API calls, and Config records configuration."
+    },
+    {
+      "id": "management-20",
+      "prompt": "The application must read configuration values such as endpoints and feature flags at start-up, stored as plain or encrypted parameters, as cheaply as possible.",
+      "answer": "parameter-store",
+      "distractors": [
+        "secrets-manager",
+        "kms",
+        "config"
+      ],
+      "why": "Parameter Store, part of Systems Manager, holds configuration values as plain or SecureString (KMS-encrypted) parameters, and its standard tier is free. Secrets Manager is for secrets that rotate, KMS manages keys, and Config records resource configuration."
+    }
+  ]
+}

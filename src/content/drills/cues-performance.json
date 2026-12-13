@@ -1,0 +1,269 @@
+{
+  "id": "cues-performance",
+  "kind": "cue",
+  "title": "Performance cues",
+  "description": "Find the phrase that decides a performance question, such as shared files, repeat requests, UDP traffic or replayable streams, then the design it points to.",
+  "tasks": [
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+  ],
+  "patterns": [
+    {
+      "id": "efs",
+      "label": "Amazon EFS",
+      "text": "A shared, elastic NFS file system that many Linux instances can mount at once, across Availability Zones."
+    },
+    {
+      "id": "fsx-lustre",
+      "label": "FSx for Lustre",
+      "text": "A parallel file system for high-performance compute, which can link to an S3 bucket."
+    },
+    {
+      "id": "cloudfront",
+      "label": "CloudFront cache",
+      "text": "Edge locations cache content close to users, so repeat requests don't reach the origin."
+    },
+    {
+      "id": "global-accelerator",
+      "label": "Global Accelerator",
+      "text": "Routes TCP and UDP traffic over the AWS global network to the nearest healthy endpoint, through fixed IP addresses."
+    },
+    {
+      "id": "elasticache",
+      "label": "ElastiCache",
+      "text": "A managed in-memory cache for repeated queries, with microsecond reads."
+    },
+    {
+      "id": "dax",
+      "label": "DynamoDB Accelerator (DAX)",
+      "text": "An in-memory cache built for DynamoDB that cuts read latency to microseconds."
+    },
+    {
+      "id": "placement-cluster",
+      "label": "Cluster placement group",
+      "text": "Packs instances close together in one Availability Zone for the lowest network latency between nodes."
+    },
+    {
+      "id": "kinesis",
+      "label": "Kinesis Data Streams",
+      "text": "A continuous, ordered stream that several consumers can read, with replay."
+    },
+    {
+      "id": "athena",
+      "label": "Athena",
+      "text": "Serverless SQL on files in S3, paid per query."
+    },
+    {
+      "id": "redshift",
+      "label": "Redshift",
+      "text": "A managed data warehouse for heavy, repeated SQL analytics on structured data."
+    },
+    {
+      "id": "direct-connect",
+      "label": "Direct Connect",
+      "text": "A dedicated private link from your premises to AWS, with consistent latency."
+    },
+    {
+      "id": "dynamodb-ondemand",
+      "label": "DynamoDB on-demand mode",
+      "text": "Pay per request with nothing to forecast, so capacity follows unpredictable traffic."
+    }
+  ],
+  "cards": [
+    {
+      "id": "cues-performance-01",
+      "stem": "Six Linux web servers in three Availability Zones must all read and write the same uploaded files through a shared mount.",
+      "cue": "all read and write the same uploaded files through a shared mount",
+      "decoys": [
+        "Six Linux web servers",
+        "three Availability Zones"
+      ],
+      "pattern": "efs",
+      "distractors": [
+        "fsx-lustre",
+        "dax",
+        "athena"
+      ],
+      "why": "A shared file system for many instances is EFS. Lustre is for high-throughput compute clusters, and DAX and Athena aren't file systems."
+    },
+    {
+      "id": "cues-performance-02",
+      "stem": "A pricing-model training cluster needs a parallel file system with hundreds of GB/s of throughput over data that lives in S3.",
+      "cue": "a parallel file system with hundreds of GB/s of throughput",
+      "decoys": [
+        "training cluster",
+        "lives in S3"
+      ],
+      "pattern": "fsx-lustre",
+      "distractors": [
+        "efs",
+        "athena",
+        "redshift"
+      ],
+      "why": "Parallel throughput for compute clusters is Lustre. EFS is a shared NFS file system, and Athena and Redshift run SQL."
+    },
+    {
+      "id": "cues-performance-03",
+      "stem": "Product images stored in a bucket in Virginia load slowly for shoppers in Australia and Europe, and the same images are requested again and again.",
+      "cue": "the same images are requested again and again",
+      "decoys": [
+        "bucket in Virginia",
+        "Australia and Europe"
+      ],
+      "pattern": "cloudfront",
+      "distractors": [
+        "global-accelerator",
+        "direct-connect",
+        "elasticache"
+      ],
+      "why": "Repeated requests for the same content are what a cache serves from the edge. Global Accelerator caches nothing, Direct Connect is a private link, and ElastiCache sits in front of a database."
+    },
+    {
+      "id": "cues-performance-04",
+      "stem": "A live-auction app uses UDP traffic from users worldwide. Jonas wants it to travel over the AWS global network, with fixed IP addresses.",
+      "cue": "UDP traffic from users worldwide",
+      "decoys": [
+        "live-auction app",
+        "fixed IP addresses"
+      ],
+      "pattern": "global-accelerator",
+      "distractors": [
+        "cloudfront",
+        "direct-connect",
+        "elasticache"
+      ],
+      "why": "UDP traffic that nothing can cache is the Global Accelerator case. CloudFront serves HTTP content, so its static IP addresses don't help, and Direct Connect and ElastiCache don't route user traffic."
+    },
+    {
+      "id": "cues-performance-05",
+      "stem": "The product page runs the same expensive queries against an RDS database thousands of times a minute, and the results change only every few minutes.",
+      "cue": "the same expensive queries against an RDS database thousands of times a minute",
+      "decoys": [
+        "product page",
+        "change only every few minutes"
+      ],
+      "pattern": "elasticache",
+      "distractors": [
+        "dax",
+        "athena",
+        "redshift"
+      ],
+      "why": "Repeated queries against RDS are what an in-memory cache absorbs. DAX works only with DynamoDB, and Athena and Redshift answer analytical queries."
+    },
+    {
+      "id": "cues-performance-06",
+      "stem": "Reads of product prices from a DynamoDB table must drop from milliseconds to microseconds, and the team doesn't want to change the data model.",
+      "cue": "from a DynamoDB table must drop from milliseconds to microseconds",
+      "decoys": [
+        "data model",
+        "product prices"
+      ],
+      "pattern": "dax",
+      "distractors": [
+        "elasticache",
+        "dynamodb-ondemand",
+        "cloudfront"
+      ],
+      "why": "A cache built for DynamoDB that keeps the same model is DAX. ElastiCache needs custom caching code, on-demand mode changes billing, and CloudFront caches web content."
+    },
+    {
+      "id": "cues-performance-07",
+      "stem": "A tightly coupled simulation across 16 instances needs the lowest network latency and highest throughput between nodes, and may sit in one Availability Zone.",
+      "cue": "lowest network latency and highest throughput between nodes",
+      "decoys": [
+        "16 instances",
+        "simulation"
+      ],
+      "pattern": "placement-cluster",
+      "distractors": [
+        "fsx-lustre",
+        "cloudfront",
+        "direct-connect"
+      ],
+      "why": "Instances close together in one AZ give the lowest latency between nodes. Lustre is storage, and CloudFront and Direct Connect aren't about links between instances."
+    },
+    {
+      "id": "cues-performance-08",
+      "stem": "Clickstream events arrive continuously at high volume. Several teams must read the same records independently, in order, and replay yesterday's data.",
+      "cue": "read the same records independently, in order, and replay yesterday's data",
+      "decoys": [
+        "Clickstream events",
+        "high volume"
+      ],
+      "pattern": "kinesis",
+      "distractors": [
+        "athena",
+        "redshift",
+        "dynamodb-ondemand"
+      ],
+      "why": "An ordered stream with independent readers and replay is Kinesis Data Streams. Athena and Redshift query stored data, and DynamoDB isn't a stream with several readers."
+    },
+    {
+      "id": "cues-performance-09",
+      "stem": "Analysts run occasional SQL queries on CSV log files already in S3, and don't want to load data or manage servers.",
+      "cue": "don't want to load data or manage servers",
+      "decoys": [
+        "Analysts",
+        "CSV log files"
+      ],
+      "pattern": "athena",
+      "distractors": [
+        "redshift",
+        "kinesis",
+        "elasticache"
+      ],
+      "why": "Querying files in place in S3 with no servers is Athena, which bills per query. A Redshift warehouse is built for heavy, repeated analytics, and Kinesis and ElastiCache don't run SQL over files."
+    },
+    {
+      "id": "cues-performance-10",
+      "stem": "The finance team's dashboards run complex joins over terabytes of structured sales data all day, for many concurrent users.",
+      "cue": "complex joins over terabytes of structured sales data all day",
+      "decoys": [
+        "finance team",
+        "dashboards"
+      ],
+      "pattern": "redshift",
+      "distractors": [
+        "athena",
+        "dynamodb-ondemand",
+        "kinesis"
+      ],
+      "why": "Heavy, repeated SQL over structured data is a warehouse. Athena suits occasional queries, and DynamoDB and Kinesis don't run complex joins."
+    },
+    {
+      "id": "cues-performance-11",
+      "stem": "The warehouse data centre must send 8 TB a day to AWS over a dedicated private connection with consistent latency, not the internet.",
+      "cue": "dedicated private connection with consistent latency, not the internet",
+      "decoys": [
+        "warehouse data centre",
+        "8 TB a day"
+      ],
+      "pattern": "direct-connect",
+      "distractors": [
+        "global-accelerator",
+        "cloudfront",
+        "placement-cluster"
+      ],
+      "why": "A dedicated private link from a site is Direct Connect. Global Accelerator and CloudFront use the public internet at the edge, and a placement group works only inside AWS."
+    },
+    {
+      "id": "cues-performance-12",
+      "stem": "The cart table is quiet for days, then takes thousands of requests per second during a flash sale.",
+      "cue": "quiet for days, then takes thousands of requests per second",
+      "decoys": [
+        "cart table",
+        "flash sale"
+      ],
+      "pattern": "dynamodb-ondemand",
+      "distractors": [
+        "dax",
+        "elasticache",
+        "redshift"
+      ],
+      "why": "Traffic that jumps from quiet to thousands of requests per second suits pay-per-request capacity. DAX and ElastiCache speed up reads but don't set how capacity is bought, and Redshift is a warehouse."
+    }
+  ]
+}

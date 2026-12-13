@@ -1,0 +1,178 @@
+{
+  "id": "integration",
+  "kind": "which",
+  "title": "Messaging and streaming: which service?",
+  "description": "Choose between queues, topics, event buses, workflows, brokers and data streams for Brightwater's decoupling and streaming needs.",
+  "tasks": [
+    "2.1",
+    "3.5",
+    "3.2"
+  ],
+  "cards": [
+    {
+      "id": "integration-01",
+      "prompt": "The order service hands orders to a pool of fulfilment workers. Work can wait, each order is processed once, and slow workers must never lose a message.",
+      "answer": "sqs",
+      "distractors": [
+        "sns",
+        "eventbridge",
+        "kinesis"
+      ],
+      "why": "A queue that consumers pull from is SQS. SNS pushes to subscribers and has no waiting work, EventBridge routes events by rules, and Kinesis is an ordered stream for several readers."
+    },
+    {
+      "id": "integration-02",
+      "prompt": "When an order is placed, inventory, email and analytics must each get a copy at the same time, and a customer must also get an SMS.",
+      "answer": "sns",
+      "distractors": [
+        "sqs",
+        "eventbridge",
+        "mq"
+      ],
+      "why": "One message pushed to many subscribers, including SMS, is SNS. A queue serves one consumer pool, EventBridge doesn't send SMS, and Amazon MQ is for broker protocols."
+    },
+    {
+      "id": "integration-03",
+      "prompt": "Events from AWS services and a SaaS partner must be routed by their content to different targets, and one job must start on a schedule.",
+      "answer": "eventbridge",
+      "distractors": [
+        "sns",
+        "sqs",
+        "step-functions"
+      ],
+      "why": "Rule-based routing of events from AWS, SaaS and your own apps, with schedules, is EventBridge. SNS fans out without content rules, SQS queues messages, and Step Functions runs workflows."
+    },
+    {
+      "id": "integration-04",
+      "prompt": "The refund process checks the card, waits for a return scan, retries failed steps and branches on the outcome. Jonas wants the steps visible.",
+      "answer": "step-functions",
+      "distractors": [
+        "sqs",
+        "eventbridge",
+        "sns"
+      ],
+      "why": "A visual workflow with branches, waits and retries is Step Functions. SQS, EventBridge and SNS pass messages and don't order steps."
+    },
+    {
+      "id": "integration-05",
+      "prompt": "The warehouse system exchanges messages over JMS through a self-managed broker. The vendor won't change the client code, and the team wants AWS to run the broker.",
+      "answer": "mq",
+      "distractors": [
+        "sqs",
+        "sns",
+        "eventbridge"
+      ],
+      "why": "Existing JMS and AMQP clients that can't change need a managed broker with those protocols, which is Amazon MQ. SQS, SNS and EventBridge use AWS APIs."
+    },
+    {
+      "id": "integration-06",
+      "prompt": "Brightwater wants to copy Salesforce records into S3 on a schedule without writing code.",
+      "answer": "appflow",
+      "distractors": [
+        "glue",
+        "eventbridge",
+        "datasync"
+      ],
+      "why": "AppFlow moves data between SaaS applications and AWS with no code. Glue transforms data you already have, EventBridge routes events, and DataSync copies file and object data."
+    },
+    {
+      "id": "integration-07",
+      "prompt": "Clickstream records arrive continuously. Several teams must read the same records independently and in order, and replay yesterday's data.",
+      "answer": "kinesis",
+      "distractors": [
+        "sqs",
+        "sns",
+        "eventbridge"
+      ],
+      "why": "A continuous, ordered stream with several readers and replay is Kinesis Data Streams. SQS removes a message once it is processed, and SNS and EventBridge don't keep records for replay."
+    },
+    {
+      "id": "integration-08",
+      "prompt": "The data team already runs Apache Kafka producers and consumers and wants AWS to run the Kafka servers, keeping the client code.",
+      "answer": "msk",
+      "distractors": [
+        "kinesis",
+        "sqs",
+        "mq"
+      ],
+      "why": "Managed Apache Kafka is Amazon MSK. Kinesis uses its own API, SQS is a queue, and Amazon MQ runs ActiveMQ and RabbitMQ."
+    },
+    {
+      "id": "integration-09",
+      "prompt": "Streaming clickstream data must be loaded into S3 with buffering and format conversion, with no consumer code to write.",
+      "answer": "firehose",
+      "distractors": [
+        "kinesis",
+        "msk",
+        "sqs"
+      ],
+      "why": "Firehose delivers streams to S3 and other destinations, with buffering and conversion built in. Kinesis Data Streams and MSK need consumers, and SQS is a queue."
+    },
+    {
+      "id": "integration-10",
+      "prompt": "Cameras in the warehouse must stream video to AWS for storage and playback.",
+      "answer": "kinesis-video-streams",
+      "distractors": [
+        "kinesis",
+        "firehose",
+        "rekognition"
+      ],
+      "why": "Kinesis Video Streams carries video from devices for playback and analysis. Kinesis Data Streams carries data records, Firehose delivers data to storage, and Rekognition analyzes images."
+    },
+    {
+      "id": "integration-11",
+      "prompt": "During the flash sale, orders arrive ten times faster than the workers handle them, and the workers can take their turn later.",
+      "answer": "sqs",
+      "distractors": [
+        "sns",
+        "api-gateway",
+        "step-functions"
+      ],
+      "why": "A queue absorbs the spike while workers pull at their own pace. SNS pushes immediately, API Gateway is a front door, and Step Functions orders steps."
+    },
+    {
+      "id": "integration-12",
+      "prompt": "A rule must start a Lambda function every night at 02:00, with no server to run.",
+      "answer": "eventbridge",
+      "distractors": [
+        "sqs",
+        "step-functions",
+        "sns"
+      ],
+      "why": "EventBridge can start targets on a schedule. SQS and SNS don't run on a clock, and Step Functions runs workflows once started."
+    },
+    {
+      "id": "integration-13",
+      "prompt": "Engineers on call must receive an SMS when a CloudWatch alarm fires.",
+      "answer": "sns",
+      "distractors": [
+        "sqs",
+        "eventbridge",
+        "mq"
+      ],
+      "why": "SNS pushes a message to people by SMS, email or mobile push. SQS holds messages for consumers to pull, and EventBridge and MQ don't send SMS."
+    },
+    {
+      "id": "integration-14",
+      "prompt": "The team wants to replace a self-managed RabbitMQ server with a managed one, without changing the applications.",
+      "answer": "mq",
+      "distractors": [
+        "sqs",
+        "sns",
+        "eventbridge"
+      ],
+      "why": "Managed RabbitMQ is Amazon MQ. The other messaging services use AWS APIs and would mean changing the applications."
+    },
+    {
+      "id": "integration-15",
+      "prompt": "Fraud detection and analytics must each read the same stream of card events at their own pace, and each must be able to replay it.",
+      "answer": "kinesis",
+      "distractors": [
+        "sqs",
+        "sns",
+        "firehose"
+      ],
+      "why": "Independent readers with replay are the Kinesis Data Streams case. SQS delivers each message to one consumer, SNS doesn't store records, and Firehose delivers to a destination without replay."
+    }
+  ]
+}

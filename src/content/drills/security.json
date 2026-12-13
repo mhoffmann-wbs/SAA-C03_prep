@@ -1,0 +1,233 @@
+{
+  "id": "security",
+  "kind": "which",
+  "title": "Security and identity: which service?",
+  "description": "Match Brightwater's identity, encryption, threat detection, firewall and compliance needs to the right security service or policy type.",
+  "tasks": [
+    "1.1",
+    "1.2",
+    "1.3"
+  ],
+  "cards": [
+    {
+      "id": "security-01",
+      "prompt": "Aiko needs to control which actions an EC2 application role may take on an S3 bucket in one account, with permission policies.",
+      "answer": "iam",
+      "distractors": [
+        "iam-identity-center",
+        "cognito",
+        "directory-service"
+      ],
+      "why": "Users, roles and permission policies are IAM. Identity Center handles workforce sign-in across accounts, Cognito handles app customers, and Directory Service provides Active Directory."
+    },
+    {
+      "id": "security-02",
+      "prompt": "Three hundred employees must sign in once with corporate identities and reach twelve AWS accounts and business applications.",
+      "answer": "iam-identity-center",
+      "distractors": [
+        "iam",
+        "cognito",
+        "directory-service"
+      ],
+      "why": "Workforce single sign-on across many accounts is IAM Identity Center. IAM would need a user in every account, Cognito is for customers of an app, and Directory Service hosts a directory."
+    },
+    {
+      "id": "security-03",
+      "prompt": "Shoppers must create accounts and sign in to the Brightwater mobile app, with email or social login.",
+      "answer": "cognito",
+      "distractors": [
+        "iam-identity-center",
+        "iam",
+        "directory-service"
+      ],
+      "why": "Sign-up and sign-in for the customers of an app is Cognito. Identity Center is for employees, IAM users are not meant for the public, and Directory Service is for Active Directory."
+    },
+    {
+      "id": "security-04",
+      "prompt": "The warehouse Windows applications need a managed Microsoft Active Directory, or a connection to the company's existing on-premises directory.",
+      "answer": "directory-service",
+      "distractors": [
+        "iam-identity-center",
+        "cognito",
+        "iam"
+      ],
+      "why": "Managed Active Directory and AD Connector are AWS Directory Service. Identity Center can use a directory but isn't one, Cognito serves app users, and IAM doesn't offer Active Directory."
+    },
+    {
+      "id": "security-05",
+      "prompt": "Aiko needs to create and control the encryption keys for S3 and EBS, with every use of a key logged for audit.",
+      "answer": "kms",
+      "distractors": [
+        "cloudhsm",
+        "secrets-manager",
+        "acm"
+      ],
+      "why": "KMS creates and controls keys and logs every use. CloudHSM adds dedicated hardware that isn't asked for, Secrets Manager stores secrets, and ACM manages certificates."
+    },
+    {
+      "id": "security-06",
+      "prompt": "A payment regulator requires encryption keys to live in dedicated hardware security modules that only Brightwater controls.",
+      "answer": "cloudhsm",
+      "distractors": [
+        "kms",
+        "secrets-manager",
+        "acm"
+      ],
+      "why": "Dedicated HSMs that you alone control are CloudHSM. KMS is a managed key service and not dedicated hardware to you, and Secrets Manager and ACM store secrets and certificates."
+    },
+    {
+      "id": "security-07",
+      "prompt": "The storefront's load balancer needs a public TLS certificate that renews itself, with no one tracking expiry dates.",
+      "answer": "acm",
+      "distractors": [
+        "kms",
+        "secrets-manager",
+        "iam"
+      ],
+      "why": "ACM provisions and automatically renews TLS certificates. KMS manages encryption keys, Secrets Manager rotates secrets such as passwords, and IAM controls access."
+    },
+    {
+      "id": "security-08",
+      "prompt": "A Lambda function reads a database password at run time. The password must be rotated automatically every 30 days.",
+      "answer": "secrets-manager",
+      "distractors": [
+        "kms",
+        "parameter-store",
+        "acm"
+      ],
+      "why": "Secrets Manager stores secrets and rotates them automatically. KMS only manages keys, Parameter Store holds values without built-in rotation of a database password, and ACM manages certificates."
+    },
+    {
+      "id": "security-09",
+      "prompt": "Aiko wants continuous detection of unusual activity, such as credentials used from an unexpected location, across all accounts.",
+      "answer": "guardduty",
+      "distractors": [
+        "inspector",
+        "macie",
+        "detective"
+      ],
+      "why": "Continuous threat detection from account activity is GuardDuty. Inspector scans for software vulnerabilities, Macie finds sensitive data in S3, and Detective investigates findings after they exist."
+    },
+    {
+      "id": "security-10",
+      "prompt": "EC2 instances, container images and Lambda functions must be scanned automatically for known software vulnerabilities.",
+      "answer": "inspector",
+      "distractors": [
+        "guardduty",
+        "macie",
+        "config"
+      ],
+      "why": "Vulnerability scanning of workloads is Inspector. GuardDuty looks for malicious activity, Macie looks for sensitive data, and Config records configuration."
+    },
+    {
+      "id": "security-11",
+      "prompt": "Rafael needs to find personal information, such as customer names and card details, in files stored in S3.",
+      "answer": "macie",
+      "distractors": [
+        "guardduty",
+        "inspector",
+        "access-analyzer"
+      ],
+      "why": "Discovering sensitive data in S3 is Macie. GuardDuty detects threats, Inspector finds software vulnerabilities, and Access Analyzer finds resources shared outside the account."
+    },
+    {
+      "id": "security-12",
+      "prompt": "After a GuardDuty finding, the security team wants to analyze related activity to find its root cause.",
+      "answer": "detective",
+      "distractors": [
+        "guardduty",
+        "security-hub",
+        "cloudtrail"
+      ],
+      "why": "Detective investigates findings and traces the cause. GuardDuty produced the finding, Security Hub only gathers findings, and CloudTrail is the raw log of API calls."
+    },
+    {
+      "id": "security-13",
+      "prompt": "Aiko wants one place that gathers and prioritizes security findings and best-practice checks from all accounts.",
+      "answer": "security-hub",
+      "distractors": [
+        "guardduty",
+        "detective",
+        "config"
+      ],
+      "why": "Security Hub collects and prioritizes findings across accounts. GuardDuty and Detective each produce or investigate their own, and Config records resource configuration."
+    },
+    {
+      "id": "security-14",
+      "prompt": "The storefront behind an Application Load Balancer is receiving SQL injection attempts and requests from bad bots. Jonas wants them blocked before they reach the instances.",
+      "answer": "waf",
+      "distractors": [
+        "shield",
+        "network-firewall",
+        "security-groups"
+      ],
+      "why": "A web application firewall that inspects HTTP requests is WAF. Shield protects against DDoS, Network Firewall filters VPC traffic, and security groups can't read request content."
+    },
+    {
+      "id": "security-15",
+      "prompt": "Brightwater wants automatic protection against distributed denial of service attacks on its public endpoints, with more protection available later.",
+      "answer": "shield",
+      "distractors": [
+        "waf",
+        "network-firewall",
+        "firewall-manager"
+      ],
+      "why": "Shield protects against DDoS attacks, with Standard on automatically and Advanced for more. WAF filters web requests, Network Firewall inspects VPC traffic, and Firewall Manager manages rules centrally."
+    },
+    {
+      "id": "security-16",
+      "prompt": "Traffic entering and leaving the VPCs needs a managed, stateful firewall with intrusion prevention and domain filtering.",
+      "answer": "network-firewall",
+      "distractors": [
+        "waf",
+        "security-groups",
+        "gwlb"
+      ],
+      "why": "A managed stateful firewall with intrusion prevention for VPC traffic is Network Firewall. WAF handles web requests only, security groups only allow traffic by rule, and a Gateway Load Balancer is for third-party appliances."
+    },
+    {
+      "id": "security-17",
+      "prompt": "Aiko wants the same WAF rules and security group rules applied to every account in the organization, including new ones, from one place.",
+      "answer": "firewall-manager",
+      "distractors": [
+        "waf",
+        "organizations",
+        "security-hub"
+      ],
+      "why": "Firewall Manager applies firewall rules across the accounts of an organization. WAF defines rules in one account, Organizations manages accounts, and Security Hub reports findings."
+    },
+    {
+      "id": "security-18",
+      "prompt": "An auditor asks for AWS's SOC and ISO compliance reports, which Aiko wants to download on demand.",
+      "answer": "artifact",
+      "distractors": [
+        "config",
+        "cloudtrail",
+        "security-hub"
+      ],
+      "why": "AWS Artifact provides AWS's compliance reports and agreements. Config, CloudTrail and Security Hub report on Brightwater's own resources and activity, not on AWS."
+    },
+    {
+      "id": "security-19",
+      "prompt": "The data lake account must share a subnet and a Transit Gateway with other accounts without copying them.",
+      "answer": "ram",
+      "distractors": [
+        "organizations",
+        "resource-policies",
+        "control-tower"
+      ],
+      "why": "Resource Access Manager shares resources such as subnets and Transit Gateways with other accounts. Organizations manages the accounts, a resource policy attaches to a supported resource, and Control Tower builds the landing zone."
+    },
+    {
+      "id": "security-20",
+      "prompt": "Aiko must make sure no account in the Sandbox organizational unit can launch resources outside two approved Regions, even if an administrator grants full IAM permissions.",
+      "answer": "scps",
+      "distractors": [
+        "iam",
+        "permissions-boundaries",
+        "resource-policies"
+      ],
+      "why": "A service control policy sets the maximum permissions for every account in an OU, and no IAM grant can exceed it. A permissions boundary caps one user or role, IAM policies grant access, and a resource policy is attached to a resource."
+    }
+  ]
+}

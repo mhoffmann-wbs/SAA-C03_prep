@@ -1,0 +1,267 @@
+{
+  "id": "cues-secure",
+  "kind": "cue",
+  "title": "Security cues",
+  "description": "Find the phrase that decides a security question, such as a ceiling nobody can raise, customers signing in, or a key in dedicated hardware, then the control it points to.",
+  "tasks": [
+    "1.1",
+    "1.2",
+    "1.3"
+  ],
+  "patterns": [
+    {
+      "id": "scp",
+      "label": "Service control policy",
+      "text": "A policy on an organizational unit or account that sets the most permissions available. It never grants access by itself, and no IAM policy in the account can exceed it."
+    },
+    {
+      "id": "boundary",
+      "label": "Permissions boundary",
+      "text": "A policy that caps the permissions one IAM user or role can ever have, whatever its other policies grant."
+    },
+    {
+      "id": "role",
+      "label": "IAM role",
+      "text": "Temporary credentials from STS for an application or a person who assumes the role, so no long-term access keys are stored."
+    },
+    {
+      "id": "identity-center",
+      "label": "IAM Identity Center",
+      "text": "Single sign-on for the workforce across many AWS accounts and business applications."
+    },
+    {
+      "id": "cognito",
+      "label": "Cognito user pool",
+      "text": "Sign-up, sign-in and social login for the customers of a web or mobile app."
+    },
+    {
+      "id": "sg-reference",
+      "label": "Security group rule naming a security group",
+      "text": "A rule that allows traffic from members of another security group, so it keeps working as instances come and go."
+    },
+    {
+      "id": "nacl-deny",
+      "label": "Network ACL deny rule",
+      "text": "A stateless subnet-level rule that can explicitly deny an address range for every resource in the subnet."
+    },
+    {
+      "id": "waf",
+      "label": "AWS WAF web ACL",
+      "text": "A web application firewall that filters HTTP requests, such as SQL injection or bad bots, on a load balancer, CloudFront or API Gateway."
+    },
+    {
+      "id": "kms",
+      "label": "Customer managed KMS key",
+      "text": "An encryption key Brightwater controls in KMS, with every use logged in CloudTrail."
+    },
+    {
+      "id": "cloudhsm",
+      "label": "CloudHSM",
+      "text": "Dedicated hardware security modules in the cloud, where only you control the keys."
+    },
+    {
+      "id": "secrets-manager",
+      "label": "Secrets Manager rotation",
+      "text": "Stores a secret such as a database password and rotates it automatically."
+    },
+    {
+      "id": "object-lock",
+      "label": "S3 Object Lock",
+      "text": "Write-once-read-many protection that stops object versions being deleted or overwritten for a set time."
+    }
+  ],
+  "cards": [
+    {
+      "id": "cues-secure-01",
+      "stem": "Aiko must make sure no account in the Sandbox OU can launch resources outside two approved Regions, even if an account administrator grants themselves full IAM permissions.",
+      "cue": "even if an account administrator grants themselves full IAM permissions",
+      "decoys": [
+        "Sandbox OU",
+        "two approved Regions"
+      ],
+      "pattern": "scp",
+      "distractors": [
+        "boundary",
+        "role",
+        "identity-center"
+      ],
+      "why": "A ceiling that no administrator in the account can raise is an SCP on the OU. A permissions boundary caps one user or role, and roles and Identity Center grant access instead of limiting it."
+    },
+    {
+      "id": "cues-secure-02",
+      "stem": "Jonas lets developers create IAM roles for their Lambda functions, but no role they create may ever have more permissions than a set ceiling.",
+      "cue": "no role they create may ever have more permissions than a set ceiling",
+      "decoys": [
+        "developers",
+        "Lambda functions"
+      ],
+      "pattern": "boundary",
+      "distractors": [
+        "scp",
+        "identity-center",
+        "cognito"
+      ],
+      "why": "A ceiling on the roles that delegated people create is a permissions boundary on those roles. An SCP would limit every principal in the account, and Identity Center and Cognito are about sign-in."
+    },
+    {
+      "id": "cues-secure-03",
+      "stem": "An application on EC2 in the order account must read from an S3 bucket in the analytics account. No long-term access keys may be stored on the instance.",
+      "cue": "No long-term access keys may be stored on the instance",
+      "decoys": [
+        "order account",
+        "S3 bucket"
+      ],
+      "pattern": "role",
+      "distractors": [
+        "cognito",
+        "secrets-manager",
+        "identity-center"
+      ],
+      "why": "Temporary credentials for an application mean an IAM role. Secrets Manager would store a long-term key, Cognito is for app customers, and Identity Center is for people."
+    },
+    {
+      "id": "cues-secure-04",
+      "stem": "Three hundred employees sign in with the corporate identity provider and must reach twelve AWS accounts through one portal.",
+      "cue": "must reach twelve AWS accounts through one portal",
+      "decoys": [
+        "corporate identity provider",
+        "Three hundred employees"
+      ],
+      "pattern": "identity-center",
+      "distractors": [
+        "cognito",
+        "role",
+        "boundary"
+      ],
+      "why": "Workforce sign-in to many accounts from one place is Identity Center. Cognito is for customers of an app, a role is what a signed-in person assumes, and a boundary only limits permissions."
+    },
+    {
+      "id": "cues-secure-05",
+      "stem": "Shoppers must create accounts and sign in to the Brightwater mobile app with email or a social login, and then call the app's API.",
+      "cue": "create accounts and sign in to the Brightwater mobile app",
+      "decoys": [
+        "social login",
+        "call the app's API"
+      ],
+      "pattern": "cognito",
+      "distractors": [
+        "identity-center",
+        "role",
+        "scp"
+      ],
+      "why": "The customers of an app signing up and in is Cognito. Identity Center is for employees, roles grant AWS permissions, and an SCP limits accounts."
+    },
+    {
+      "id": "cues-secure-06",
+      "stem": "The database tier must accept connections only from the web tier, however many web instances Auto Scaling adds or removes.",
+      "cue": "however many web instances Auto Scaling adds or removes",
+      "decoys": [
+        "database tier",
+        "web tier"
+      ],
+      "pattern": "sg-reference",
+      "distractors": [
+        "nacl-deny",
+        "waf",
+        "scp"
+      ],
+      "why": "A rule that names the web tier's security group follows the instances as they scale. A network ACL works with IP ranges, WAF filters HTTP requests, and an SCP isn't a network control."
+    },
+    {
+      "id": "cues-secure-07",
+      "stem": "A scanner from a known range of abusive IP addresses is hitting the public subnet. Jonas must block that range for every resource in the subnet.",
+      "cue": "block that range for every resource in the subnet",
+      "decoys": [
+        "A scanner",
+        "Jonas"
+      ],
+      "pattern": "nacl-deny",
+      "distractors": [
+        "sg-reference",
+        "waf",
+        "scp"
+      ],
+      "why": "Blocking a range for a whole subnet needs an explicit deny, which only a network ACL has. Security groups only allow, WAF protects HTTP endpoints, and an SCP doesn't filter traffic."
+    },
+    {
+      "id": "cues-secure-08",
+      "stem": "The storefront behind an Application Load Balancer receives SQL injection attempts and requests from bad bots, and Jonas wants them stopped before the instances.",
+      "cue": "SQL injection attempts and requests from bad bots",
+      "decoys": [
+        "Application Load Balancer",
+        "The storefront"
+      ],
+      "pattern": "waf",
+      "distractors": [
+        "nacl-deny",
+        "sg-reference",
+        "kms"
+      ],
+      "why": "Content inside web requests can only be judged by a web application firewall. Network ACLs and security groups filter by address and port, and KMS has nothing to do with request filtering."
+    },
+    {
+      "id": "cues-secure-09",
+      "stem": "Aiko needs S3 data encrypted with a key that Brightwater controls and whose every use is logged for audit.",
+      "cue": "a key that Brightwater controls and whose every use is logged for audit",
+      "decoys": [
+        "S3 data",
+        "Aiko"
+      ],
+      "pattern": "kms",
+      "distractors": [
+        "cloudhsm",
+        "secrets-manager",
+        "object-lock"
+      ],
+      "why": "A key you control with every use logged is a KMS key. CloudHSM is dedicated hardware that isn't asked for, Secrets Manager stores passwords, and Object Lock stops deletion."
+    },
+    {
+      "id": "cues-secure-10",
+      "stem": "A payment regulator requires encryption keys to stay in dedicated hardware security modules that only Brightwater controls.",
+      "cue": "dedicated hardware security modules that only Brightwater controls",
+      "decoys": [
+        "payment regulator",
+        "encryption keys"
+      ],
+      "pattern": "cloudhsm",
+      "distractors": [
+        "kms",
+        "secrets-manager",
+        "object-lock"
+      ],
+      "why": "Dedicated hardware that only you control is CloudHSM. KMS is a managed service, not hardware dedicated to you, and the others store secrets or lock objects."
+    },
+    {
+      "id": "cues-secure-11",
+      "stem": "A Lambda function reads the password of an RDS database. The password must be rotated every 30 days without redeploying the function.",
+      "cue": "rotated every 30 days without redeploying the function",
+      "decoys": [
+        "A Lambda function",
+        "RDS database"
+      ],
+      "pattern": "secrets-manager",
+      "distractors": [
+        "kms",
+        "cloudhsm",
+        "identity-center"
+      ],
+      "why": "Automatic rotation of a stored secret is Secrets Manager. KMS and CloudHSM manage encryption keys, and Identity Center handles sign-in."
+    },
+    {
+      "id": "cues-secure-12",
+      "stem": "Audit exports in S3 must be impossible to delete or overwrite by anyone, including administrators, for seven years.",
+      "cue": "impossible to delete or overwrite by anyone, including administrators",
+      "decoys": [
+        "Audit exports",
+        "seven years"
+      ],
+      "pattern": "object-lock",
+      "distractors": [
+        "kms",
+        "scp",
+        "secrets-manager"
+      ],
+      "why": "Write-once-read-many retention on the object versions is Object Lock. KMS encrypts but doesn't prevent deletion, an SCP is a policy that can be changed, and Secrets Manager stores passwords."
+    }
+  ]
+}
