@@ -1,0 +1,248 @@
+[
+  {
+    "id": "1.1-c01",
+    "objectiveId": "1.1.1",
+    "front": "Which guardrail keeps every account in Brightwater's organization out of an unapproved Region, even for administrators?",
+    "back": "A service control policy (SCP) that denies actions outside approved Regions, attached to the root or an OU. An SCP sets a ceiling on every IAM user and role in member accounts, including the root user."
+  },
+  {
+    "id": "1.1-c02",
+    "objectiveId": "1.1.1",
+    "front": "An SCP allows a service, yet a user still gets AccessDenied. Why?",
+    "back": "An SCP never grants permissions. It only sets the maximum. The user also needs an identity-based or resource-based policy that allows the action."
+  },
+  {
+    "id": "1.1-c03",
+    "objectiveId": "1.1.1",
+    "front": "Do SCPs restrict the management account or principals outside the organization?",
+    "back": "No to both. SCPs affect only member accounts. To limit outsiders reaching resources in member accounts, use resource control policies (RCPs)."
+  },
+  {
+    "id": "1.1-c04",
+    "objectiveId": "1.1.1",
+    "front": "What does an SCP do versus a permissions boundary?",
+    "back": "An SCP limits every user and role in whole accounts across the organization. A permissions boundary limits one user or role inside an account. Neither grants anything."
+  },
+  {
+    "id": "1.1-c05",
+    "objectiveId": "1.1.2",
+    "front": "Brightwater's workforce must sign in to 30 accounts without an IAM user in each. Which service has the least overhead?",
+    "back": "IAM Identity Center. You federate once, and it creates a role in each target account from the permission sets you assign to users or groups."
+  },
+  {
+    "id": "1.1-c06",
+    "objectiveId": "1.1.2",
+    "front": "An external identity provider is connected to IAM Identity Center with SAML 2.0. Why is SCIM also needed?",
+    "back": "SAML alone cannot list users. SCIM provisions users and groups into Identity Center automatically, so you can assign them to accounts."
+  },
+  {
+    "id": "1.1-c07",
+    "objectiveId": "1.1.2",
+    "front": "A single account already has a SAML 2.0 identity provider. What is the quick federation route?",
+    "back": "Create a SAML identity provider in IAM and a role that trusts it. Users get credentials through AssumeRoleWithSAML. Identity Center suits many accounts instead."
+  },
+  {
+    "id": "1.1-c08",
+    "objectiveId": "1.1.3",
+    "front": "A request is made from a Region that is opt-in. What must be true first?",
+    "back": "The account must have enabled that Region. This is why blocking unused Regions is a typical guardrail."
+  },
+  {
+    "id": "1.1-c09",
+    "objectiveId": "1.1.3",
+    "front": "Where does the IAM control plane live, and where do IAM requests get authorized?",
+    "back": "The control plane is in us-east-1. The data plane that authorizes requests runs in every Region, so a role you create once works in all Regions."
+  },
+  {
+    "id": "1.1-c10",
+    "objectiveId": "1.1.3",
+    "front": "Which STS endpoint is used by default, and can you change it?",
+    "back": "The global endpoint, sts.amazonaws.com. You can call a Regional STS endpoint to reduce latency. The credentials work everywhere either way."
+  },
+  {
+    "id": "1.1-c11",
+    "objectiveId": "1.1.4",
+    "front": "Which tool generates a least-privilege policy from real CloudTrail activity?",
+    "back": "IAM Access Analyzer. It can also validate policies and flag resources shared publicly or with other accounts."
+  },
+  {
+    "id": "1.1-c12",
+    "objectiveId": "1.1.4",
+    "front": "Which practices does IAM best practice recommend for people and for workloads?",
+    "back": "People use federation and temporary credentials. Workloads use IAM roles, not stored access keys. Require MFA for privileged users and remove unused credentials."
+  },
+  {
+    "id": "1.1-c13",
+    "objectiveId": "1.1.4",
+    "front": "A policy needs to apply to many teams without one policy per team. Which technique?",
+    "back": "Tag-based (attribute-based) access control. A condition compares a tag on the principal with a tag on the resource, so one policy serves many teams."
+  },
+  {
+    "id": "1.1-c14",
+    "objectiveId": "1.1.5",
+    "front": "Who patches the guest operating system on an EC2 instance, and who patches the hypervisor?",
+    "back": "You patch the guest OS. AWS patches the hypervisor. AWS secures the cloud; you secure what you put in it."
+  },
+  {
+    "id": "1.1-c15",
+    "objectiveId": "1.1.5",
+    "front": "Which part of S3 security is the customer's responsibility under shared responsibility?",
+    "back": "Deciding who can read the data, plus encryption choices. AWS runs the platform, but access policies on your buckets are yours."
+  },
+  {
+    "id": "1.1-c16",
+    "objectiveId": "1.1.5",
+    "front": "Does shared responsibility split the same way for every service?",
+    "back": "No. It depends on the service. With EC2 you patch the guest OS. With S3 or DynamoDB AWS runs more of the platform, but you still control access."
+  },
+  {
+    "id": "1.1-c17",
+    "objectiveId": "1.1.6",
+    "front": "What must you do first to protect the root user of any account?",
+    "back": "Turn on MFA, which is required for every account type, and register more than one device. Don't create root access keys, and don't use root for daily work."
+  },
+  {
+    "id": "1.1-c18",
+    "objectiveId": "1.1.6",
+    "front": "How many MFA devices can the root user and each IAM user have?",
+    "back": "Up to eight. Register more than one so a lost device does not lock you out. Passkeys and security keys are recommended over time-based codes."
+  },
+  {
+    "id": "1.1-c19",
+    "objectiveId": "1.1.6",
+    "front": "How do you stop member-account root users from signing in across an organization?",
+    "back": "Remove root credentials from member accounts with centralized root access management. Approved privileged tasks then run through the management side."
+  },
+  {
+    "id": "1.1-c20",
+    "objectiveId": "1.1.6",
+    "front": "Automation needs to run with the root user's power. Is creating root access keys acceptable?",
+    "back": "No, it is always wrong. Use a role with the needed permissions instead. Keep the root credentials for the few tasks that require them."
+  },
+  {
+    "id": "1.1-c21",
+    "objectiveId": "1.1.7",
+    "front": "When is an IAM user the right choice instead of a role?",
+    "back": "Only when a person or workload truly cannot use a role, such as a third-party tool that cannot assume roles. Roles give temporary credentials and need no rotation."
+  },
+  {
+    "id": "1.1-c22",
+    "objectiveId": "1.1.7",
+    "front": "Developers may create their own roles but never one stronger than an agreed ceiling. Which feature?",
+    "back": "A permissions boundary required on every role they create. The effective permission is the overlap of the boundary and the identity policy."
+  },
+  {
+    "id": "1.1-c23",
+    "objectiveId": "1.1.7",
+    "front": "Which credentials do EC2, Lambda and container tasks use to call AWS?",
+    "back": "Roles: an instance profile for EC2, an execution role for Lambda and a task role for containers. No access keys are stored."
+  },
+  {
+    "id": "1.1-c24",
+    "objectiveId": "1.1.7",
+    "front": "A policy must apply only when the caller used MFA. How?",
+    "back": "Add a condition on aws:MultiFactorAuthPresent. Conditions can also test source network or matching tags to narrow access further."
+  },
+  {
+    "id": "1.1-c25",
+    "objectiveId": "1.1.8",
+    "front": "How does an application in account A use a role in account B?",
+    "back": "Account B's role has a trust policy naming account A. In account A an identity policy must allow sts:AssumeRole on that role. Both sides must agree."
+  },
+  {
+    "id": "1.1-c26",
+    "objectiveId": "1.1.8",
+    "front": "A role is chained: one role's credentials assume another. How long can the session last?",
+    "back": "One hour at most, whatever the role's maximum session duration. Other AssumeRole sessions run from 15 minutes up to the role's maximum of 1 to 12 hours."
+  },
+  {
+    "id": "1.1-c27",
+    "objectiveId": "1.1.8",
+    "front": "A SaaS vendor must assume a role in Brightwater's account. What protects against the confused deputy problem?",
+    "back": "An external ID in the role's trust policy. It stops another customer of the vendor from using the vendor to reach this role. It is not a secret."
+  },
+  {
+    "id": "1.1-c28",
+    "objectiveId": "1.1.8",
+    "front": "A user switches roles in the console. What happens to the user's own permissions?",
+    "back": "They are given up until the user switches back, since only one set is active. The root user cannot switch roles, and roles needing an external ID cannot be switched to in the console."
+  },
+  {
+    "id": "1.1-c29",
+    "objectiveId": "1.1.8",
+    "front": "Which STS call exchanges a SAML assertion for credentials, and which exchanges an OIDC token?",
+    "back": "AssumeRoleWithSAML for a SAML assertion. AssumeRoleWithWebIdentity for an OIDC token. Mobile apps usually use Amazon Cognito instead."
+  },
+  {
+    "id": "1.1-c30",
+    "objectiveId": "1.1.9",
+    "front": "Brightwater wants a secure multi-account setup quickly with the least effort. Control Tower or Organizations?",
+    "back": "Control Tower. It builds a landing zone with OUs, a log archive account, controls and Account Factory. For a custom restriction, write an SCP in Organizations."
+  },
+  {
+    "id": "1.1-c31",
+    "objectiveId": "1.1.9",
+    "front": "Which mechanism backs each Control Tower control type?",
+    "back": "Preventive controls use SCPs and RCPs. Detective controls use AWS Config rules. Proactive controls use CloudFormation hooks, which block non-compliant resources before creation."
+  },
+  {
+    "id": "1.1-c32",
+    "objectiveId": "1.1.9",
+    "front": "An SCP team removes FullAWSAccess from an OU and adds nothing. What happens?",
+    "back": "All actions in that part of the tree fail. An allow is needed at every level, which is why FullAWSAccess is attached by default. Deny-list SCPs are easier to maintain."
+  },
+  {
+    "id": "1.1-c33",
+    "objectiveId": "1.1.9",
+    "front": "What does Account Factory do?",
+    "back": "It creates and enrolls new accounts from a template with pre-approved settings, so teams get accounts quickly while the central team keeps control."
+  },
+  {
+    "id": "1.1-c34",
+    "objectiveId": "1.1.10",
+    "front": "A role in account A must read a bucket in account B with the least overhead. What can B use instead of a role?",
+    "back": "A resource-based policy such as a bucket policy that names A's principal. A's identity policy must also allow the action. The caller keeps its own identity."
+  },
+  {
+    "id": "1.1-c35",
+    "objectiveId": "1.1.10",
+    "front": "How do you let every account in the organization read a bucket without listing account IDs?",
+    "back": "A bucket policy with the aws:PrincipalOrgID condition. It follows new accounts automatically."
+  },
+  {
+    "id": "1.1-c36",
+    "objectiveId": "1.1.10",
+    "front": "A KMS key policy has no statement matching a user whose IAM policy allows kms:Decrypt. Result?",
+    "back": "Denied. Key policies are the primary control for a key. IAM policies work only if the key policy enables them, as the default policy does by naming the account root."
+  },
+  {
+    "id": "1.1-c37",
+    "objectiveId": "1.1.10",
+    "front": "Which condition key in a bucket policy forces encrypted transport?",
+    "back": "A Deny with aws:SecureTransport set to false. It rejects any request not made over HTTPS."
+  },
+  {
+    "id": "1.1-c38",
+    "objectiveId": "1.1.11",
+    "front": "Employees must use existing Active Directory credentials with Identity Center. Which connection?",
+    "back": "Connect Identity Center to AD through AWS Managed Microsoft AD or a self-managed directory. Don't create IAM users for them."
+  },
+  {
+    "id": "1.1-c39",
+    "objectiveId": "1.1.11",
+    "front": "AD Connector or AWS Managed Microsoft AD: which caches nothing in the cloud?",
+    "back": "AD Connector. It only proxies to on-premises AD, so it needs the VPN or Direct Connect link up. Managed Microsoft AD is a real AD in AWS that can trust on-premises AD."
+  },
+  {
+    "id": "1.1-c40",
+    "objectiveId": "1.1.11",
+    "front": "Brightwater needs Group Policy, LDAP and SharePoint running in AWS. Which directory option?",
+    "back": "AWS Managed Microsoft AD, a real Active Directory with domain controllers in two Availability Zones. It can also be shared across accounts. AD Connector cannot."
+  },
+  {
+    "id": "1.1-c41",
+    "objectiveId": "1.1.11",
+    "front": "An on-premises app needs AWS access without stored access keys. What is preferred?",
+    "back": "IAM Roles Anywhere, which uses certificate-based temporary credentials. Use an IAM user with keys only when nothing else works."
+  }
+]

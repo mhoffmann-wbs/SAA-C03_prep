@@ -1,0 +1,230 @@
+[
+  {
+    "id": "1.2-c01",
+    "objectiveId": "1.2.1",
+    "front": "A database password sits in an environment variable in an AMI. Where should it go, with automatic rotation?",
+    "back": "AWS Secrets Manager. The application role is allowed to read that one secret at runtime, and rotation updates the password in the secret and the database together, with no redeployment."
+  },
+  {
+    "id": "1.2-c02",
+    "objectiveId": "1.2.1",
+    "front": "Secrets Manager or Parameter Store for feature flags and a CDN hostname?",
+    "back": "Parameter Store. It suits configuration values, and the standard tier is free. Secrets Manager is for credentials and is billed per secret and per API call."
+  },
+  {
+    "id": "1.2-c03",
+    "objectiveId": "1.2.1",
+    "front": "Can a Parameter Store SecureString parameter rotate a database password automatically?",
+    "back": "No. SecureString encrypts with KMS but has no automatic rotation. That is why AWS recommends Secrets Manager for database credentials, API keys and tokens."
+  },
+  {
+    "id": "1.2-c04",
+    "objectiveId": "1.2.1",
+    "front": "A private-subnet application must fetch a secret without internet access. How?",
+    "back": "Use an interface VPC endpoint for Secrets Manager. The call stays on private IPs, and the role allows secretsmanager:GetSecretValue on the secret."
+  },
+  {
+    "id": "1.2-c05",
+    "objectiveId": "1.2.2",
+    "front": "Private subnets need S3 with the lowest cost and simplest setup. Which choice?",
+    "back": "A gateway endpoint. It adds a route in the route table for S3's prefix list and has no additional charge. A NAT gateway or interface endpoint costs more."
+  },
+  {
+    "id": "1.2-c06",
+    "objectiveId": "1.2.2",
+    "front": "Which services have gateway endpoints, and how does an interface endpoint differ?",
+    "back": "Only S3 and DynamoDB. An interface endpoint (PrivateLink) is a network interface with a private IP and a security group in your subnet, billed per hour and per GB."
+  },
+  {
+    "id": "1.2-c07",
+    "objectiveId": "1.2.2",
+    "front": "A gateway endpoint exists, but one subnet still reaches S3 over the public endpoint. Why?",
+    "back": "Only subnets whose route tables carry the endpoint route use it. Traffic to S3 in a different Region also bypasses it, because prefix lists are Regional."
+  },
+  {
+    "id": "1.2-c08",
+    "objectiveId": "1.2.2",
+    "front": "How do you make a bucket readable only from inside one VPC or endpoint?",
+    "back": "Add a bucket policy that allows only requests with the aws:SourceVpce or aws:SourceVpc condition. An endpoint policy separately limits which resources can be reached through the endpoint."
+  },
+  {
+    "id": "1.2-c09",
+    "objectiveId": "1.2.3",
+    "front": "Security group or network ACL: which is stateful and which allows deny rules?",
+    "back": "A security group is stateful and has allow rules only. A network ACL is stateless, acts on a subnet and has numbered allow and deny rules."
+  },
+  {
+    "id": "1.2-c10",
+    "objectiveId": "1.2.3",
+    "front": "Brightwater must block one abusive IP range for a whole subnet. Which control?",
+    "back": "A network ACL deny entry. A security group cannot write deny rules. For web traffic, an AWS WAF rule can also block it."
+  },
+  {
+    "id": "1.2-c11",
+    "objectiveId": "1.2.3",
+    "front": "Inbound HTTPS is allowed in the network ACL, yet replies never arrive. What is missing?",
+    "back": "An outbound rule for the ephemeral ports used by the replies. Network ACLs are stateless, so return traffic needs its own rule."
+  },
+  {
+    "id": "1.2-c12",
+    "objectiveId": "1.2.3",
+    "front": "How should the database security group admit the web tier?",
+    "back": "Use the web tier's security group as the source instead of IP addresses. It keeps working as instances come and go."
+  },
+  {
+    "id": "1.2-c13",
+    "objectiveId": "1.2.3",
+    "front": "Administrators need shell access to private instances without opening port 22. What is better than a restricted SSH rule?",
+    "back": "Session Manager, which needs no inbound port at all. If SSH or RDP must be open, allow only specific address ranges, never 0.0.0.0/0."
+  },
+  {
+    "id": "1.2-c14",
+    "objectiveId": "1.2.4",
+    "front": "Mobile customers must sign up and sign in. User pool or identity pool?",
+    "back": "A Cognito user pool. It is a directory that authenticates users and returns JWTs. It can also federate with social, SAML and OIDC providers."
+  },
+  {
+    "id": "1.2-c15",
+    "objectiveId": "1.2.4",
+    "front": "The mobile app must upload photos straight to S3 as the signed-in user. What is added?",
+    "back": "A Cognito identity pool. It exchanges the user's token for temporary AWS credentials, through STS, for a role you define. Identity pools can also serve guests."
+  },
+  {
+    "id": "1.2-c16",
+    "objectiveId": "1.2.4",
+    "front": "Employees or customers: IAM Identity Center or Cognito?",
+    "back": "Employees use IAM Identity Center. Customers of an app use Cognito. AWS WAF can also protect a Cognito user pool."
+  },
+  {
+    "id": "1.2-c17",
+    "objectiveId": "1.2.5",
+    "front": "Which detection service finds compromised credentials and cryptomining from logs?",
+    "back": "Amazon GuardDuty. It reads CloudTrail events, VPC flow logs and DNS logs, so it needs no agents and sits outside the data path."
+  },
+  {
+    "id": "1.2-c18",
+    "objectiveId": "1.2.5",
+    "front": "Which service finds an unpatched package on an EC2 instance or a CVE in a container image?",
+    "back": "Amazon Inspector. It scans EC2 instances, ECR images and Lambda functions for software vulnerabilities and unintended network exposure."
+  },
+  {
+    "id": "1.2-c19",
+    "objectiveId": "1.2.5",
+    "front": "Which service finds credit-card numbers in S3 exports?",
+    "back": "Amazon Macie. It discovers sensitive data in S3 and also reports on public access and encryption of buckets. GuardDuty is never the answer for this."
+  },
+  {
+    "id": "1.2-c20",
+    "objectiveId": "1.2.5",
+    "front": "How can a security account run GuardDuty, Inspector and Macie for the whole organization?",
+    "back": "Use a delegated administrator in Organizations for each service. Security Hub gathers findings and Detective helps investigate them."
+  },
+  {
+    "id": "1.2-c21",
+    "objectiveId": "1.2.6",
+    "front": "Which service blocks SQL injection and cross-site scripting in web requests?",
+    "back": "AWS WAF. A web ACL with AWS managed rule groups filters HTTP and HTTPS requests at layer 7."
+  },
+  {
+    "id": "1.2-c22",
+    "objectiveId": "1.2.6",
+    "front": "Which DDoS protection is automatic and free for every AWS customer?",
+    "back": "Shield Standard. It covers common layer 3 and 4 attacks. Shield Advanced adds expert help, cost protection and layer 7 mitigation for resources you protect."
+  },
+  {
+    "id": "1.2-c23",
+    "objectiveId": "1.2.6",
+    "front": "Brightwater wants DDoS expert help and cost protection for flash sales. Which service?",
+    "back": "Shield Advanced, a paid subscription. The Shield Response Team needs Business or Enterprise Support, and cost protection covers DDoS-related bill spikes."
+  },
+  {
+    "id": "1.2-c24",
+    "objectiveId": "1.2.6",
+    "front": "WAF can attach to which resources, and which common ones can it not protect directly?",
+    "back": "It attaches to CloudFront, ALB, API Gateway REST APIs, AppSync and Cognito user pools. It does not attach directly to EC2 instances or Network Load Balancers."
+  },
+  {
+    "id": "1.2-c25",
+    "objectiveId": "1.2.7",
+    "front": "Private subnets need outbound internet access for patches. Which NAT gateway goes where?",
+    "back": "A public NAT gateway in a public subnet with an Elastic IP. Private subnets route 0.0.0.0/0 to it. In a private subnet it breaks outbound access."
+  },
+  {
+    "id": "1.2-c26",
+    "objectiveId": "1.2.7",
+    "front": "How do you make NAT highly available with a standard NAT gateway?",
+    "back": "Create one per Availability Zone, since it is zonal, and route each zone's private subnets to the NAT gateway in the same zone. A regional NAT gateway spans zones with one route."
+  },
+  {
+    "id": "1.2-c27",
+    "objectiveId": "1.2.7",
+    "front": "Outbound-only IPv6 access from private subnets. Which device?",
+    "back": "An egress-only internet gateway. NAT is for IPv4."
+  },
+  {
+    "id": "1.2-c28",
+    "objectiveId": "1.2.7",
+    "front": "A private NAT gateway has no Elastic IP. What is it used for?",
+    "back": "Reaching other VPCs or on-premises networks through a transit gateway or virtual private gateway. It has no internet path."
+  },
+  {
+    "id": "1.2-c29",
+    "objectiveId": "1.2.8",
+    "front": "What makes a subnet public rather than private?",
+    "back": "A route table entry with a direct route to an internet gateway. The route defines the type, not the name."
+  },
+  {
+    "id": "1.2-c30",
+    "objectiveId": "1.2.8",
+    "front": "Place the load balancer, application and database in a three-tier design.",
+    "back": "Load balancer in public subnets, application in private subnets reachable only from the load balancer's group, database in private subnets reachable only from the application's group, across two or more AZs."
+  },
+  {
+    "id": "1.2-c31",
+    "objectiveId": "1.2.8",
+    "front": "How do you isolate workloads or environments more strongly than subnets do?",
+    "back": "Use separate VPCs or accounts and connect them only where needed. Separate subnets still let you apply different network ACLs and route tables per tier."
+  },
+  {
+    "id": "1.2-c32",
+    "objectiveId": "1.2.9",
+    "front": "Apply the same WAF rules and security groups to every account and every new resource. Which service?",
+    "back": "AWS Firewall Manager. It administers WAF, Shield Advanced, security groups, network ACLs and Network Firewall across an organization. It needs Organizations and AWS Config."
+  },
+  {
+    "id": "1.2-c33",
+    "objectiveId": "1.2.9",
+    "front": "Which service inspects VPC traffic with intrusion prevention rules and domain filtering?",
+    "back": "AWS Network Firewall, a managed stateful firewall built on Suricata. It inspects traffic through firewall endpoints in your VPC. WAF only handles web requests."
+  },
+  {
+    "id": "1.2-c34",
+    "objectiveId": "1.2.9",
+    "front": "Design an edge-first front end for the storefront.",
+    "back": "Put CloudFront and Route 53 in front, keep the origin private so only CloudFront reaches the load balancer, and attach WAF to CloudFront. Attacks are absorbed at the edge."
+  },
+  {
+    "id": "1.2-c35",
+    "objectiveId": "1.2.10",
+    "front": "Warehouses need an encrypted link to the VPC quickly and cheaply. Which choice?",
+    "back": "Site-to-Site VPN. It runs over the internet, is encrypted by default with IPsec, and has two tunnels per connection."
+  },
+  {
+    "id": "1.2-c36",
+    "objectiveId": "1.2.10",
+    "front": "Is Direct Connect encrypted by default?",
+    "back": "No. It is private and dedicated, but not encrypted. Add an IPsec VPN over it, use MACsec on a dedicated connection, or encrypt at the application layer."
+  },
+  {
+    "id": "1.2-c37",
+    "objectiveId": "1.2.10",
+    "front": "What does MACsec protect, and where is it available?",
+    "back": "Layer 2 encryption between your router and the Direct Connect location, on dedicated connections with MACsec-capable ports. It protects only that hop, not end to end."
+  },
+  {
+    "id": "1.2-c38",
+    "objectiveId": "1.2.10",
+    "front": "Remote engineers connect from laptops. Which AWS connection option?",
+    "back": "Client VPN, which uses an OpenVPN-based client over TLS and scales with the number of users. Site-to-Site VPN connects whole networks."
+  }
+]

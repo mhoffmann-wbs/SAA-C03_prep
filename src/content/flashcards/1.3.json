@@ -1,0 +1,266 @@
+[
+  {
+    "id": "1.3-c01",
+    "objectiveId": "1.3.1",
+    "front": "An S3 object encrypted with SSE-KMS returns AccessDenied, though the S3 permissions look right. What is the likely gap?",
+    "back": "Missing KMS permissions: kms:Decrypt to download, kms:GenerateDataKey to upload. Data access questions often have two parts, the S3 policy and the KMS key policy."
+  },
+  {
+    "id": "1.3-c02",
+    "objectiveId": "1.3.1",
+    "front": "Which S3 setting overrides bucket policies and ACLs that would make data public?",
+    "back": "Block Public Access. It can be set per bucket, per account and across an organization."
+  },
+  {
+    "id": "1.3-c03",
+    "objectiveId": "1.3.1",
+    "front": "Different applications need their own policies on one shared bucket. Which S3 feature?",
+    "back": "Access points. Each one has its own policy on the shared bucket."
+  },
+  {
+    "id": "1.3-c04",
+    "objectiveId": "1.3.1",
+    "front": "Which bucket policy statement allows only HTTPS requests?",
+    "back": "A Deny on s3:* with the condition aws:SecureTransport set to false. Other conditions can enforce endpoints (aws:SourceVpce), organization (aws:PrincipalOrgID) and MFA for sensitive deletes."
+  },
+  {
+    "id": "1.3-c05",
+    "objectiveId": "1.3.2",
+    "front": "A user overwrites or deletes an S3 object by mistake. What allows recovery?",
+    "back": "S3 Versioning, which is off by default. A delete adds a delete marker and the older version remains. Each version is billed as a complete object."
+  },
+  {
+    "id": "1.3-c06",
+    "objectiveId": "1.3.2",
+    "front": "A compromised credential could turn versioning off or purge versions. Which controls add protection?",
+    "back": "MFA delete and Object Lock. MFA delete can be enabled only by the bucket owner (root user) and only through the CLI or API, not the console."
+  },
+  {
+    "id": "1.3-c07",
+    "objectiveId": "1.3.2",
+    "front": "An account is compromised or deleted. Which protection survives it?",
+    "back": "An AWS Backup cross-account copy into a separate account, ideally in a locked vault. A logically air-gapped vault can also be shared so you can restore from another account."
+  },
+  {
+    "id": "1.3-c08",
+    "objectiveId": "1.3.2",
+    "front": "Match the failure to the tool: lost Region versus lost Availability Zone.",
+    "back": "A Region loss needs cross-Region replication or an AWS Backup cross-Region copy. An AZ failure needs a multi-AZ design, and S3 Standard already stores across zones."
+  },
+  {
+    "id": "1.3-c09",
+    "objectiveId": "1.3.3",
+    "front": "Records must be kept seven years and be impossible to delete, even by administrators. Which S3 feature?",
+    "back": "S3 Object Lock in compliance mode, with versioning on. Nobody, including the root user, can delete the version or shorten retention until the date passes."
+  },
+  {
+    "id": "1.3-c10",
+    "objectiveId": "1.3.3",
+    "front": "Compliance mode or governance mode in Object Lock?",
+    "back": "Compliance mode: nobody can change it, not even root. Governance mode: users with s3:BypassGovernanceRetention can bypass it, which suits testing and flexible protection."
+  },
+  {
+    "id": "1.3-c11",
+    "objectiveId": "1.3.3",
+    "front": "What does an S3 legal hold do?",
+    "back": "It gives the same protection as retention with no end date, until an authorized user removes it. It is independent of retention periods."
+  },
+  {
+    "id": "1.3-c12",
+    "objectiveId": "1.3.3",
+    "front": "Which service finds personal data and card numbers in S3 buckets?",
+    "back": "Amazon Macie. It uses machine learning and pattern matching, reports findings to EventBridge or Security Hub, and works with S3 data only."
+  },
+  {
+    "id": "1.3-c13",
+    "objectiveId": "1.3.4",
+    "front": "Brightwater needs a custom key policy, cross-account use and the ability to disable a key. Which KMS key type?",
+    "back": "A customer managed key. AWS managed keys have a fixed policy and cannot be shared across accounts. AWS owned keys are invisible and give no control."
+  },
+  {
+    "id": "1.3-c14",
+    "objectiveId": "1.3.4",
+    "front": "AWS owned, AWS managed or customer managed KMS key: which is visible in your account but cannot have its policy edited?",
+    "back": "The AWS managed key, with an alias such as aws/s3. It rotates automatically every year, has no monthly fee, and cannot be used by other accounts."
+  },
+  {
+    "id": "1.3-c15",
+    "objectiveId": "1.3.4",
+    "front": "Why does KMS use envelope encryption?",
+    "back": "Direct Encrypt accepts only up to 4,096 bytes. A data key encrypts the data locally, and KMS keeps the key that wraps it. The data never travels to KMS."
+  },
+  {
+    "id": "1.3-c16",
+    "objectiveId": "1.3.4",
+    "front": "Safest way to stop using a KMS key temporarily, instead of deleting it?",
+    "back": "Disable it, which is reversible. Scheduled deletion has a waiting period of 7 to 30 days (default 30), during which the key cannot be used and deletion can be cancelled."
+  },
+  {
+    "id": "1.3-c17",
+    "objectiveId": "1.3.5",
+    "front": "A contract demands single-tenant HSMs that Brightwater controls. KMS or CloudHSM?",
+    "back": "AWS CloudHSM. It gives dedicated HSMs in your VPC, AWS cannot see your keys, and users are managed outside IAM. KMS is the answer otherwise."
+  },
+  {
+    "id": "1.3-c18",
+    "objectiveId": "1.3.5",
+    "front": "Which service gives auditors AWS's own SOC, ISO and PCI reports?",
+    "back": "AWS Artifact, which is free. Its reports describe AWS's controls, not your workload. Config and Macie show your own configuration."
+  },
+  {
+    "id": "1.3-c19",
+    "objectiveId": "1.3.5",
+    "front": "Continuously check that all buckets are encrypted and keep a history of changes. Which service?",
+    "back": "AWS Config. It records resource configuration, evaluates it against rules and conformance packs, and can trigger remediation through Systems Manager Automation."
+  },
+  {
+    "id": "1.3-c20",
+    "objectiveId": "1.3.5",
+    "front": "Pick by the verb: find, evaluate, download, record.",
+    "back": "Find sensitive data in S3 is Macie. Evaluate configuration is Config. Download AWS's audit reports is Artifact. Record API calls is CloudTrail."
+  },
+  {
+    "id": "1.3-c21",
+    "objectiveId": "1.3.6",
+    "front": "Is encrypting an S3 bucket still an optional extra?",
+    "back": "No. Every new object is encrypted with SSE-S3 automatically at no extra cost, so the question is which option meets the stated control requirement."
+  },
+  {
+    "id": "1.3-c22",
+    "objectiveId": "1.3.6",
+    "front": "Brightwater must control and audit the key that encrypts S3 data. Which option?",
+    "back": "SSE-KMS with a customer managed key. It gives key policy control and CloudTrail audit of key use, and the KMS key must be in the same Region as the bucket."
+  },
+  {
+    "id": "1.3-c23",
+    "objectiveId": "1.3.6",
+    "front": "SSE-KMS on millions of objects makes KMS request costs too high. What is the fix?",
+    "back": "Enable S3 Bucket Keys. S3 gets a short-lived bucket-level key from KMS, cutting request costs by up to 99 percent with no client changes. Not supported for DSSE-KMS."
+  },
+  {
+    "id": "1.3-c24",
+    "objectiveId": "1.3.6",
+    "front": "How do you make every new EBS volume encrypted in a Region?",
+    "back": "Turn on EBS encryption by default for that Region. It does not change existing volumes. To encrypt an old volume, copy its snapshot with encryption on and restore from that."
+  },
+  {
+    "id": "1.3-c25",
+    "objectiveId": "1.3.7",
+    "front": "Which service requests, deploys and renews TLS certificates for a load balancer?",
+    "back": "AWS Certificate Manager. Public certificates are free on integrated services such as Elastic Load Balancing, CloudFront and API Gateway."
+  },
+  {
+    "id": "1.3-c26",
+    "objectiveId": "1.3.7",
+    "front": "In which Region must a certificate for CloudFront live?",
+    "back": "US East (N. Virginia). ACM certificates are Regional and cannot be copied, so request or import one in each Region you need."
+  },
+  {
+    "id": "1.3-c27",
+    "objectiveId": "1.3.7",
+    "front": "DNS or email validation: which renews an ACM certificate fully automatically?",
+    "back": "DNS validation, through a CNAME record. Email-validated certificates send notices and need someone to act."
+  },
+  {
+    "id": "1.3-c28",
+    "objectiveId": "1.3.7",
+    "front": "How do you accept only HTTPS on a load balancer and still encrypt to the instances?",
+    "back": "Redirect HTTP to HTTPS and terminate TLS with an ACM certificate. For end-to-end encryption, re-encrypt to the instances."
+  },
+  {
+    "id": "1.3-c29",
+    "objectiveId": "1.3.8",
+    "front": "A role's IAM policy allows kms:Decrypt, but the key policy has no matching statement. What happens?",
+    "back": "The request is denied. IAM policies work only if the key policy allows them. The default key policy does this by naming the account root as a principal."
+  },
+  {
+    "id": "1.3-c30",
+    "objectiveId": "1.3.8",
+    "front": "What does cross-account use of a KMS key need?",
+    "back": "Both sides: the key policy must allow the other account's principals, and an IAM policy in that account must allow them to use the key."
+  },
+  {
+    "id": "1.3-c31",
+    "objectiveId": "1.3.8",
+    "front": "Who should manage a KMS key and who should use it?",
+    "back": "Separate key administrators, who manage the key but are not allowed to encrypt or decrypt, from key users who run cryptographic operations. It is a least-privilege pattern."
+  },
+  {
+    "id": "1.3-c32",
+    "objectiveId": "1.3.8",
+    "front": "What is a KMS grant, and which AWS services use one?",
+    "back": "A programmatic, delegable permission for one key. It allows only, and cannot deny. Services that encrypt your data create a grant, use it and retire it."
+  },
+  {
+    "id": "1.3-c33",
+    "objectiveId": "1.3.9",
+    "front": "S3 replication is set up, yet objects that already existed were not copied. Why?",
+    "back": "Live replication copies only new and updated objects. Use S3 Batch Replication to copy existing objects."
+  },
+  {
+    "id": "1.3-c34",
+    "objectiveId": "1.3.9",
+    "front": "What do both buckets need for S3 replication?",
+    "back": "Versioning enabled on both, plus an IAM role giving S3 permission to replicate. Buckets can be in different accounts if the destination bucket policy allows the source owner."
+  },
+  {
+    "id": "1.3-c35",
+    "objectiveId": "1.3.9",
+    "front": "Is S3 replication a backup?",
+    "back": "No. It is asynchronous and also copies bad changes. For point-in-time recovery and ransomware resilience, add versioning, Object Lock or AWS Backup with Vault Lock."
+  },
+  {
+    "id": "1.3-c36",
+    "objectiveId": "1.3.9",
+    "front": "Backups must be impossible to delete, even by a stolen administrator credential. Which control?",
+    "back": "AWS Backup Vault Lock in compliance mode. After the grace time, nobody can change the lock or delete backups early, not even root or AWS."
+  },
+  {
+    "id": "1.3-c37",
+    "objectiveId": "1.3.10",
+    "front": "Which two policies commonly protect data in S3 together?",
+    "back": "The S3 policy (bucket policy or IAM policy) plus the KMS key policy. A bucket policy also lets you grant access to the whole organization with aws:PrincipalOrgID."
+  },
+  {
+    "id": "1.3-c38",
+    "objectiveId": "1.3.10",
+    "front": "Which services give WORM for S3 objects, for backups and for an original Glacier vault?",
+    "back": "S3 Object Lock for S3 objects. AWS Backup Vault Lock for backups. Glacier Vault Lock for original Glacier vaults, which are closed to new customers, so prefer Object Lock."
+  },
+  {
+    "id": "1.3-c39",
+    "objectiveId": "1.3.10",
+    "front": "Uploads arrive without an encryption header, but Brightwater wants its own KMS key used. What setting?",
+    "back": "Set the bucket default encryption to SSE-KMS (or DSSE-KMS) with that key. S3 does not validate the KMS key ID you enter, so check it."
+  },
+  {
+    "id": "1.3-c40",
+    "objectiveId": "1.3.11",
+    "front": "How often do customer managed KMS keys rotate, and what can you change?",
+    "back": "Automatic rotation is off by default. When on, it is every year by default, configurable from 90 to 2,560 days, and you can also rotate on demand."
+  },
+  {
+    "id": "1.3-c41",
+    "objectiveId": "1.3.11",
+    "front": "Do AWS managed KMS keys rotate every three years?",
+    "back": "No, that is out of date. AWS managed keys rotate automatically every year and you cannot change it."
+  },
+  {
+    "id": "1.3-c42",
+    "objectiveId": "1.3.11",
+    "front": "Does rotating a KMS key re-encrypt existing data?",
+    "back": "No. Only new operations use the new key material. KMS keeps the old material to decrypt old data, and the key ID, ARN, aliases and policies do not change."
+  },
+  {
+    "id": "1.3-c43",
+    "objectiveId": "1.3.11",
+    "front": "How long is a public ACM certificate valid, and when does renewal start?",
+    "back": "198 days, with renewal starting 45 days before expiry. Older notes of 13 months and 60 days are out of date."
+  },
+  {
+    "id": "1.3-c44",
+    "objectiveId": "1.3.11",
+    "front": "An imported certificate is about to expire. Will ACM renew it?",
+    "back": "No. Imported certificates are not eligible for managed renewal. Get a new one from your issuer and reimport it, which keeps the ARN, and watch expiry with EventBridge."
+  }
+]
