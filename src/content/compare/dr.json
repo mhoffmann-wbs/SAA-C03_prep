@@ -1,0 +1,140 @@
+{
+  "id": "dr",
+  "title": "Disaster recovery",
+  "description": "The four DR strategies, plus AWS Backup, AWS Elastic Disaster Recovery, Aurora Global Database and DynamoDB global tables, side by side.",
+  "intro": "DR stems give you a recovery time (RTO), a recovery point (RPO) and a budget, and sometimes a hint about what is being protected. Rows mix strategies and services on purpose, because the exam does. Tick what the stem states. Rows run from the cheapest to the dearest, and the first row left is the cheapest one that still meets every ticked need.",
+  "objectives": ["2.2.6", "2.2.10", "2.2.14", "2.2.18", "4.3.10"],
+  "columns": [
+    { "id": "runs", "label": "What runs in the recovery Region" },
+    { "id": "recovery", "label": "Recovery time and data loss" },
+    { "id": "cost", "label": "Cost" },
+    { "id": "pick", "label": "Pick it when" }
+  ],
+  "requirements": [
+    { "id": "lowest-cost", "label": "Lowest cost, with nothing running in the recovery Region" },
+    { "id": "central-policy", "label": "One backup policy across services and accounts" },
+    { "id": "rto-hour", "label": "Recover in about an hour" },
+    { "id": "rto-minutes", "label": "RTO in minutes, standby takes traffic with no action" },
+    { "id": "rpo-low", "label": "Near-zero RPO (seconds of data loss)" },
+    { "id": "servers", "label": "Protect existing servers without re-architecting" },
+    { "id": "relational", "label": "Relational database replicated to another Region" },
+    { "id": "multi-write", "label": "Users in several Regions write locally" },
+    { "id": "always-on", "label": "Several Regions serve users all the time" }
+  ],
+  "rows": [
+    {
+      "id": "backup-restore",
+      "label": "Backup and restore (AWS Backup)",
+      "services": ["backup"],
+      "cells": {
+        "runs": "Nothing but backups, with infrastructure as code ready to deploy. AWS Backup plans schedule and copy recovery points to another Region or account.",
+        "recovery": "The slowest recovery: restore the data and redeploy everything. The RPO equals the time since the last backup.",
+        "cost": "Lowest. You pay for backup storage and copies, and retention drives the cost.",
+        "pick": "A day of downtime and last night's data are acceptable. AWS Backup is also the answer for one central, policy-based plan across services and accounts."
+      },
+      "meets": ["lowest-cost", "central-policy"],
+      "source": { "title": "Creating backup copies across AWS Regions (AWS Backup)", "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html" }
+    },
+    {
+      "id": "pilot-light",
+      "label": "Pilot light",
+      "services": ["ec2-auto-scaling"],
+      "cells": {
+        "runs": "The data is replicated and live. The application servers exist as configuration but are switched off.",
+        "recovery": "Faster than backup and restore, but someone must turn on and scale the compute first. The RPO is small thanks to continuous replication.",
+        "cost": "Low. The always-on part is the replicated data.",
+        "pick": "Recover within the hour, keep cost low and keep the data nearly current."
+      },
+      "meets": ["rto-hour", "rpo-low"],
+      "source": { "title": "Disaster recovery options in the cloud", "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html" }
+    },
+    {
+      "id": "elastic-dr",
+      "label": "AWS Elastic Disaster Recovery",
+      "services": ["elastic-disaster-recovery"],
+      "cells": {
+        "runs": "Block-level replication of whole servers into a low-cost staging area. Recovery instances launch only when you recover or run a drill.",
+        "recovery": "Launches recovery instances in minutes, from the latest state or a chosen point in time. It follows the pilot light model.",
+        "cost": "Low until an event, because the staging area uses cheap storage and minimal compute.",
+        "pick": "A DR site in AWS for servers on premises, in another cloud or on EC2, with no application changes. Not for managed databases such as RDS."
+      },
+      "meets": ["rto-hour", "servers"],
+      "source": { "title": "What is AWS Elastic Disaster Recovery?", "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html" }
+    },
+    {
+      "id": "warm-standby",
+      "label": "Warm standby",
+      "services": ["route-53"],
+      "cells": {
+        "runs": "A scaled-down but fully working copy of the whole stack, always on.",
+        "recovery": "It can handle some traffic right now at reduced capacity. Scale up, then switch traffic. The RPO is small with continuous replication.",
+        "cost": "Medium. You pay for the running copy.",
+        "pick": "Recover in minutes, afford a small always-on copy, and test the standby with real traffic."
+      },
+      "meets": ["rto-hour", "rto-minutes", "rpo-low"],
+      "source": { "title": "Disaster recovery options in the cloud", "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html" }
+    },
+    {
+      "id": "aurora-global",
+      "label": "Aurora Global Database",
+      "services": ["aurora-global-database"],
+      "cells": {
+        "runs": "One primary Region takes writes. Up to 10 secondary Regions get storage-level replication, typically under a second behind, and are read-only until promoted. This is the database layer only.",
+        "recovery": "Fail over for a Regional outage, or switch over for a planned move with no data loss. It beats a cross-Region read replica on both RPO and RTO.",
+        "cost": "Medium to high: the secondary Regions run as clusters of their own.",
+        "pick": "A relational database that needs Region-level DR with minimal data loss and fast recovery."
+      },
+      "meets": ["rto-hour", "rpo-low", "relational"],
+      "source": { "title": "Using Amazon Aurora Global Database", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html" }
+    },
+    {
+      "id": "ddb-global",
+      "label": "DynamoDB global tables",
+      "services": ["dynamodb"],
+      "cells": {
+        "runs": "A multi-Region, multi-active table: every replica accepts reads and writes. This is the data layer only.",
+        "recovery": "Replication is asynchronous with last-writer-wins by default. A multi-Region strong consistency option allows an RPO of zero, with some feature limits.",
+        "cost": "Medium to high: each replica Region holds a full copy of the table.",
+        "pick": "Key-value data that users in several Regions must write locally, for example an active-active data layer."
+      },
+      "meets": ["rto-hour", "rto-minutes", "rpo-low", "multi-write"],
+      "source": { "title": "DynamoDB global tables", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html" }
+    },
+    {
+      "id": "active-active",
+      "label": "Multi-site active-active",
+      "services": ["route-53", "global-accelerator"],
+      "cells": {
+        "runs": "The full workload serves users in several Regions at once.",
+        "recovery": "No failover event: traffic simply stops going to the failed Region. RTO is near zero, and RPO is near zero if data replicates continuously.",
+        "cost": "Highest. It needs full capacity everywhere.",
+        "pick": "No downtime for a Regional failure, users on several continents, and cost is secondary. The data layer must accept writes in each Region."
+      },
+      "meets": ["rto-hour", "rto-minutes", "rpo-low", "multi-write", "always-on"],
+      "source": { "title": "Route 53 active-active and active-passive failover", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html" }
+    }
+  ],
+  "cards": [
+    { "id": "archive-reports", "text": "Old finance reports need a copy in a second Region. A day of downtime is fine, and Bea Kowalski wants the lowest bill.", "requires": ["lowest-cost"], "answer": "backup-restore", "why": "Backup and restore runs nothing in the recovery Region, so it is the cheapest. Everything else keeps something running." },
+    { "id": "backup-policy", "text": "Aiko Tanaka wants EBS, RDS, EFS and DynamoDB backed up under one plan across all Brightwater accounts.", "requires": ["central-policy"], "answer": "backup-restore", "why": "AWS Backup applies one plan across services and accounts and can copy recovery points to another Region or account." },
+    { "id": "warehouse-servers", "text": "The warehouse system runs on servers in a data centre and cannot be changed yet. Jonas Feld needs a DR site in AWS with minimal changes.", "requires": ["servers"], "answer": "elastic-dr", "why": "Elastic Disaster Recovery replicates whole servers into a cheap staging area. The other strategies assume you can rebuild the workload." },
+    { "id": "within-hour", "text": "A reporting database must be back within the hour after a Regional failure, with nearly current data, and the budget is tight.", "requires": ["rto-hour", "rpo-low"], "answer": "pilot-light", "why": "Pilot light keeps replicated data live and the compute off, which meets an hour at low cost. Warm standby is faster than needed and dearer." },
+    { "id": "storefront", "text": "Noor Haddad wants the storefront back in 30 minutes with at most 5 minutes of orders lost, and the standby tested with real traffic.", "requires": ["rto-minutes", "rpo-low"], "answer": "warm-standby", "why": "A working scaled-down copy takes traffic at once. Pilot light would need someone to switch the compute on first." },
+    { "id": "orders-db", "text": "The orders database is relational. Writes stay in one Region, and a Regional outage must lose almost no orders.", "requires": ["relational", "rpo-low"], "answer": "aurora-global", "why": "Aurora Global Database replicates at the storage layer, typically under a second behind, with fast failover. No other row is a relational, cross-Region database." },
+    { "id": "carts", "text": "Shoppers in Europe and North America must both write to their carts locally and see the same data.", "requires": ["multi-write"], "answer": "ddb-global", "why": "Global tables are multi-active: every Region takes writes. Aurora's secondary Regions are read-only." },
+    { "id": "no-failover", "text": "Brightwater wants no failover step at all: both Regions serve shoppers all day, and a Regional failure must not cause downtime.", "requires": ["always-on"], "answer": "active-active", "why": "Only active-active serves users from several Regions all the time, so traffic just stops going to the failed one. Warm standby still needs a switch." }
+  ],
+  "takeaways": [
+    "Pick the cheapest strategy whose RTO and RPO still meet the need. From cheapest and slowest: backup and restore, pilot light, warm standby, multi-site active-active.",
+    "Pilot light has live data and compute switched off. Warm standby is a scaled-down working copy. Ask: can the DR Region take a request right now with no action?",
+    "RPO depends on how data gets there: backups give an RPO equal to the backup interval, continuous replication gives seconds or less.",
+    "Servers you do not want to re-architect → AWS Elastic Disaster Recovery. One central backup plan across services and accounts → AWS Backup.",
+    "Relational, Region-level DR → Aurora Global Database (secondary Regions are read-only). Local writes in several Regions → DynamoDB global tables.",
+    "Replication is not backup: it copies deletions and corruption too, so keep backups or versioning as well."
+  ],
+  "links": [
+    { "title": "Replicating objects within and across Regions (S3 CRR and SRR)", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html" },
+    { "title": "What is AWS Backup?", "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html" },
+    { "title": "What is Service Quotas?", "url": "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html" }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "id": "compute",
+  "title": "Compute",
+  "description": "Lambda, ECS and EKS on Fargate or EC2, AWS Batch and EC2 with Auto Scaling, side by side.",
+  "intro": "Compute stems turn on how much of the machine you must control, how long the work runs and what shape it has: an event, a service, a queue of jobs. Tick what the stem asks for. Rows are ordered from the most managed to the most hands-on, so the first row left is usually the LEAST operational overhead answer.",
+  "objectives": ["3.2.1", "3.2.2", "3.2.3", "3.2.4", "3.2.5", "3.2.6", "3.2.7", "3.2.8", "2.1.14"],
+  "columns": [
+    { "id": "what", "label": "What it is" },
+    { "id": "scales", "label": "How it scales" },
+    { "id": "you", "label": "What you manage and pay for" },
+    { "id": "pick", "label": "Pick it when" }
+  ],
+  "requirements": [
+    { "id": "event", "label": "Short code that reacts to an event" },
+    { "id": "no-servers", "label": "No servers or instances to manage" },
+    { "id": "containers", "label": "Run packaged containers" },
+    { "id": "long-running", "label": "Runs longer than 30 minutes" },
+    { "id": "queued-jobs", "label": "Thousands of queued, independent jobs" },
+    { "id": "gpu", "label": "GPUs or a specific instance type" },
+    { "id": "os", "label": "Choose or tune the operating system or kernel" },
+    { "id": "kubernetes", "label": "Team already runs Kubernetes" },
+    { "id": "spot", "label": "Cut cost on interruption-tolerant work with Spot" }
+  ],
+  "rows": [
+    {
+      "id": "lambda",
+      "label": "AWS Lambda",
+      "services": ["lambda"],
+      "cells": {
+        "what": "Code that runs when an event happens: an upload, a queue message, an API call. The default timeout is 3 seconds and the maximum is 30 minutes.",
+        "scales": "Scales by itself, one execution environment per concurrent request. An account starts with 1,000 concurrent executions per Region.",
+        "you": "Only the code, memory (CPU follows memory) and the execution role. You pay for requests and run time, and nothing while idle. There is no Spot option.",
+        "pick": "Short, bursty, event-driven work with the least overhead. Not for work that outruns the timeout or needs a special OS."
+      },
+      "meets": ["event", "no-servers"],
+      "source": { "title": "Configure Lambda function timeout", "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html" }
+    },
+    {
+      "id": "ecs-fargate",
+      "label": "ECS on Fargate",
+      "services": ["ecs", "fargate"],
+      "cells": {
+        "what": "AWS's own container orchestrator, with Fargate running each task. You set CPU and memory per task and launch it.",
+        "scales": "Scales by changing how many tasks run, for example with Application Auto Scaling on the service.",
+        "you": "The container image and the task size. No instances to choose, patch or pack. You pay for the vCPU and memory a task requests while it runs.",
+        "pick": "Containers with the least operational overhead and no Kubernetes need. Fargate Spot suits interruption-tolerant tasks."
+      },
+      "meets": ["no-servers", "containers", "long-running", "spot"],
+      "source": { "title": "Architect for AWS Fargate for Amazon ECS", "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html" }
+    },
+    {
+      "id": "batch",
+      "label": "AWS Batch",
+      "services": ["batch"],
+      "cells": {
+        "what": "Runs batch jobs from a job queue. You define the job (a container or script, CPU and memory) and Batch provisions the compute in a compute environment.",
+        "scales": "Adds compute for the queued jobs on EC2, Fargate or ECS Managed Instances, then removes it afterwards.",
+        "you": "Job definitions, queues and compute environments. There is no batch software to install. It can use Spot capacity to cut cost.",
+        "pick": "Rendering, simulations or nightly processing of many independent jobs. Not for event-driven short code, and not for Spark or Hadoop."
+      },
+      "meets": ["containers", "long-running", "queued-jobs", "spot"],
+      "source": { "title": "What is AWS Batch?", "url": "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html" }
+    },
+    {
+      "id": "ec2-asg",
+      "label": "EC2 with Auto Scaling",
+      "services": ["ec2", "ec2-auto-scaling"],
+      "cells": {
+        "what": "Virtual servers you choose by family and size. An Auto Scaling group launches them from a launch template, replaces unhealthy ones and spreads them across AZs.",
+        "scales": "Target tracking, step, scheduled or predictive policies change the group size. Track CPU, requests per target, or a queue backlog per instance.",
+        "you": "The operating system, patching and the instance choice. You pay while instances run. One group can mix On-Demand and Spot.",
+        "pick": "Full control of the machine: a specific OS or kernel, GPUs, a long-running server process, or a steady load that suits reserved pricing."
+      },
+      "meets": ["long-running", "gpu", "os", "spot"],
+      "source": { "title": "Target tracking scaling policies for Amazon EC2 Auto Scaling", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html" }
+    },
+    {
+      "id": "ecs-ec2",
+      "label": "ECS on EC2",
+      "services": ["ecs", "ec2"],
+      "cells": {
+        "what": "ECS placing containers on EC2 instances you choose. ECS Managed Instances is a related option where AWS handles more of the instance lifecycle.",
+        "scales": "Scales the task count with Application Auto Scaling and the instance capacity underneath it.",
+        "you": "The instances (type, patching, capacity) as well as the containers. You pay for the instances, so well-packed steady workloads can cost less.",
+        "pick": "Containers that need GPUs, a specific instance type or host-level control."
+      },
+      "meets": ["containers", "long-running", "gpu", "spot"],
+      "source": { "title": "What is Amazon Elastic Container Service?", "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html" }
+    },
+    {
+      "id": "eks-fargate",
+      "label": "EKS on Fargate",
+      "services": ["eks", "fargate"],
+      "cells": {
+        "what": "Managed Kubernetes with Fargate running the pods. AWS manages the control plane and you manage no nodes.",
+        "scales": "Scales by changing how many pods run.",
+        "you": "Your Kubernetes manifests and images. There are no nodes to run. You pay for the vCPU and memory the pods request.",
+        "pick": "A team that already uses Kubernetes and wants no servers. For the simplest path on AWS without Kubernetes, ECS is easier."
+      },
+      "meets": ["no-servers", "containers", "long-running", "kubernetes"],
+      "source": { "title": "What is Amazon EKS?", "url": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html" }
+    },
+    {
+      "id": "eks-ec2",
+      "label": "EKS on EC2",
+      "services": ["eks", "ec2"],
+      "cells": {
+        "what": "Managed Kubernetes with worker nodes on EC2. In standard mode AWS manages only the control plane. EKS Auto Mode also provisions and patches the nodes.",
+        "scales": "Scales pods, and the nodes underneath them.",
+        "you": "The nodes, unless you use Auto Mode. You pay for the control plane and the instances.",
+        "pick": "Kubernetes with GPUs, specific instance types or host-level control, or portability to other environments."
+      },
+      "meets": ["containers", "long-running", "gpu", "kubernetes", "spot"],
+      "source": { "title": "What is Amazon EKS?", "url": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html" }
+    }
+  ],
+  "cards": [
+    { "id": "image-resize", "text": "When a supplier uploads a product photo to S3, Brightwater must make a thumbnail in a few seconds. Uploads come in bursts and stop overnight.", "requires": ["event"], "answer": "lambda", "why": "Short code that reacts to an upload is Lambda's job: no servers, and nothing to pay while idle. Fargate would keep a service running between uploads." },
+    { "id": "storefront-api", "text": "The storefront API is already packaged as a container. Jonas Feld wants the least operational overhead and has no Kubernetes experience.", "requires": ["containers", "no-servers"], "answer": "ecs-fargate", "why": "ECS is the simplest AWS path and Fargate removes instances. EKS adds Kubernetes that nobody here uses." },
+    { "id": "render-frames", "text": "Each night Rafael Ortiz's team renders thousands of independent product-photo variants. Any job may be re-run, and Bea Kowalski wants the lowest price.", "requires": ["queued-jobs", "spot"], "answer": "batch", "why": "Batch queues the jobs, provisions the compute and removes it afterwards, and it can use Spot. A hand-built Auto Scaling group would do the same work with more to run." },
+    { "id": "licensed-app", "text": "A vendor's pricing engine runs as a long-running process and needs a custom kernel module on the host.", "requires": ["os", "long-running"], "answer": "ec2-asg", "why": "Only EC2 gives control of the operating system and kernel. Containers share the host's OS, and Lambda would hit its timeout." },
+    { "id": "gpu-inference", "text": "A containerized recommendation model needs GPU instances. The team wants ECS, not Kubernetes.", "requires": ["containers", "gpu"], "answer": "ecs-ec2", "why": "Fargate gives no choice of instance type. ECS on EC2 lets you pick GPU instances to run the containers." },
+    { "id": "k8s-no-nodes", "text": "The data platform team already runs Kubernetes manifests and wants to move them to AWS without managing any nodes.", "requires": ["kubernetes", "no-servers"], "answer": "eks-fargate", "why": "EKS keeps the Kubernetes API and manifests, and Fargate removes the nodes. ECS would mean rewriting them." },
+    { "id": "k8s-gpu", "text": "The same Kubernetes team now needs GPU nodes for model training pods.", "requires": ["kubernetes", "gpu"], "answer": "eks-ec2", "why": "EKS on EC2 lets the team choose GPU instances for the nodes. Fargate offers no choice of instance type." },
+    { "id": "long-gpu-job", "text": "A fraud-scoring service must run continuously on GPU instances that the team picks and patches.", "requires": ["long-running", "gpu"], "answer": "ec2-asg", "why": "It is a long-running server process on chosen instances. EC2 with an Auto Scaling group is the simplest fit, with no container platform asked for." },
+    { "id": "spot-workers", "text": "Containerized image workers can be interrupted at any time, and the company wants them to cost as little as possible with no servers to manage.", "requires": ["containers", "no-servers", "spot"], "answer": "ecs-fargate", "why": "Fargate Spot runs interruption-tolerant tasks at a discount, and Fargate means no instances. Lambda has no Spot option." }
+  ],
+  "takeaways": [
+    "Short code reacting to an event, with no servers → Lambda. The maximum timeout is 30 minutes, not 15 as older notes say.",
+    "Containers and \"least operational overhead\" → ECS on Fargate. \"The team already runs Kubernetes\" → EKS. Add Fargate to either when the stem says no servers.",
+    "GPUs, a specific instance type or host-level control → EC2, or ECS or EKS on EC2. A custom OS or kernel → EC2 itself.",
+    "Many independent queued jobs → AWS Batch. Spark or Hadoop → EMR, not Batch.",
+    "Scale the EC2 fleet with EC2 Auto Scaling: target tracking by default, scheduled or predictive for known patterns, and backlog per instance for queues.",
+    "Spot suits interruption-tolerant work on EC2, Batch and Fargate Spot, not on Lambda."
+  ],
+  "links": [
+    { "title": "Fargate task CPU and memory", "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html" },
+    { "title": "Scale based on Amazon SQS (backlog per instance)", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html" },
+    { "title": "Amazon EC2 Spot Instances", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html" },
+    { "title": "Lambda quotas", "url": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html" }
+  ]
+}
