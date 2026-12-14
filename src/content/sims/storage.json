@@ -1,0 +1,234 @@
+{
+  "id": "storage",
+  "title": "Storage chooser",
+  "description": "Tick a workload's traits to see which storage type fits, place thirteen Brightwater workloads on S3, EBS, EFS, FSx or instance store, then set IOPS and throughput to find the cheapest EBS volume type.",
+  "intro": "Start with the traits: tick 'A shared file system for many Linux instances' and then add 'Windows and SMB' to see what changes. Then place each Brightwater workload. At the bottom, switch the volume from random to sequential I/O and push the IOPS past what gp3 can give.",
+  "objectives": ["3.1.2", "3.1.3", "3.1.4", "3.1.5", "4.1.4", "4.1.6", "4.1.11", "4.1.21"],
+  "takeaways": [
+    "Object, block and file are different ways to reach data. S3 is objects over an API and has no capacity to plan. EBS is a disk for one instance in one Availability Zone. EFS and FSx are file systems that many clients mount.",
+    "S3 can't be a boot volume or a database volume. If the stem needs a disk for one instance, the answer is EBS, or instance store for temporary data.",
+    "EFS is NFS for Linux and grows on its own. Windows applications, SMB and Active Directory mean FSx for Windows File Server. A parallel file system for compute-heavy work, linked to S3, means FSx for Lustre. Teams moving NetApp or ZFS storage use FSx for NetApp ONTAP or FSx for OpenZFS.",
+    "Instance store is the fastest and costs nothing extra, but the data is lost when the instance stops or terminates or the disk fails. Use it only for scratch data or data replicated elsewhere.",
+    "Pick the EBS type by the shape of the I/O. gp3 for most workloads, with IOPS and throughput set independently of size, now up to 80,000 IOPS and 2,000 MiB/s. io2 for consistent sub-millisecond latency or IOPS beyond gp3. st1 for large sequential reads, and sc1 for rarely read data at the lowest EBS price. The HDD types can't boot an instance.",
+    "Several options may work, and the cost question picks the cheapest one that meets every stated need. When the amount of data is unpredictable, prefer S3 or EFS over a volume someone has to resize."
+  ],
+  "tryItems": ["3.1-011", "3.1-016", "4.1-018"],
+  "links": [
+    { "title": "Amazon EBS General Purpose SSD volumes", "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html" },
+    { "title": "Amazon EBS Provisioned IOPS SSD volumes", "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html" },
+    { "title": "Amazon EBS Throughput Optimized HDD and Cold HDD volumes", "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html" },
+    { "title": "Instance store temporary block storage for EC2 instances", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html" },
+    { "title": "What is Amazon Elastic File System?", "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html" },
+    { "title": "What is FSx for Windows File Server?", "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html" },
+    { "title": "Amazon FSx", "url": "https://aws.amazon.com/fsx/" },
+    { "title": "Data protection in Amazon S3 (durability)", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html" }
+  ],
+  "params": {
+    "options": [
+      {
+        "id": "s3",
+        "label": "Amazon S3",
+        "what": "Object storage for images, video, backups, logs, static website files and data lakes.",
+        "reached": "HTTPS API calls (PUT, GET) on whole objects, by key. Many clients can read the same object at once.",
+        "scales": "Unlimited and automatic. You pay for what you store.",
+        "durability": "S3 Standard stores objects across at least three Availability Zones, designed for eleven nines (99.999999999%)."
+      },
+      {
+        "id": "ebs-gp3",
+        "label": "EBS General Purpose SSD (gp3)",
+        "what": "The block disk for boot volumes, most applications, and dev and test.",
+        "reached": "Attached to one EC2 instance and used as a disk by its operating system.",
+        "scales": "You choose a size. IOPS and throughput are set apart from size. Elastic Volumes changes size or type while attached.",
+        "durability": "Lives in one Availability Zone. Move it to another zone with a snapshot."
+      },
+      {
+        "id": "ebs-io2",
+        "label": "EBS Provisioned IOPS SSD (io2)",
+        "what": "The block disk for critical, I/O-intensive databases that need consistent sub-millisecond latency.",
+        "reached": "Attached to one EC2 instance. io1 and io2 also support Multi-Attach for applications built for it.",
+        "scales": "You choose a size and the IOPS. It has the highest IOPS per volume.",
+        "durability": "Built on Block Express, with 99.999% volume durability. Lives in one Availability Zone."
+      },
+      {
+        "id": "ebs-st1",
+        "label": "EBS Throughput Optimized HDD (st1)",
+        "what": "The block disk for large, sequential, frequently read data: log processing, ETL and data warehouses.",
+        "reached": "Attached to one EC2 instance. It can't be a boot volume.",
+        "scales": "You choose a size. Performance is measured in MiB/s, not IOPS.",
+        "durability": "Lives in one Availability Zone."
+      },
+      {
+        "id": "ebs-sc1",
+        "label": "EBS Cold HDD (sc1)",
+        "what": "The block disk for large, rarely read data at the lowest EBS price.",
+        "reached": "Attached to one EC2 instance. It can't be a boot volume.",
+        "scales": "You choose a size. It has the lowest throughput of the EBS types.",
+        "durability": "Lives in one Availability Zone."
+      },
+      {
+        "id": "efs",
+        "label": "Amazon EFS",
+        "what": "A shared NFS file system for Linux clients: EC2, ECS, EKS, Fargate and Lambda. It doesn't support Windows instances.",
+        "reached": "Mounted over NFS by many instances at once.",
+        "scales": "Grows to petabytes and shrinks on its own. Elastic throughput suits spiky traffic.",
+        "durability": "A Regional file system keeps data across multiple Availability Zones."
+      },
+      {
+        "id": "fsx-windows",
+        "label": "FSx for Windows File Server",
+        "what": "SMB file shares with Active Directory integration, for Windows applications.",
+        "reached": "Mounted over SMB by Windows clients.",
+        "scales": "You provision the storage capacity and can increase it.",
+        "durability": "Single-AZ, or Multi-AZ with a standby file server in another zone."
+      },
+      {
+        "id": "fsx-lustre",
+        "label": "FSx for Lustre",
+        "what": "A high-performance parallel file system for compute-heavy work such as machine learning training, simulations and video rendering.",
+        "reached": "Mounted by a compute cluster. It can link to an S3 bucket.",
+        "scales": "You provision the storage capacity and can increase it.",
+        "durability": "Managed by AWS. Treat it as fast working storage: the lasting copy of the data often stays in the linked S3 bucket."
+      },
+      {
+        "id": "fsx-ontap",
+        "label": "FSx for NetApp ONTAP",
+        "what": "For teams moving existing NetApp storage, with features such as snapshots and multi-protocol access.",
+        "reached": "Several file and block protocols on one file system.",
+        "scales": "You provision the storage capacity and can increase it.",
+        "durability": "Managed by AWS. Snapshots are built in, as on NetApp storage."
+      },
+      {
+        "id": "fsx-openzfs",
+        "label": "FSx for OpenZFS",
+        "what": "For teams moving existing ZFS storage, with features such as snapshots.",
+        "reached": "Mounted as a managed ZFS file system.",
+        "scales": "You provision the storage capacity and can increase it.",
+        "durability": "Managed by AWS. Snapshots are built in, as on ZFS storage."
+      },
+      {
+        "id": "instance-store",
+        "label": "EC2 instance store",
+        "what": "Disks physically attached to the host. Very fast, and nothing extra to pay. Some families have NVMe SSD with very high IOPS.",
+        "reached": "A local disk of one instance.",
+        "scales": "Fixed by the instance type.",
+        "durability": "None to count on. The data is lost when the instance stops or terminates or the disk fails."
+      }
+    ],
+    "traits": [
+      { "id": "objects", "label": "Whole objects reached over HTTPS by key, from many clients, with no capacity to plan" },
+      { "id": "block", "label": "A disk (block device) for one EC2 instance" },
+      { "id": "shared", "label": "A shared file system for many Linux instances (NFS)" },
+      { "id": "windows", "label": "SMB shares for Windows with Active Directory permissions" },
+      { "id": "hpc", "label": "A high-performance parallel file system for a compute cluster, with data in S3" },
+      { "id": "netapp", "label": "Moving existing NetApp storage and its features" },
+      { "id": "zfs", "label": "Moving existing ZFS storage and its features" },
+      { "id": "scratch", "label": "Temporary scratch data that can be lost" },
+      { "id": "critical", "label": "A critical database that needs consistent sub-millisecond latency or IOPS beyond gp3" },
+      { "id": "sequential", "label": "Large sequential reads, frequently, at a low price" },
+      { "id": "cold", "label": "Large data that is rarely read, at the lowest EBS price" }
+    ],
+    "workloads": [
+      {
+        "id": "product-photos",
+        "text": "Millions of product photos that the shop serves over HTTPS, with no way to predict how many there will be next year.",
+        "traits": ["objects"],
+        "answer": "s3",
+        "why": "Whole objects reached by key, with no capacity to plan: that is S3. EBS and EFS would need sizing or cost more for this."
+      },
+      {
+        "id": "web-root-disk",
+        "text": "The root volume and application disk of one web server. Ordinary needs, and the team wants the standard low-cost choice.",
+        "traits": ["block"],
+        "answer": "ebs-gp3",
+        "why": "A disk for one instance with ordinary needs is gp3, the default for boot volumes and most applications."
+      },
+      {
+        "id": "payments-database",
+        "text": "Jonas Feld's self-managed payments database on EC2. It needs consistent sub-millisecond latency and more IOPS than gp3 can give.",
+        "traits": ["block", "critical"],
+        "answer": "ebs-io2",
+        "why": "Consistent sub-millisecond latency or IOPS beyond gp3 is the case for io2. It costs more, so it is only for this case."
+      },
+      {
+        "id": "clickstream-job",
+        "text": "Rafael Ortiz's nightly job on one instance reads several terabytes of clickstream logs from start to end, every day.",
+        "traits": ["block", "sequential"],
+        "answer": "ebs-st1",
+        "why": "Large, sequential, frequently read data is measured in MiB/s, and st1 is the cheaper HDD for it."
+      },
+      {
+        "id": "old-exports",
+        "text": "Eight terabytes of old export files on one EC2 instance. They are read once or twice a year, and Bea Kowalski wants the lowest EBS price.",
+        "traits": ["block", "cold"],
+        "answer": "ebs-sc1",
+        "why": "Large data that is rarely read, at the lowest EBS price, is sc1. st1 would work but costs more."
+      },
+      {
+        "id": "review-uploads",
+        "text": "Customer review uploads that every Linux web server must see at once, across two Availability Zones.",
+        "traits": ["shared"],
+        "answer": "efs",
+        "why": "Many Linux instances sharing the same files over NFS is EFS. EBS belongs to one instance in one zone."
+      },
+      {
+        "id": "finance-share",
+        "text": "A finance team's Windows file share that uses SMB and Active Directory permissions.",
+        "traits": ["windows"],
+        "answer": "fsx-windows",
+        "why": "SMB and Active Directory for Windows applications is FSx for Windows File Server. EFS doesn't support Windows."
+      },
+      {
+        "id": "demand-model-training",
+        "text": "A GPU cluster that trains demand-forecast models and reads hundreds of gigabytes per run from S3 at very high speed.",
+        "traits": ["hpc"],
+        "answer": "fsx-lustre",
+        "why": "A parallel file system for compute-heavy work that links to S3 is FSx for Lustre."
+      },
+      {
+        "id": "netapp-move",
+        "text": "The warehouse team's existing NetApp storage, which relies on ONTAP snapshots and multi-protocol access, is moving to AWS.",
+        "traits": ["netapp"],
+        "answer": "fsx-ontap",
+        "why": "Moving NetApp storage and keeping its features is FSx for NetApp ONTAP."
+      },
+      {
+        "id": "zfs-move",
+        "text": "An engineering team's ZFS file systems, with their snapshots, are moving to AWS with no change to how they work.",
+        "traits": ["zfs"],
+        "answer": "fsx-openzfs",
+        "why": "Moving existing ZFS storage and its features is FSx for OpenZFS."
+      },
+      {
+        "id": "transcode-scratch",
+        "text": "Temporary working space for a video transcoding fleet. The source video stays in S3, so a lost disk only means redoing a job.",
+        "traits": ["scratch", "block"],
+        "answer": "instance-store",
+        "why": "Temporary data that can be lost is the case for instance store: very fast and nothing extra to pay."
+      },
+      {
+        "id": "data-lake",
+        "text": "Rafael Ortiz's data lake: raw logs and exports from every warehouse, read by many analytics jobs.",
+        "traits": ["objects"],
+        "answer": "s3",
+        "why": "A data lake is whole objects read by many clients with no capacity to plan: S3."
+      },
+      {
+        "id": "design-assets",
+        "text": "A shared folder of design assets that several Linux build servers read and write. Its size swings from 200 GB to 6 TB.",
+        "traits": ["shared"],
+        "answer": "efs",
+        "why": "A shared Linux file system that must grow and shrink on its own is EFS. A volume would have to be resized by hand."
+      }
+    ],
+    "ebs": {
+      "gp3": { "maxIops": 80000, "maxMibps": 2000, "baseIops": 3000, "baseMibps": 125 },
+      "pricePerGib": { "gp3": 0.08, "io2": 0.125, "st1": 0.045, "sc1": 0.015 },
+      "types": [
+        { "id": "gp3", "label": "gp3", "note": "Comes with 3,000 IOPS and 125 MiB/s whatever the size. Provision up to 80,000 IOPS and 2,000 MiB/s. Can boot." },
+        { "id": "io2", "label": "io2", "note": "The highest IOPS per volume and consistent sub-millisecond latency. The expensive option. Can boot." },
+        { "id": "st1", "label": "st1", "note": "Rated in MiB/s, not IOPS. For large sequential reads. Can't boot." },
+        { "id": "sc1", "label": "sc1", "note": "The lowest EBS price, for rarely read data. Lowest throughput. Can't boot." }
+      ]
+    }
+  }
+}

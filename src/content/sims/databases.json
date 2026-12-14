@@ -1,0 +1,369 @@
+{
+  "id": "databases",
+  "title": "Database engine, read replicas and caching",
+  "description": "Match Brightwater's data to the right database engine, then add read replicas and a cache to the product catalogue and watch hit rate, latency and primary load change.",
+  "intro": "Start in the engine picker: tick what the data looks like and see the best fit. Place the 13 Brightwater workloads. Then scale the catalogue: with the sale-day reads on one RDS primary it is overloaded. Add read replicas and watch the load per node fall, then switch to a cache and compare how many replicas it replaces. Lengthen the TTL and see hit rate and stale data both rise, then try write-through.",
+  "objectives": [
+    "3.3.2",
+    "3.3.3",
+    "3.3.7",
+    "3.3.8",
+    "3.3.9",
+    "3.3.13",
+    "4.3.3",
+    "4.3.8"
+  ],
+  "takeaways": [
+    "Pick the engine from the data model and the access pattern in the stem. Joins and transactions: Aurora or RDS. Key-value at any scale: DynamoDB. Columnar analytics: Redshift. Graph, MongoDB, Cassandra and time series each have a purpose-built service.",
+    "Replicas and caches scale reads, not writes. A write bottleneck on one primary needs a bigger primary, a database that spreads writes (DynamoDB) or a queue, not more replicas.",
+    "RDS read replicas are asynchronous, added by hand, and need the application to use their own endpoint. Aurora has up to 15 Aurora Replicas on a shared volume, a reader endpoint and Auto Scaling. A Multi-AZ instance standby serves no reads.",
+    "For many repeated reads of the same hot items, a cache (ElastiCache, or DAX in front of DynamoDB) replaces several replicas. Replicas fit varied queries and reports that a cache cannot answer.",
+    "Lazy loading caches only what is asked for and survives a cache failure, but serves stale data until the TTL ends. Write-through keeps the cache current at the cost of a second write for every write. A short TTL means fresher data and more misses.",
+    "Spiky or unpredictable load points to serverless forms: DynamoDB on-demand, Aurora Serverless v2, ElastiCache Serverless. Replicas lag, so send a read that must see a fresh write to the writer."
+  ],
+  "tryItems": [
+    "3.3-004",
+    "3.3-041",
+    "4.3-011"
+  ],
+  "links": [
+    {
+      "title": "Working with DB instance read replicas",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+    },
+    {
+      "title": "Replication with Amazon Aurora",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+    },
+    {
+      "title": "Caching strategies (lazy loading, write-through, TTL)",
+      "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    },
+    {
+      "title": "DAX: how it works",
+      "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html"
+    },
+    {
+      "title": "DynamoDB on-demand capacity mode",
+      "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+    },
+    {
+      "title": "How Aurora Serverless v2 works",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html"
+    },
+    {
+      "title": "What is Amazon MemoryDB?",
+      "url": "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+    }
+  ],
+  "params": {
+    "options": [
+      {
+        "id": "rds",
+        "label": "Amazon RDS",
+        "fit": "The application needs a relational engine Aurora does not offer (Oracle, SQL Server, Db2), or a plain managed MySQL or PostgreSQL.",
+        "watch": "Read replicas are added by hand, replicate asynchronously and need their own endpoint. RDS does not autoscale them."
+      },
+      {
+        "id": "aurora",
+        "label": "Amazon Aurora",
+        "fit": "New or existing MySQL or PostgreSQL-compatible relational data that needs joins, transactions and the best cloud-native read scaling.",
+        "watch": "Up to 15 Aurora Replicas share one cluster volume, so replica lag is usually well under 100 milliseconds. Steady loads still pay for provisioned instances."
+      },
+      {
+        "id": "aurora-serverless",
+        "label": "Aurora Serverless v2",
+        "fit": "Relational data with spiky, unpredictable or intermittent load and no wish to plan capacity.",
+        "watch": "Capacity is measured in ACUs within a minimum and maximum you set. A steady, high load is cheaper on provisioned instances."
+      },
+      {
+        "id": "dynamodb",
+        "label": "Amazon DynamoDB",
+        "fit": "Key-value or document access by key at any scale with single-digit millisecond latency. On-demand mode suits unknown traffic.",
+        "watch": "No joins and no ad hoc SQL. Choose the partition key so access is spread evenly."
+      },
+      {
+        "id": "dax",
+        "label": "DynamoDB Accelerator (DAX)",
+        "fit": "A DynamoDB table read heavily for the same items, with microsecond reads and little code change.",
+        "watch": "Strongly consistent reads bypass the cache, so it does not help when every read must be the latest. It works only with DynamoDB."
+      },
+      {
+        "id": "elasticache",
+        "label": "Amazon ElastiCache",
+        "fit": "A general cache in front of any database, or session data and leaderboards held in memory.",
+        "watch": "Cached data can be stale. Valkey or Redis OSS gives replication and failover; Memcached does not."
+      },
+      {
+        "id": "memorydb",
+        "label": "Amazon MemoryDB",
+        "fit": "A durable in-memory database used as the primary store, with microsecond reads and single-digit millisecond writes.",
+        "watch": "It is a database, not just a cache, so it costs more than caching in front of another one."
+      },
+      {
+        "id": "redshift",
+        "label": "Amazon Redshift",
+        "fit": "Analytics over huge tables, scanning a few columns across years of data.",
+        "watch": "A warehouse for analytics, not for the checkout's row-by-row transactions."
+      },
+      {
+        "id": "neptune",
+        "label": "Amazon Neptune",
+        "fit": "Highly connected data where the questions are about relationships, such as fraud rings and recommendations.",
+        "watch": "A graph database: do not pick it for plain key look-ups or tables with joins."
+      },
+      {
+        "id": "documentdb",
+        "label": "Amazon DocumentDB",
+        "fit": "JSON documents with an application that uses the MongoDB drivers.",
+        "watch": "Pick it for MongoDB compatibility. For plain key-value documents with no MongoDB clue, DynamoDB is the usual answer."
+      },
+      {
+        "id": "keyspaces",
+        "label": "Amazon Keyspaces",
+        "fit": "An Apache Cassandra application that should run without servers to manage.",
+        "watch": "Pick it for Cassandra compatibility only."
+      },
+      {
+        "id": "timeseries",
+        "label": "Amazon Timestream",
+        "fit": "Millions of timestamped readings queried over time ranges, such as sensors and metrics.",
+        "watch": "A purpose-built time series store. A general relational table is the weaker fit."
+      }
+    ],
+    "traits": [
+      {
+        "id": "licensed",
+        "label": "The application needs Oracle, SQL Server or Db2"
+      },
+      {
+        "id": "relational",
+        "label": "Relational data: joins and multi-row transactions"
+      },
+      {
+        "id": "spiky",
+        "label": "Spiky or unpredictable load, no capacity planning"
+      },
+      {
+        "id": "keyvalue",
+        "label": "Key-value access at any scale with single-digit millisecond latency"
+      },
+      {
+        "id": "analytics",
+        "label": "Analytics over years of data, scanning a few columns"
+      },
+      {
+        "id": "graph",
+        "label": "Highly connected data: questions about relationships"
+      },
+      {
+        "id": "mongo",
+        "label": "JSON documents, application uses MongoDB drivers"
+      },
+      {
+        "id": "cassandra",
+        "label": "An Apache Cassandra application"
+      },
+      {
+        "id": "timeseries",
+        "label": "Timestamped sensor readings or metrics"
+      },
+      {
+        "id": "dynamo-cache",
+        "label": "Microsecond reads in front of DynamoDB, little code change"
+      },
+      {
+        "id": "cache",
+        "label": "A general cache or session store in front of a database"
+      },
+      {
+        "id": "memory-primary",
+        "label": "A durable in-memory database as the primary store"
+      }
+    ],
+    "workloads": [
+      {
+        "id": "order-history",
+        "text": "Brightwater's order system needs multi-row transactions and joins between orders, customers and stock. It is a new service on PostgreSQL-compatible SQL, with steady traffic.",
+        "traits": [
+          "relational"
+        ],
+        "answer": "aurora",
+        "why": "Relational data with joins and transactions and no engine lock-in points to Aurora, with its replicas for reads."
+      },
+      {
+        "id": "finance-oracle",
+        "text": "The finance team runs a licensed application that needs Oracle Database features and cannot change engine.",
+        "traits": [
+          "licensed",
+          "relational"
+        ],
+        "answer": "rds",
+        "why": "Aurora offers only MySQL and PostgreSQL compatibility. An Oracle requirement is RDS for Oracle."
+      },
+      {
+        "id": "campaign-microsite",
+        "text": "Marketing launches short campaign microsites. Each has a small relational database that is quiet most days and spikes unpredictably when an advert runs.",
+        "traits": [
+          "relational",
+          "spiky"
+        ],
+        "answer": "aurora-serverless",
+        "why": "Relational plus spiky load and no capacity planning is Aurora Serverless v2, which scales in ACUs between a minimum and a maximum."
+      },
+      {
+        "id": "baskets",
+        "text": "Shopping baskets are looked up by customer ID, with millisecond response at any scale. Traffic is idle most of the day and bursts during a sale.",
+        "traits": [
+          "keyvalue",
+          "spiky"
+        ],
+        "answer": "dynamodb",
+        "why": "Key-value access by ID at any scale is DynamoDB. On-demand mode is the default and copes with traffic that is hard to predict."
+      },
+      {
+        "id": "hot-baskets",
+        "text": "The basket table is already on DynamoDB. The same popular baskets are read millions of times an hour, and Jonas Feld wants microsecond reads with almost no code change.",
+        "traits": [
+          "keyvalue",
+          "dynamo-cache"
+        ],
+        "answer": "dax",
+        "why": "DAX is a DynamoDB-compatible cache: you use the DAX client and repeated reads come back in microseconds."
+      },
+      {
+        "id": "catalogue-cache",
+        "text": "Product pages read the same few thousand items from an RDS database all day. The product data changes a few times a day, so slightly old data is fine.",
+        "traits": [
+          "cache",
+          "relational"
+        ],
+        "answer": "elasticache",
+        "why": "A cache in front of a relational database takes repeated reads off the database. ElastiCache works with any database."
+      },
+      {
+        "id": "bidding",
+        "text": "A real-time bidding service needs its primary data in memory, durable across zones, with microsecond reads and single-digit millisecond writes.",
+        "traits": [
+          "memory-primary"
+        ],
+        "answer": "memorydb",
+        "why": "MemoryDB is the durable in-memory database. ElastiCache is mainly a cache in front of another database."
+      },
+      {
+        "id": "sales-analytics",
+        "text": "Rafael Ortiz's team scans seven years of sales for a few columns, with big aggregations for finance dashboards.",
+        "traits": [
+          "analytics",
+          "relational"
+        ],
+        "answer": "redshift",
+        "why": "Columnar analytics over large tables is Redshift, not a transactional database."
+      },
+      {
+        "id": "fraud-rings",
+        "text": "Aiko Tanaka wants to follow links between accounts, devices and addresses several hops deep to find fraud rings.",
+        "traits": [
+          "graph"
+        ],
+        "answer": "neptune",
+        "why": "Relationship questions over connected data are what a graph database, Neptune, is for."
+      },
+      {
+        "id": "supplier-docs",
+        "text": "A supplier portal stores JSON documents and its code uses the MongoDB drivers. The team wants it managed.",
+        "traits": [
+          "mongo"
+        ],
+        "answer": "documentdb",
+        "why": "The MongoDB compatibility clue points to DocumentDB."
+      },
+      {
+        "id": "legacy-cassandra",
+        "text": "A partner system at Brightwater runs Apache Cassandra on EC2, and the team is tired of patching nodes and adding capacity.",
+        "traits": [
+          "cassandra"
+        ],
+        "answer": "keyspaces",
+        "why": "A Cassandra application with no servers to manage is Keyspaces."
+      },
+      {
+        "id": "warehouse-sensors",
+        "text": "Warehouse sensors write millions of timestamped temperature readings a minute, queried by time range.",
+        "traits": [
+          "timeseries"
+        ],
+        "answer": "timeseries",
+        "why": "Timestamped readings queried over time go to a time series store, Timestream."
+      },
+      {
+        "id": "sessions",
+        "text": "Customer sessions must be held in memory in front of the database, survive the loss of a cache node, and keep sorted sets for a leaderboard.",
+        "traits": [
+          "cache"
+        ],
+        "answer": "elasticache",
+        "why": "A session store and leaderboard in memory is ElastiCache with Valkey or Redis OSS, which replicates and fails over."
+      }
+    ],
+    "reads": {
+      "readsPerSecond": 3000,
+      "writesPerSecond": 100,
+      "repeatGapSeconds": 30,
+      "writeThroughGapFactor": 0.2,
+      "lazyMissTrips": 2,
+      "stores": [
+        {
+          "id": "rds",
+          "label": "RDS for MySQL",
+          "primaryCapacity": 1000,
+          "replicaCapacity": 1000,
+          "writeWeight": 4,
+          "maxReplicas": 5,
+          "readMs": 12,
+          "cacheName": "ElastiCache",
+          "cacheMs": 0.5,
+          "strategies": [
+            "none",
+            "lazy",
+            "write-through"
+          ],
+          "lagNote": "RDS read replicas copy changes asynchronously, so they can lag behind the primary. The application must send reads to the replica endpoints; RDS does not autoscale replicas."
+        },
+        {
+          "id": "aurora",
+          "label": "Aurora MySQL-compatible",
+          "primaryCapacity": 1500,
+          "replicaCapacity": 1500,
+          "writeWeight": 4,
+          "maxReplicas": 15,
+          "readMs": 10,
+          "cacheName": "ElastiCache",
+          "cacheMs": 0.5,
+          "strategies": [
+            "none",
+            "lazy",
+            "write-through"
+          ],
+          "lagNote": "Aurora Replicas read the same cluster volume, so lag is usually well under 100 milliseconds. The reader endpoint spreads reads across replicas, and up to 15 are allowed."
+        },
+        {
+          "id": "dynamodb",
+          "label": "DynamoDB",
+          "primaryCapacity": 2500,
+          "replicaCapacity": 0,
+          "writeWeight": 2,
+          "maxReplicas": 0,
+          "readMs": 6,
+          "cacheName": "DAX",
+          "cacheMs": 0.4,
+          "strategies": [
+            "none",
+            "write-through"
+          ],
+          "lagNote": "DynamoDB has no read replicas to add: it spreads data over partitions. DAX answers eventually consistent reads from memory in microseconds, and writes go through DAX to DynamoDB."
+        }
+      ]
+    }
+  }
+}
