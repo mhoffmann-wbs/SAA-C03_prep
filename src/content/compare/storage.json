@@ -1,0 +1,574 @@
+{
+  "id": "storage",
+  "title": "Storage",
+  "description": "The S3 storage classes, EBS volume types, instance store, EFS and the FSx file systems, side by side.",
+  "intro": "Storage stems turn on how the data is reached (object, block or file), how often it is read and how fast it must come back. Tick what the stem states. For S3 the first row left is the cheapest class that still meets the need. Rows for the same class family are kept apart because the exam tests them apart.",
+  "objectives": [
+    "3.1.2",
+    "3.1.3",
+    "3.1.4",
+    "3.1.5",
+    "4.1.4",
+    "4.1.6",
+    "4.1.10",
+    "4.1.19",
+    "4.1.21"
+  ],
+  "columns": [
+    {
+      "id": "what",
+      "label": "What it is"
+    },
+    {
+      "id": "access",
+      "label": "Access and speed"
+    },
+    {
+      "id": "cost",
+      "label": "How you pay"
+    },
+    {
+      "id": "pick",
+      "label": "Pick it when"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "cold-cheap",
+      "label": "Lowest cost for rarely read data"
+    },
+    {
+      "id": "ms-read",
+      "label": "Read in milliseconds, no restore step"
+    },
+    {
+      "id": "restore-minutes",
+      "label": "Get data back in minutes, not hours"
+    },
+    {
+      "id": "monthly",
+      "label": "Read about once a month"
+    },
+    {
+      "id": "az-safe",
+      "label": "Survive the loss of an AZ"
+    },
+    {
+      "id": "unknown-pattern",
+      "label": "Access pattern unknown or changing"
+    },
+    {
+      "id": "persists",
+      "label": "Data survives an instance stop"
+    },
+    {
+      "id": "random-io",
+      "label": "Many small random reads and writes"
+    },
+    {
+      "id": "io-critical",
+      "label": "Consistent sub-millisecond latency"
+    },
+    {
+      "id": "sequential",
+      "label": "Large sequential reads at low cost"
+    },
+    {
+      "id": "shared",
+      "label": "Shared file system for many clients"
+    },
+    {
+      "id": "windows",
+      "label": "Windows SMB and Active Directory"
+    },
+    {
+      "id": "hpc",
+      "label": "Hundreds of GB/s for a compute cluster"
+    },
+    {
+      "id": "netapp-zfs",
+      "label": "Keep NetApp or ZFS features"
+    }
+  ],
+  "rows": [
+    {
+      "id": "s3-standard",
+      "label": "S3 Standard",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "Object storage for frequently accessed data. Objects are stored across at least three AZs, designed for eleven nines of durability.",
+        "access": "Millisecond reads by many clients at once. No capacity to plan. S3 serves at least 3,500 writes and 11,000 reads per second per partitioned prefix.",
+        "cost": "Per GB stored, plus requests and data transfer out. No retrieval fee, no minimum storage duration, no minimum object size.",
+        "pick": "Images, video, logs, static site files and data lakes that are read often. The default class."
+      },
+      "meets": [
+        "ms-read",
+        "restore-minutes",
+        "monthly",
+        "az-safe",
+        "persists"
+      ],
+      "source": {
+        "title": "Data protection in Amazon S3 (durability)",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html"
+      }
+    },
+    {
+      "id": "s3-intelligent-tiering",
+      "label": "S3 Intelligent-Tiering",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "S3 watches each object and moves it between tiers by itself: Frequent Access, Infrequent Access after 30 days without access, Archive Instant Access after 90 days. Optional Archive Access and Deep Archive Access tiers can be switched on.",
+        "access": "Millisecond reads in the standard tiers. An object that is read again returns to Frequent Access.",
+        "cost": "No retrieval fees and no minimum storage duration, but a small monitoring and automation fee per object. Objects under 128 KB are not monitored and stay in the Frequent Access tier.",
+        "pick": "Unknown or changing access patterns, such as a data lake with unpredictable queries. Poor for huge numbers of tiny objects or data already known to be cold."
+      },
+      "meets": [
+        "ms-read",
+        "restore-minutes",
+        "monthly",
+        "az-safe",
+        "persists",
+        "unknown-pattern"
+      ],
+      "source": {
+        "title": "How S3 Intelligent-Tiering works",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+      }
+    },
+    {
+      "id": "s3-glacier-deep-archive",
+      "label": "S3 Glacier Deep Archive",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "The coldest S3 class, for archives read less than once a year.",
+        "access": "You must restore an object first. AWS lists average retrieval times of 9 to 48 hours.",
+        "cost": "Lowest storage price. Per-GB retrieval fee, 180-day minimum storage duration, and 40 KB of metadata added per object.",
+        "pick": "Seven-year audit data, where up to a day to get it back is fine. Rules out any stem that needs data within minutes."
+      },
+      "meets": [
+        "cold-cheap",
+        "az-safe",
+        "persists"
+      ],
+      "source": {
+        "title": "Understanding S3 Glacier storage classes for long-term data storage",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+      }
+    },
+    {
+      "id": "s3-glacier-flexible-retrieval",
+      "label": "S3 Glacier Flexible Retrieval",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "An archive class for data read once or twice a year.",
+        "access": "You must restore first: Expedited typically 1 to 5 minutes, Standard 3 to 5 hours, Bulk 5 to 12 hours (Bulk is free).",
+        "cost": "Low storage price. Per-GB retrieval fee, 90-day minimum storage duration, and 40 KB of metadata added per object.",
+        "pick": "Compliance records and backups where minutes to hours is acceptable."
+      },
+      "meets": [
+        "cold-cheap",
+        "restore-minutes",
+        "az-safe",
+        "persists"
+      ],
+      "source": {
+        "title": "Understanding S3 Glacier storage classes for long-term data storage",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+      }
+    },
+    {
+      "id": "s3-glacier-instant-retrieval",
+      "label": "S3 Glacier Instant Retrieval",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "An archive class for data read about once a quarter that must still open in milliseconds.",
+        "access": "Millisecond access. No restore step.",
+        "cost": "Low storage price. Per-GB retrieval fee, 90-day minimum storage duration, and objects under 128 KB are billed as 128 KB.",
+        "pick": "Old order documents and medical images, read a few times a year but needed instantly."
+      },
+      "meets": [
+        "cold-cheap",
+        "ms-read",
+        "restore-minutes",
+        "az-safe",
+        "persists"
+      ],
+      "source": {
+        "title": "Understanding and managing Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      }
+    },
+    {
+      "id": "s3-one-zone-ia",
+      "label": "S3 One Zone-IA",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "Infrequent-access class that keeps data in one AZ only.",
+        "access": "Millisecond reads. The data is lost if that AZ is lost.",
+        "cost": "Cheaper than Standard-IA. Per-GB retrieval fee, 30-day minimum storage duration, 128 KB minimum billable object size.",
+        "pick": "Data you can re-create, such as thumbnails, that is read about once a month."
+      },
+      "meets": [
+        "cold-cheap",
+        "ms-read",
+        "restore-minutes",
+        "monthly",
+        "persists"
+      ],
+      "source": {
+        "title": "Understanding and managing Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      }
+    },
+    {
+      "id": "s3-standard-ia",
+      "label": "S3 Standard-IA",
+      "services": [
+        "s3",
+        "s3-storage-classes"
+      ],
+      "cells": {
+        "what": "Infrequent-access class with Standard's resilience: three or more AZs.",
+        "access": "Millisecond reads, no restore step.",
+        "cost": "Lower storage price than Standard, with a per-GB retrieval fee. 30-day minimum storage duration, and objects under 128 KB are billed as 128 KB.",
+        "pick": "Last quarter's reports, read about once a month, that must survive an AZ failure."
+      },
+      "meets": [
+        "cold-cheap",
+        "ms-read",
+        "restore-minutes",
+        "monthly",
+        "az-safe",
+        "persists"
+      ],
+      "source": {
+        "title": "Understanding and managing Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      }
+    },
+    {
+      "id": "ebs-hdd",
+      "label": "EBS HDD (st1 and sc1)",
+      "services": [
+        "ebs",
+        "ebs-volume-types"
+      ],
+      "cells": {
+        "what": "Merged here because the exam treats them as one family. Throughput Optimized HDD (st1) is for large, sequential, frequently read data. Cold HDD (sc1) is for rarely read data and is the cheapest EBS volume.",
+        "access": "Measured in throughput (MiB/s), not IOPS. Neither can be a boot volume. A volume lives in one AZ.",
+        "cost": "You pay for provisioned size. Cheaper per GiB than SSD.",
+        "pick": "Log processing, ETL and nightly jobs that read big files from start to end."
+      },
+      "meets": [
+        "sequential",
+        "persists"
+      ],
+      "source": {
+        "title": "Amazon EBS Throughput Optimized HDD and Cold HDD volumes",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
+      }
+    },
+    {
+      "id": "instance-store",
+      "label": "EC2 instance store",
+      "services": [
+        "instance-store"
+      ],
+      "cells": {
+        "what": "Temporary block storage on disks physically attached to the host.",
+        "access": "Lowest latency. Some families have NVMe SSD with very high IOPS.",
+        "cost": "No extra charge. The data is lost when the instance stops or terminates, or the disk fails.",
+        "pick": "Buffers, caches and scratch data, or data replicated across a fleet. Never the only copy."
+      },
+      "meets": [
+        "random-io"
+      ],
+      "source": {
+        "title": "Instance store temporary block storage for EC2 instances",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+      }
+    },
+    {
+      "id": "ebs-gp3",
+      "label": "EBS General Purpose SSD (gp3)",
+      "services": [
+        "ebs",
+        "ebs-volume-types"
+      ],
+      "cells": {
+        "what": "The default SSD volume for boot volumes, most applications, and dev and test.",
+        "access": "Baseline of 3,000 IOPS and 125 MiB/s whatever the size. You can provision up to 80,000 IOPS and 2,000 MiB/s, independent of capacity. A volume lives in one AZ.",
+        "cost": "You pay for provisioned size, and for IOPS and throughput above the baseline. About 20 percent cheaper per GiB than gp2. gp3a bills for used storage instead.",
+        "pick": "Root volumes and most databases. Choose it first unless the stem asks for more."
+      },
+      "meets": [
+        "random-io",
+        "persists"
+      ],
+      "source": {
+        "title": "Amazon EBS General Purpose SSD volumes",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      }
+    },
+    {
+      "id": "ebs-io2",
+      "label": "EBS Provisioned IOPS SSD (io2)",
+      "services": [
+        "ebs",
+        "ebs-volume-types"
+      ],
+      "cells": {
+        "what": "The highest-performance EBS volume, built on the Block Express architecture with 99.999% volume durability.",
+        "access": "Consistent sub-millisecond latency and the highest IOPS per volume. io1 and io2 support Multi-Attach.",
+        "cost": "The expensive option. Use it only when gp3 cannot meet the need.",
+        "pick": "Critical, I/O-intensive databases that need consistent sub-millisecond latency or IOPS beyond gp3."
+      },
+      "meets": [
+        "random-io",
+        "io-critical",
+        "persists"
+      ],
+      "source": {
+        "title": "Amazon EBS Provisioned IOPS SSD volumes",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
+      }
+    },
+    {
+      "id": "efs",
+      "label": "EFS (Standard, Infrequent Access, Archive)",
+      "services": [
+        "efs"
+      ],
+      "cells": {
+        "what": "A shared NFS file system for Linux clients: EC2, ECS, EKS, Fargate and Lambda. It does not support Windows instances.",
+        "access": "Many clients mount it at once. A Regional file system keeps data across multiple AZs. Elastic throughput is the recommended default.",
+        "cost": "You pay for what is stored, by class: Standard for active files, Infrequent Access and Archive for colder ones. Lifecycle management moves files by last access, by default after 30 and 90 days. Access charges apply to the colder classes.",
+        "pick": "Several web servers need the same files, and capacity should grow with no sizing."
+      },
+      "meets": [
+        "ms-read",
+        "az-safe",
+        "persists",
+        "shared"
+      ],
+      "source": {
+        "title": "What is Amazon Elastic File System?",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+      }
+    },
+    {
+      "id": "fsx-windows",
+      "label": "FSx for Windows File Server",
+      "services": [
+        "fsx"
+      ],
+      "cells": {
+        "what": "SMB file shares with Active Directory integration, for Windows applications.",
+        "access": "Single-AZ or Multi-AZ, where a standby file server sits in another AZ.",
+        "cost": "You pay for provisioned storage. HDD suits general shares and SSD demanding ones. Use Single-AZ for dev where the stem allows it.",
+        "pick": "Windows file shares, SMB and Active Directory permissions. EFS cannot serve Windows."
+      },
+      "meets": [
+        "az-safe",
+        "persists",
+        "shared",
+        "windows"
+      ],
+      "source": {
+        "title": "What is FSx for Windows File Server?",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+      }
+    },
+    {
+      "id": "fsx-lustre",
+      "label": "FSx for Lustre",
+      "services": [
+        "fsx"
+      ],
+      "cells": {
+        "what": "A high-performance parallel file system for compute-heavy work: machine learning training, simulations, video rendering. It can link to an S3 bucket.",
+        "access": "Hundreds of GB/s and sub-millisecond latency for a compute cluster.",
+        "cost": "You pay for provisioned storage. Scratch file systems are temporary and not replicated. Persistent ones are for longer-lived data.",
+        "pick": "A compute cluster needs the fastest shared file access, especially when the source data is in S3."
+      },
+      "meets": [
+        "shared",
+        "hpc"
+      ],
+      "source": {
+        "title": "Amazon FSx",
+        "url": "https://aws.amazon.com/fsx/"
+      }
+    },
+    {
+      "id": "fsx-ontap-openzfs",
+      "label": "FSx for NetApp ONTAP and OpenZFS",
+      "services": [
+        "fsx"
+      ],
+      "cells": {
+        "what": "Managed NetApp ONTAP or OpenZFS file systems, for teams moving that storage to AWS. Shown as one row because the exam treats them as one case.",
+        "access": "Features such as snapshots and multi-protocol access.",
+        "cost": "You pay for provisioned storage. ONTAP automatically tiers infrequently accessed data to a lower-cost tier and can compress and deduplicate.",
+        "pick": "A team moving existing NetApp or ZFS storage to AWS and wanting to keep its features."
+      },
+      "meets": [
+        "persists",
+        "shared",
+        "netapp-zfs"
+      ],
+      "source": {
+        "title": "Amazon FSx",
+        "url": "https://aws.amazon.com/fsx/"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "product-images",
+      "text": "Product images are read all day by shoppers, and the data must survive the loss of an AZ.",
+      "requires": [
+        "ms-read",
+        "az-safe"
+      ],
+      "answer": "s3-standard",
+      "why": "Frequently read objects across at least three AZs is S3 Standard, with no retrieval fee. The colder classes would charge retrieval fees on every read."
+    },
+    {
+      "id": "unknown-lake",
+      "text": "Rafael Ortiz's data lake has queries nobody can predict. Some data is read daily and some sits for months.",
+      "requires": [
+        "unknown-pattern"
+      ],
+      "answer": "s3-intelligent-tiering",
+      "why": "Unknown or changing access is Intelligent-Tiering: it moves each object by itself with no retrieval fees. A lifecycle rule to Standard-IA needs a pattern you know."
+    },
+    {
+      "id": "seven-year-audit",
+      "text": "Aiko Tanaka must keep audit data for seven years. It is read less than once a year, and up to a day to get it back is fine.",
+      "requires": [
+        "cold-cheap"
+      ],
+      "answer": "s3-glacier-deep-archive",
+      "why": "Read less than once a year with a day of tolerance is the Deep Archive case, at the lowest storage price. Flexible Retrieval costs more and buys speed the stem does not need."
+    },
+    {
+      "id": "compliance-records",
+      "text": "Compliance records are read once or twice a year. When an auditor asks, they must be back within minutes.",
+      "requires": [
+        "cold-cheap",
+        "restore-minutes"
+      ],
+      "answer": "s3-glacier-flexible-retrieval",
+      "why": "Expedited retrieval from Flexible Retrieval typically takes 1 to 5 minutes. Deep Archive takes 9 to 48 hours, which misses the stem."
+    },
+    {
+      "id": "old-order-documents",
+      "text": "Old order documents are opened a few times a year by support staff, who expect them to open at once.",
+      "requires": [
+        "cold-cheap",
+        "ms-read",
+        "az-safe"
+      ],
+      "answer": "s3-glacier-instant-retrieval",
+      "why": "Archive read about once a quarter with millisecond access is Glacier Instant Retrieval. The other Glacier classes need a restore step."
+    },
+    {
+      "id": "monthly-reports",
+      "text": "Last quarter's sales reports are read about once a month, and Bea Kowalski wants lower storage cost without losing AZ resilience.",
+      "requires": [
+        "cold-cheap",
+        "monthly",
+        "az-safe"
+      ],
+      "answer": "s3-standard-ia",
+      "why": "Monthly reads suit Standard-IA, which keeps three or more AZs. One Zone-IA is cheaper but loses the data with its AZ. Glacier Instant Retrieval is built for rarer reads, and its retrieval fees would add up."
+    },
+    {
+      "id": "root-volume",
+      "text": "Each web server needs a root volume that is small, cheap and keeps its data when the server stops.",
+      "requires": [
+        "random-io",
+        "persists"
+      ],
+      "answer": "ebs-gp3",
+      "why": "gp3 is the default SSD for boot volumes. Instance store loses its data when the instance stops, and HDD volumes cannot boot an instance."
+    },
+    {
+      "id": "clickstream-job",
+      "text": "A nightly job on EC2 reads a few terabytes of clickstream logs from start to end.",
+      "requires": [
+        "sequential"
+      ],
+      "answer": "ebs-hdd",
+      "why": "Large sequential reads are a throughput need, and st1 provides it at a lower price than SSD. gp3 would pay for IOPS the job never uses."
+    },
+    {
+      "id": "payments-database",
+      "text": "The self-managed payments database on EC2 needs consistent sub-millisecond latency for card authorizations.",
+      "requires": [
+        "random-io",
+        "io-critical"
+      ],
+      "answer": "ebs-io2",
+      "why": "Consistent sub-millisecond latency for a critical database is the io2 case. gp3 is the cheaper default but does not promise that."
+    },
+    {
+      "id": "shared-uploads",
+      "text": "Two web servers in different AZs must see the same review uploads, and the folder should survive an AZ failure.",
+      "requires": [
+        "shared",
+        "az-safe"
+      ],
+      "answer": "efs",
+      "why": "A Regional EFS file system is shared by many Linux clients across AZs and grows by itself. An EBS volume belongs to one instance in one AZ."
+    },
+    {
+      "id": "warehouse-filers",
+      "text": "The warehouse team is moving its on-premises NetApp file servers to AWS and wants to keep their snapshots and multi-protocol access.",
+      "requires": [
+        "shared",
+        "netapp-zfs"
+      ],
+      "answer": "fsx-ontap-openzfs",
+      "why": "Moving existing NetApp storage and keeping its features is the case for FSx for NetApp ONTAP. EFS is shared too, but it is not the NetApp system the team already runs."
+    }
+  ],
+  "takeaways": [
+    "Pick the access type first. S3 is objects by key (not a boot disk), EBS is a disk for one instance in one AZ, EFS and FSx are shared file systems.",
+    "For S3, ask how often it is read. Daily means Standard, monthly Standard-IA, quarterly but instant Glacier Instant Retrieval, once or twice a year Glacier Flexible Retrieval, less than yearly Deep Archive. Unknown means Intelligent-Tiering. One Zone-IA is only for data you can re-create.",
+    "Colder S3 classes have retrieval fees and minimum storage durations (30, 90 or 180 days). Objects under 128 KB are billed as 128 KB in the IA classes, and S3 Lifecycle does not transition them by default.",
+    "gp3 is the default EBS volume and now reaches 80,000 IOPS and 2,000 MiB/s. Use io2 for consistent sub-millisecond latency, st1 for large sequential reads, and sc1 for the cheapest rarely read data. HDD cannot boot.",
+    "Instance store is fast and free, but its data is gone after a stop or termination. EFS does not support Windows; use FSx for Windows File Server for SMB and Active Directory, and FSx for Lustre for compute clusters.",
+    "S3 and EFS charge for what is stored. EBS and FSx charge for what you provision, even if it is half empty."
+  ],
+  "links": [
+    {
+      "title": "Managing the lifecycle of objects (S3 Lifecycle)",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    },
+    {
+      "title": "Managing Amazon EFS storage lifecycle",
+      "url": "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+{
+  "id": "databases",
+  "title": "Relational and NoSQL databases",
+  "description": "RDS in its three availability setups, Aurora (provisioned, Serverless v2, Global Database), DynamoDB, DocumentDB, Keyspaces, Neptune and Redshift, side by side.",
+  "intro": "A database stem hides its answer in the data model (joins, keys, documents, graphs), the load (steady or spiky) and the reach (one AZ, one Region or several). Tick the needs a stem states and watch the options drop out. The first row left is the simplest one that fits.",
+  "objectives": ["3.3.7", "3.3.8", "3.3.9", "3.3.12", "4.3.8", "4.3.9", "4.3.12", "2.2.20"],
+  "columns": [
+    { "id": "model", "label": "What it is" },
+    { "id": "scale", "label": "Scaling and availability" },
+    { "id": "cost", "label": "How you pay" },
+    { "id": "pick", "label": "Pick it when" }
+  ],
+  "requirements": [
+    { "id": "sql", "label": "SQL with joins and transactions" },
+    { "id": "commercial", "label": "Oracle, SQL Server or Db2 engine" },
+    { "id": "failover", "label": "Automatic failover to another AZ" },
+    { "id": "readable-standby", "label": "Standby copies that also serve reads" },
+    { "id": "many-readers", "label": "Many readers and storage that grows by itself" },
+    { "id": "spiky", "label": "Unpredictable load, no capacity planning" },
+    { "id": "global", "label": "Reads and recovery in other Regions" },
+    { "id": "key-value", "label": "Key-value lookups at any scale" },
+    { "id": "mongo", "label": "Keep MongoDB clients unchanged" },
+    { "id": "cassandra", "label": "Keep Cassandra clients unchanged" },
+    { "id": "graph", "label": "Highly connected data (graph)" },
+    { "id": "analytics", "label": "Analytics over large tables" }
+  ],
+  "rows": [
+    {
+      "id": "rds-single-az",
+      "label": "RDS, Single-AZ",
+      "services": ["rds"],
+      "cells": {
+        "model": "A managed relational database: RDS handles backups, patching and failure detection. Engines: Db2, MariaDB, SQL Server, MySQL, Oracle and PostgreSQL. You size the instance and its EBS storage.",
+        "scale": "One instance in one AZ, so no automatic failover. You can add read replicas yourself, in the same Region or another, to scale reads. RDS does not autoscale them.",
+        "cost": "Instance hours plus storage and backups, and a licence for Oracle or SQL Server licence-included. Reserved Instances lower steady cost. You can stop a dev instance.",
+        "pick": "Dev and test, or a small system that can live with an outage, when the application already speaks one of these engines."
+      },
+      "meets": ["sql", "commercial"],
+      "source": { "title": "What is Amazon Relational Database Service (Amazon RDS)?", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html" }
+    },
+    {
+      "id": "rds-multi-az-instance",
+      "label": "RDS Multi-AZ, DB instance deployment",
+      "services": ["rds", "rds-multi-az"],
+      "cells": {
+        "model": "One primary and one standby in another AZ, copied synchronously. If the primary fails, RDS flips the DNS name to the standby.",
+        "scale": "High availability only. The standby is for failover and cannot serve read traffic. For more read capacity you add read replicas, which are separate.",
+        "cost": "Same billing model as Single-AZ, with the standby's capacity added.",
+        "pick": "Production relational data on any RDS engine, including Oracle and SQL Server, when the stem says failover or availability and nothing about reads."
+      },
+      "meets": ["sql", "commercial", "failover"],
+      "source": { "title": "Multi-AZ DB instance deployments for Amazon RDS", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html" }
+    },
+    {
+      "id": "rds-multi-az-cluster",
+      "label": "RDS Multi-AZ, DB cluster deployment",
+      "services": ["rds", "rds-multi-az"],
+      "cells": {
+        "model": "One writer and two readable standbys in three AZs. Replication is semisynchronous. It is not the same thing as an Aurora cluster.",
+        "scale": "The standbys are failover targets and also serve read traffic. It typically gives lower write latency than the instance deployment. It is supported only for some engines, versions and instance classes.",
+        "cost": "Instance hours for the writer and both standbys, plus storage.",
+        "pick": "You want failover and some read offload on an RDS engine, without moving to Aurora."
+      },
+      "meets": ["sql", "failover", "readable-standby"],
+      "source": { "title": "Multi-AZ DB cluster deployments for Amazon RDS", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html" }
+    },
+    {
+      "id": "aurora",
+      "label": "Aurora (provisioned)",
+      "services": ["aurora"],
+      "cells": {
+        "model": "A cloud-built relational engine family, compatible with MySQL and PostgreSQL. Compute (the DB instances) is separate from a shared cluster volume.",
+        "scale": "The cluster volume holds copies of the data across three AZs and grows automatically up to 256 TiB. Up to 15 Aurora Replicas read the same volume, with lag usually well under 100 milliseconds. A replica is promoted if the writer fails. A reader endpoint spreads reads, and Aurora Auto Scaling can add replicas.",
+        "cost": "Instance hours, storage and, on Standard, a charge per million I/O requests. I/O-Optimized has no I/O charge and fits when I/O is about 25 percent or more of the bill. Reserved Instances or Database Savings Plans suit steady load.",
+        "pick": "New or growing MySQL or PostgreSQL workloads that need many read replicas, fast replica failover and no storage sizing."
+      },
+      "meets": ["sql", "failover", "readable-standby", "many-readers"],
+      "source": { "title": "What is Amazon Aurora?", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html" }
+    },
+    {
+      "id": "aurora-serverless-v2",
+      "label": "Aurora Serverless v2",
+      "services": ["aurora", "aurora-serverless"],
+      "cells": {
+        "model": "A configuration of Aurora that scales capacity up and down by itself, in small steps, without dropping connections. You set a minimum and maximum number of Aurora capacity units (ACUs). Only v2 is offered now.",
+        "scale": "From 0 ACUs (with auto-pause) up to 384 ACUs. Writers and readers can be serverless or provisioned in the same cluster. Replicas, failover and storage work as in Aurora.",
+        "cost": "ACU-hours. At 0 ACUs a paused cluster has no instance charge, though storage still bills. A database busy all day, every day, usually costs less provisioned with a commitment.",
+        "pick": "Relational load that is spiky, unpredictable or idle for long stretches: flash sales, dev and test, many small tenants."
+      },
+      "meets": ["sql", "failover", "readable-standby", "many-readers", "spiky"],
+      "source": { "title": "How Aurora Serverless v2 works", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html" }
+    },
+    {
+      "id": "aurora-global-database",
+      "label": "Aurora Global Database",
+      "services": ["aurora", "aurora-global-database"],
+      "cells": {
+        "model": "One Aurora database spanning Regions: a primary Region takes writes and up to 10 secondary Regions are read-only. Replication is storage-level, on dedicated infrastructure.",
+        "scale": "Typically under a second of lag, with little effect on the primary. Fail over to a secondary Region after an outage, or use a planned switchover with no data loss. Write forwarding sends writes from a secondary Region to the primary.",
+        "cost": "Aurora cost in every Region you run, plus replication between them.",
+        "pick": "MySQL or PostgreSQL data that needs local reads on several continents or Region-level disaster recovery with a low recovery time and little data loss."
+      },
+      "meets": ["sql", "failover", "readable-standby", "many-readers", "global"],
+      "source": { "title": "Using Amazon Aurora Global Database", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html" }
+    },
+    {
+      "id": "dynamodb",
+      "label": "DynamoDB",
+      "services": ["dynamodb", "dynamodb-capacity-modes"],
+      "cells": {
+        "model": "A serverless key-value and document NoSQL database. Items are found by a partition key, with an optional sort key. A good key has many values and even access.",
+        "scale": "Spreads writes across partitions. On-demand mode (AWS's default and recommended mode) needs no capacity planning. Provisioned mode takes read and write capacity units, with auto scaling. DAX adds a microsecond cache.",
+        "cost": "Per request (on-demand) or per provisioned capacity unit-hour, plus storage. Reserved capacity discounts steady provisioned load. Standard-IA table class cuts storage cost.",
+        "pick": "Lookups by ID at any scale: carts, sessions, order status. Choose on-demand for spiky or unknown traffic."
+      },
+      "meets": ["key-value", "spiky"],
+      "source": { "title": "DynamoDB throughput capacity (on-demand and provisioned)", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html" }
+    },
+    {
+      "id": "dynamodb-global-tables",
+      "label": "DynamoDB global tables",
+      "services": ["dynamodb"],
+      "cells": {
+        "model": "A DynamoDB table replicated across Regions, and optionally accounts. Every replica accepts reads and writes (multi-active).",
+        "scale": "By default replication is asynchronous with last-writer-wins conflict resolution. A multi-Region strong consistency mode gives an RPO of zero, with limits such as no transactions. You cannot change the mode after creation.",
+        "cost": "DynamoDB cost in each Region, plus the replicated writes.",
+        "pick": "Key-value data where users in several Regions must write locally, or an active-active data layer."
+      },
+      "meets": ["key-value", "spiky", "global"],
+      "source": { "title": "DynamoDB global tables", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html" }
+    },
+    {
+      "id": "documentdb",
+      "label": "DocumentDB",
+      "services": ["documentdb"],
+      "cells": {
+        "model": "A managed JSON document database compatible with the MongoDB API.",
+        "scale": "Managed by AWS. Questions pick it for MongoDB compatibility, not for a scaling feature.",
+        "cost": "Covered by Database Savings Plans, along with Aurora, RDS, DynamoDB and others.",
+        "pick": "The stem says MongoDB, or the application already uses MongoDB drivers and should not change."
+      },
+      "meets": ["mongo"],
+      "source": { "title": "What is Amazon DocumentDB (with MongoDB compatibility)?", "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html" }
+    },
+    {
+      "id": "keyspaces",
+      "label": "Keyspaces",
+      "services": ["keyspaces"],
+      "cells": {
+        "model": "A managed wide-column database for Apache Cassandra workloads.",
+        "scale": "Has a serverless form, so there are no servers to manage and no capacity planning.",
+        "cost": "Covered by Database Savings Plans.",
+        "pick": "A Cassandra application that should move to AWS with no Cassandra servers to run."
+      },
+      "meets": ["cassandra", "spiky"],
+      "source": { "title": "What is Amazon Keyspaces (for Apache Cassandra)?", "url": "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html" }
+    },
+    {
+      "id": "neptune",
+      "label": "Neptune",
+      "services": ["neptune"],
+      "cells": {
+        "model": "A managed graph database that stores nodes and the relationships between them.",
+        "scale": "Managed by AWS. Questions pick it for the graph data model, not for a scaling feature.",
+        "cost": "Covered by Database Savings Plans.",
+        "pick": "Highly connected data: social networks, fraud rings, recommendation graphs."
+      },
+      "meets": ["graph"],
+      "source": { "title": "What is Amazon Neptune?", "url": "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html" }
+    },
+    {
+      "id": "redshift",
+      "label": "Redshift",
+      "services": ["redshift"],
+      "cells": {
+        "model": "A columnar data warehouse. Each column is stored together, so a query that touches a few columns reads far less data.",
+        "scale": "Built for large analytic scans and many concurrent BI users, not for high-rate single-row transactions. Redshift Serverless removes node management.",
+        "cost": "Node or serverless compute plus managed storage. Reserved nodes discount a steady warehouse.",
+        "pick": "Analytics across years of data with repeated complex queries. Keep the order system on a transactional database."
+      },
+      "meets": ["analytics"],
+      "source": { "title": "Amazon Redshift columnar storage", "url": "https://docs.aws.amazon.com/redshift/latest/dg/c_columnar_storage_disk_mem_mgmnt.html" }
+    }
+  ],
+  "cards": [
+    {
+      "id": "dev-reporting-db",
+      "text": "Jonas Feld needs a MySQL database for the team's test environment. An outage overnight is fine, and cost matters most.",
+      "requires": ["sql"],
+      "answer": "rds-single-az",
+      "why": "Nothing asks for failover, so the simplest and cheapest relational option wins: a single-AZ RDS instance, which you can also stop when idle. Multi-AZ and Aurora add capacity and cost the stem did not ask for."
+    },
+    {
+      "id": "oracle-erp",
+      "text": "Brightwater's finance team runs a licensed Oracle application. Aiko Tanaka wants it to survive the loss of an AZ, and it does not need extra read capacity.",
+      "requires": ["commercial", "failover"],
+      "answer": "rds-multi-az-instance",
+      "why": "Oracle means RDS, and failover means Multi-AZ. The DB instance deployment is the plain version: one synchronous standby and automatic failover. The standby serves no reads, which the stem did not need. Aurora has no Oracle engine."
+    },
+    {
+      "id": "orders-failover-reads",
+      "text": "The orders database runs on RDS for PostgreSQL. Noor Haddad wants automatic failover, and the reporting queries should read from the standbys.",
+      "requires": ["sql", "failover", "readable-standby"],
+      "answer": "rds-multi-az-cluster",
+      "why": "Readable standbys that are also failover targets are the point of the Multi-AZ DB cluster deployment. The instance deployment's standby cannot serve reads. Aurora also fits, but the stem keeps the RDS engines and a cluster deployment is the simpler step."
+    },
+    {
+      "id": "catalogue-aurora",
+      "text": "The product catalogue database is growing. The team wants many read replicas, storage that grows by itself and fast failover, on PostgreSQL.",
+      "requires": ["sql", "many-readers"],
+      "answer": "aurora",
+      "why": "Up to 15 Aurora Replicas read one shared cluster volume that grows to 256 TiB, and a replica is promoted on failure. The RDS deployments have no shared growing volume and no 15-reader reach."
+    },
+    {
+      "id": "flash-sale-sql",
+      "text": "A relational inventory service sits almost idle, then flash sales multiply the load many times over. Jonas Feld does not want to size instances.",
+      "requires": ["sql", "spiky"],
+      "answer": "aurora-serverless-v2",
+      "why": "Unpredictable load plus relational data is Aurora Serverless v2, which scales in ACU steps and can scale to zero. Provisioned Aurora would pay for peak capacity all the time."
+    },
+    {
+      "id": "global-orders",
+      "text": "Customers on three continents read order history, and Noor Haddad wants a low-recovery-time plan if the home Region fails. The data is PostgreSQL-compatible.",
+      "requires": ["sql", "global"],
+      "answer": "aurora-global-database",
+      "why": "Relational data with local reads and Region-level recovery is Aurora Global Database: one writer Region, read-only secondaries, lag typically under a second. A cross-Region RDS read replica gives a worse recovery point and time."
+    },
+    {
+      "id": "cart-sessions",
+      "text": "Carts and sessions are looked up by ID. Traffic is unpredictable and nobody wants to plan capacity.",
+      "requires": ["key-value", "spiky"],
+      "answer": "dynamodb",
+      "why": "Key lookups at any scale with no capacity planning is DynamoDB in on-demand mode. Global tables would add Regions the stem did not ask for."
+    },
+    {
+      "id": "worldwide-carts",
+      "text": "Shoppers on several continents add to carts all day. Each Region must accept writes with low latency.",
+      "requires": ["key-value", "global"],
+      "answer": "dynamodb-global-tables",
+      "why": "Every replica of a global table accepts writes, so local writes work everywhere. Aurora Global Database has one writer Region and its secondaries are read-only."
+    },
+    {
+      "id": "recommendation-graph",
+      "text": "Rafael Ortiz wants 'customers who bought this also followed these trails' by walking the links between customers, products and reviews.",
+      "requires": ["graph"],
+      "answer": "neptune",
+      "why": "Data where the relationships are the question is a graph, and Neptune is the managed graph database. A relational database needs many joins for the same walk."
+    },
+    {
+      "id": "sales-analytics",
+      "text": "Bea Kowalski's team runs complex queries across three years of sales data, with many analysts querying at once.",
+      "requires": ["analytics"],
+      "answer": "redshift",
+      "why": "Large analytic scans over few columns suit a columnar warehouse with many concurrent users. The orders database is built for single-row transactions and would be slowed by the scans."
+    }
+  ],
+  "takeaways": [
+    "Multi-AZ is for availability, read replicas are for reads. A Multi-AZ DB instance deployment has one standby that serves no reads. A Multi-AZ DB cluster deployment has two readable standbys.",
+    "Replicas and caches scale reads, not writes. For a write bottleneck, scale the primary up, shard with DynamoDB, or buffer writes through a queue.",
+    "Aurora Global Database has one writer Region and read-only secondaries. DynamoDB global tables are multi-active, so every Region accepts writes.",
+    "Spiky or unknown load points to DynamoDB on-demand or Aurora Serverless v2, which can scale to 0 ACUs with auto-pause. Steady load points to provisioned capacity with a commitment.",
+    "Match the data model: MongoDB means DocumentDB, Cassandra means Keyspaces, a graph means Neptune, analytics means Redshift. In front of a read-heavy database, add a cache: DAX for DynamoDB, ElastiCache for any database.",
+    "Changing engine is a heterogeneous migration: convert the schema first, then move the data with DMS."
+  ],
+  "links": [
+    { "title": "Multi-AZ DB instance deployments for Amazon RDS", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html" },
+    { "title": "Working with DB instance read replicas", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html" },
+    { "title": "Database Savings Plans", "url": "https://aws.amazon.com/savingsplans/database-pricing/" }
+  ]
+}
