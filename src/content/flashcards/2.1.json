@@ -459,7 +459,7 @@
     "id": "2.1-c77",
     "objectiveId": "2.1.22",
     "front": "Global users and cacheable content, or global users with non-HTTP traffic or static IPs: which networking service for each?",
-    "back": "CloudFront for cacheable content; Global Accelerator for non-HTTP traffic or static IPs."
+    "back": "CloudFront for cacheable content; Global Accelerator for non-HTTP traffic, or static IPs with nothing to cache. CloudFront can also give Anycast static IPs, so static IPs alone don't decide it."
   },
   {
     "id": "2.1-c78",

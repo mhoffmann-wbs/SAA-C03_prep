@@ -1,0 +1,244 @@
+{
+  "id": "edge",
+  "title": "Load balancing and edge",
+  "description": "Route 53 routing policies, ALB, NLB, GWLB, CloudFront and Global Accelerator, side by side.",
+  "intro": "These services all steer traffic, but at different layers: DNS answers, a load balancer in one Region, or the global edge. Stems separate them with one clue: a path, a protocol, fixed IPs, an appliance, a cache or a failover time. Tick what the stem states. The first row left is the simplest and cheapest answer that meets every tick.",
+  "objectives": ["2.1.7", "2.1.9", "2.2.1", "2.2.8", "3.4.1", "3.4.3", "3.4.8", "4.2.10", "4.4.3", "4.4.7", "4.4.11"],
+  "columns": [
+    { "id": "how", "label": "How it works" },
+    { "id": "traffic", "label": "Traffic and entry point" },
+    { "id": "health", "label": "Health and failover" },
+    { "id": "pick", "label": "Pick it when" }
+  ],
+  "requirements": [
+    { "id": "dns-only", "label": "A DNS answer is enough, nothing extra to run" },
+    { "id": "multi-ip", "label": "Return several healthy IP addresses" },
+    { "id": "percent-split", "label": "Send a set percentage to each target" },
+    { "id": "fastest-region", "label": "Send users to the lowest-latency Region" },
+    { "id": "standby", "label": "Use a standby only when the primary fails" },
+    { "id": "user-location", "label": "Route by the user's country or continent" },
+    { "id": "path-routing", "label": "Route by URL path, host name or header" },
+    { "id": "layer4", "label": "TCP or UDP traffic, not HTTP" },
+    { "id": "static-ip", "label": "Fixed IP addresses for allow-lists" },
+    { "id": "appliance", "label": "Inspect all traffic with firewall appliances" },
+    { "id": "cache", "label": "Cache content near users" },
+    { "id": "no-dns-delay", "label": "Fail over between Regions without DNS caching delay" }
+  ],
+  "rows": [
+    {
+      "id": "r53-simple-multivalue",
+      "label": "Route 53 simple or multivalue answer",
+      "services": ["route-53", "route-53-routing-policies"],
+      "cells": {
+        "how": "Simple returns one record, or several values at random with no health checks. Multivalue returns up to eight healthy records at random.",
+        "traffic": "A DNS answer only. The client then connects straight to one of the addresses.",
+        "health": "Simple has none. Multivalue drops unhealthy records, but a record with no health check is always treated as healthy.",
+        "pick": "Simple: one resource and no failover. Multivalue: cheap client-side spreading across several IP addresses. It is not a load balancer."
+      },
+      "meets": ["dns-only", "multi-ip"],
+      "source": { "title": "Route 53 multivalue answer routing", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-multivalue.html" }
+    },
+    {
+      "id": "r53-weighted",
+      "label": "Route 53 weighted",
+      "services": ["route-53", "route-53-routing-policies"],
+      "cells": {
+        "how": "Splits answers by relative weight: a record's weight divided by the sum of all weights.",
+        "traffic": "A DNS answer only. Each client is sent to one record, so the split shows up across many queries.",
+        "health": "Can use health checks, and Route 53 then removes unhealthy answers.",
+        "pick": "\"Send 5% to the new version\", gradual migration, canary and blue/green switches, A/B tests."
+      },
+      "meets": ["dns-only", "percent-split"],
+      "source": { "title": "Route 53 weighted routing", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html" }
+    },
+    {
+      "id": "r53-latency",
+      "label": "Route 53 latency",
+      "services": ["route-53", "route-53-routing-policies"],
+      "cells": {
+        "how": "Answers with the Region that has the lowest measured latency to the user.",
+        "traffic": "A DNS answer only. Needs resources in several Regions.",
+        "health": "Can use health checks, so an unhealthy Region is skipped.",
+        "pick": "\"Best performance for users\" on several continents, when DNS routing is enough. Not the same as geolocation."
+      },
+      "meets": ["dns-only", "fastest-region"],
+      "source": { "title": "Route 53 latency-based routing", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html" }
+    },
+    {
+      "id": "r53-failover",
+      "label": "Route 53 failover",
+      "services": ["route-53", "route-53-routing-policies"],
+      "cells": {
+        "how": "A primary and a secondary record. The secondary is used only when the primary's health check fails.",
+        "traffic": "A DNS answer only. Clients keep using a cached answer until its TTL expires, so keep the TTL short.",
+        "health": "Built on health checks, which can also follow a CloudWatch alarm for private resources. This is the active-passive policy.",
+        "pick": "\"Active-passive\", \"standby Region\", \"DR site\". Active-active uses another policy with health checks."
+      },
+      "meets": ["dns-only", "standby"],
+      "source": { "title": "Route 53 active-active and active-passive failover", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html" }
+    },
+    {
+      "id": "r53-geolocation",
+      "label": "Route 53 geolocation",
+      "services": ["route-53", "route-53-routing-policies"],
+      "cells": {
+        "how": "Routes by the user's location (continent, country or US state), with a default record for places you didn't map.",
+        "traffic": "A DNS answer only. It picks by where the user is, whatever the speed.",
+        "health": "Can use health checks. Add a default record so unmapped users still get an answer.",
+        "pick": "Legal or language rules: \"EU users must reach the EU stack\". Geoproximity is the sibling that routes by distance, with a bias to shift traffic."
+      },
+      "meets": ["dns-only", "user-location"],
+      "source": { "title": "Route 53 geolocation routing", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html" }
+    },
+    {
+      "id": "alb",
+      "label": "Application Load Balancer (ALB)",
+      "services": ["alb", "elb"],
+      "cells": {
+        "how": "A layer 7 load balancer. Listener rules route by URL path, host name, header, method or query string to target groups.",
+        "traffic": "HTTP, HTTPS and gRPC, in one Region. Targets are instances, IP addresses, containers or Lambda functions.",
+        "health": "Health checks per target group; unhealthy targets get no traffic. Cross-zone is always on at the load balancer level.",
+        "pick": "Web apps and microservices. One ALB can serve many services through path rules, so share it instead of buying one per service."
+      },
+      "meets": ["path-routing"],
+      "source": { "title": "What is an Application Load Balancer?", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html" }
+    },
+    {
+      "id": "nlb",
+      "label": "Network Load Balancer (NLB)",
+      "services": ["nlb", "elb"],
+      "cells": {
+        "how": "A layer 4 load balancer that routes by port and protocol using a flow hash. Keeps a static IP per zone and supports Elastic IPs.",
+        "traffic": "TCP, UDP, TLS and QUIC, with very high throughput, in one Region.",
+        "health": "Health checks per target group. Cross-zone is off by default; turning it on adds EC2 data transfer charges.",
+        "pick": "Non-HTTP protocols, extreme performance, fixed IPs for in-Region allow-lists, TLS pass-through, or a service behind PrivateLink."
+      },
+      "meets": ["layer4", "static-ip"],
+      "source": { "title": "What is a Network Load Balancer?", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html" }
+    },
+    {
+      "id": "gwlb",
+      "label": "Gateway Load Balancer (GWLB)",
+      "services": ["gwlb", "elb"],
+      "cells": {
+        "how": "A layer 3 load balancer that forwards all IP packets, using GENEVE, to a fleet of virtual appliances, and scales them.",
+        "traffic": "All traffic, transparently. Other VPCs reach it through a GWLB endpoint, and route tables send traffic there.",
+        "health": "Health checks on the appliances. Cross-zone is off by default.",
+        "pick": "\"Firewall appliance, inspect all traffic\". Use it only for appliances; an ALB here is a trap."
+      },
+      "meets": ["appliance"],
+      "source": { "title": "What is a Gateway Load Balancer?", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html" }
+    },
+    {
+      "id": "cloudfront",
+      "label": "Amazon CloudFront",
+      "services": ["cloudfront"],
+      "cells": {
+        "how": "A CDN. It caches content at edge locations and serves it from the one with the lowest latency, and reduces load on the origin.",
+        "traffic": "HTTP and HTTPS. Origins are S3, load balancers, EC2 or custom HTTP origins. Addresses change by default; you can request Anycast static IPs.",
+        "health": "Origin groups retry a failed request against a second origin. This is not Route 53 failover.",
+        "pick": "Cacheable images, video, downloads and web content, and WAF at the edge. Origin-to-CloudFront transfer from AWS origins is free, and flat-rate plans bundle delivery with WAF and DNS."
+      },
+      "meets": ["static-ip", "cache"],
+      "source": { "title": "Request Anycast static IPs for CloudFront", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/request-static-ips.html" }
+    },
+    {
+      "id": "global-accelerator",
+      "label": "AWS Global Accelerator",
+      "services": ["global-accelerator"],
+      "cells": {
+        "how": "Gives two static anycast IPv4 addresses and routes traffic over the AWS network to the best healthy Regional endpoint. No caching.",
+        "traffic": "TCP and UDP on ports you configure. Endpoints are ALBs, NLBs, EC2 instances or Elastic IPs in one or more Regions.",
+        "health": "Health checks redirect traffic to a healthy endpoint, and traffic dials shift load between Regions. No DNS caching delay.",
+        "pick": "Non-HTTP apps such as games and voice, fixed IPs with fast regional failover, or when there is nothing to cache. Bills a fixed hourly fee per accelerator plus a data transfer premium."
+      },
+      "meets": ["fastest-region", "layer4", "static-ip", "no-dns-delay"],
+      "source": { "title": "What is AWS Global Accelerator?", "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html" }
+    }
+  ],
+  "cards": [
+    {
+      "id": "edge-01",
+      "text": "Jonas Feld wants the checkout service to hand out several health-checked IP addresses so clients can pick one, with no extra component to pay for.",
+      "requires": ["multi-ip"],
+      "answer": "r53-simple-multivalue",
+      "why": "Multivalue answer routing returns up to eight healthy records at random and costs only DNS. It is not a load balancer, but the stem asks for several addresses, not request-level balancing."
+    },
+    {
+      "id": "edge-02",
+      "text": "Brightwater releases a new storefront build and wants 5% of visitors to reach it first, then more as it proves stable.",
+      "requires": ["percent-split"],
+      "answer": "r53-weighted",
+      "why": "Weighted records split answers by relative weight, which is the gradual-migration and canary tool. Latency and geolocation choose by speed or place, not by share."
+    },
+    {
+      "id": "edge-03",
+      "text": "The shop runs in two Regions, and the CTO wants each shopper sent to whichever Region answers fastest for them, with plain DNS.",
+      "requires": ["dns-only", "fastest-region"],
+      "answer": "r53-latency",
+      "why": "Latency routing answers with the Region of lowest measured latency. Global Accelerator also steers by best endpoint, but it adds an hourly fee the stem does not need. Geolocation would choose by place, not speed."
+    },
+    {
+      "id": "edge-04",
+      "text": "Noor Haddad wants all traffic to stay in the primary Region and move to the warm standby Region only when the primary's health check fails.",
+      "requires": ["dns-only", "standby"],
+      "answer": "r53-failover",
+      "why": "Failover records are the active-passive policy: the secondary is used only when the primary fails its health check. Weighted and latency are active-active, because every record is live."
+    },
+    {
+      "id": "edge-05",
+      "text": "Aiko Tanaka must make sure shoppers in the EU only ever reach the EU stack, for regulatory reasons.",
+      "requires": ["user-location"],
+      "answer": "r53-geolocation",
+      "why": "The rule is about where the user is, not how fast the answer is, so geolocation fits. Latency routing could still send an EU user to another Region if it measured faster."
+    },
+    {
+      "id": "edge-06",
+      "text": "One load balancer must send /api to the order service, /images to the media service and /checkout to the payment service.",
+      "requires": ["path-routing"],
+      "answer": "alb",
+      "why": "Only the ALB routes by URL path, host name or header with listener rules, so one balancer serves many services. An NLB works on ports and protocols and cannot read a path."
+    },
+    {
+      "id": "edge-07",
+      "text": "A warehouse partner can only allow-list fixed IP addresses and sends raw TCP scanner traffic to one Region, with very high throughput.",
+      "requires": ["layer4", "static-ip"],
+      "answer": "nlb",
+      "why": "An NLB handles TCP at layer 4 with a static IP per zone, and the traffic stays in one Region, so a global accelerator is not needed. An ALB speaks only HTTP."
+    },
+    {
+      "id": "edge-08",
+      "text": "Every packet entering the payments VPC must pass through a third-party firewall fleet that scales with load.",
+      "requires": ["appliance"],
+      "answer": "gwlb",
+      "why": "A Gateway Load Balancer forwards all traffic transparently to virtual appliances and scales them. ALB and NLB balance traffic to targets but do not steer it through an inspection fleet."
+    },
+    {
+      "id": "edge-09",
+      "text": "Product images and videos must load quickly worldwide, and Bea Kowalski also wants a fixed set of IPs for a partner allow-list on the apex domain.",
+      "requires": ["cache", "static-ip"],
+      "answer": "cloudfront",
+      "why": "The deciding need is caching, and CloudFront can also offer Anycast static IPs, mainly for apex domains and allow-lists. The claim that only Global Accelerator gives fixed IPs is out of date, and Global Accelerator would not cache."
+    },
+    {
+      "id": "edge-10",
+      "text": "The mobile app's live stock sockets use UDP and TCP. Partners allow-list two fixed IPs, and traffic must leave a failed Region in seconds, not after DNS caches expire.",
+      "requires": ["layer4", "static-ip", "no-dns-delay"],
+      "answer": "global-accelerator",
+      "why": "Non-HTTP traffic plus failover that does not wait for DNS caching is what only Global Accelerator offers, behind two static anycast IPs. An NLB covers one Region, and DNS failover waits for TTLs."
+    }
+  ],
+  "takeaways": [
+    "Match the layer to the clue: \"path, host\" is ALB, \"TCP, UDP, static IP, extreme throughput\" is NLB, \"firewall appliance\" is GWLB.",
+    "CloudFront caches HTTP and HTTPS content. Global Accelerator does not cache. It routes TCP and UDP over the AWS network and fails over between Regions with no DNS caching delay.",
+    "Static IPs no longer decide between the edge services: CloudFront can offer Anycast static IPs too. Look for the second clue, such as caching, non-HTTP traffic or fast regional failover.",
+    "Latency picks the fastest Region, geolocation picks by where the user is, weighted splits by share, and failover is for active-passive. Match the policy to the one requirement in the stem.",
+    "Multivalue answer is not a load balancer. It only returns several healthy records for the client to choose from.",
+    "Alias records to load balancers and CloudFront are free of query charges, so use them instead of a CNAME. Cross-zone is on for ALB but off for NLB and GWLB by default."
+  ],
+  "links": [
+    { "title": "Choosing a Route 53 routing policy", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html" },
+    { "title": "CloudFront origin failover (origin groups)", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html" },
+    { "title": "AWS Global Accelerator pricing", "url": "https://aws.amazon.com/global-accelerator/pricing/" }
+  ]
+}

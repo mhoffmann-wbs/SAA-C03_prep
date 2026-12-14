@@ -1,0 +1,204 @@
+{
+  "id": "hybrid",
+  "title": "Hybrid connectivity",
+  "description": "VPC peering, PrivateLink, Site-to-Site VPN, Client VPN, Transit Gateway and Direct Connect, side by side.",
+  "intro": "These options join networks, people or services. Stems pick between them with one clue: how many VPCs, whether the link must be private or encrypted, how fast it must be ready, and how steady the traffic is. Tick what the stem states. The first row left is the simplest and cheapest that meets every tick.",
+  "objectives": ["1.2.10", "3.4.4", "3.4.5", "4.4.5", "4.4.6", "4.4.9", "4.4.14"],
+  "columns": [
+    { "id": "what", "label": "What it connects" },
+    { "id": "path", "label": "Path and encryption" },
+    { "id": "speed", "label": "Setup and speed" },
+    { "id": "cost", "label": "Cost and pick it when" }
+  ],
+  "requirements": [
+    { "id": "vpc-to-vpc", "label": "Connect VPCs to each other" },
+    { "id": "many-vpcs", "label": "Dozens of VPCs through one hub with transitive routing" },
+    { "id": "one-service", "label": "Expose one service, not the whole network" },
+    { "id": "overlap-ok", "label": "Works with overlapping CIDR blocks" },
+    { "id": "on-prem", "label": "Link a data centre or warehouse to AWS" },
+    { "id": "individuals", "label": "Individual remote users on laptops" },
+    { "id": "quick", "label": "Ready in hours or days, no physical circuit" },
+    { "id": "encrypted", "label": "Encrypted in transit as part of the design" },
+    { "id": "private-path", "label": "Traffic avoids the public internet" },
+    { "id": "consistent", "label": "Consistent latency and steady high bandwidth" },
+    { "id": "speed-flex", "label": "Right-size the link and change its speed later" },
+    { "id": "huge-port", "label": "A 100 or 400 Gbps port" }
+  ],
+  "rows": [
+    {
+      "id": "vpc-peering",
+      "label": "VPC peering",
+      "services": ["vpc-peering"],
+      "cells": {
+        "what": "A one-to-one connection between two VPCs, in the same or a different account or Region.",
+        "path": "A private connection. It is not transitive: if A peers with B and B with C, A cannot reach C. Overlapping CIDR blocks are not allowed.",
+        "speed": "Simple, with low latency. Ten fully connected VPCs need 45 peerings, so it does not scale as a mesh.",
+        "cost": "No charge to create. Data is free within an AZ and charged across AZs and Regions. Pick it for two or three VPCs at the lowest cost."
+      },
+      "meets": ["vpc-to-vpc", "private-path"],
+      "source": { "title": "What is VPC peering?", "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html" }
+    },
+    {
+      "id": "privatelink",
+      "label": "AWS PrivateLink",
+      "services": ["privatelink", "vpc-endpoints"],
+      "cells": {
+        "what": "Private access from a VPC to one specific service, through an interface endpoint. One direction only: the service cannot start connections back.",
+        "path": "Traffic stays on the AWS network. No routes between the VPCs are needed, so overlapping CIDR blocks do not matter.",
+        "speed": "Minutes to set up. Scales with the endpoint.",
+        "cost": "An interface endpoint bills by the hour plus per GB. Pick it to expose or consume one service, such as a partner API or one API for many customer VPCs."
+      },
+      "meets": ["one-service", "overlap-ok", "private-path", "quick"],
+      "source": { "title": "What is AWS PrivateLink?", "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html" }
+    },
+    {
+      "id": "site-to-site-vpn",
+      "label": "Site-to-Site VPN",
+      "services": ["site-to-site-vpn"],
+      "cells": {
+        "what": "Whole networks: a data centre or branch office to a VPC (through a virtual private gateway) or to a transit gateway.",
+        "path": "Encrypted IPsec tunnels over the public internet. Each connection has two tunnels for redundancy.",
+        "speed": "Minutes to hours. Up to 1.25 Gbps per standard tunnel, and 5 Gbps per large bandwidth tunnel on a transit gateway or Cloud WAN. Latency varies with the internet path.",
+        "cost": "Per VPN connection-hour plus data transfer out: the cheapest private option. Pick it for a quick start, modest bandwidth, or a low-cost backup for Direct Connect."
+      },
+      "meets": ["on-prem", "quick", "encrypted"],
+      "source": { "title": "What is AWS Site-to-Site VPN?", "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html" }
+    },
+    {
+      "id": "client-vpn",
+      "label": "Client VPN",
+      "services": ["client-vpn"],
+      "cells": {
+        "what": "Individual users connecting from their own devices to AWS and on-premises networks. Not for linking sites.",
+        "path": "Over the internet, using an OpenVPN-based client and TLS.",
+        "speed": "Quick to set up. Bandwidth scales with the number of users.",
+        "cost": "Pick it for remote engineers on laptops. Identity Center with Session Manager is another route for admin access."
+      },
+      "meets": ["individuals", "quick", "encrypted"],
+      "source": { "title": "What is AWS Client VPN?", "url": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html" }
+    },
+    {
+      "id": "transit-gateway",
+      "label": "Transit Gateway",
+      "services": ["transit-gateway"],
+      "cells": {
+        "what": "A hub that many VPCs, Site-to-Site VPNs, Direct Connect gateways and other transit gateways attach to. Shared to other accounts with AWS RAM.",
+        "path": "Transitive routing through the hub's route tables. Routing needs distinct address ranges, so overlapping CIDR blocks are not allowed.",
+        "speed": "One attachment per VPC. Up to 100 Gbps per VPC attachment per AZ. ECMP across several VPN tunnels goes beyond one tunnel's bandwidth, and needs dynamic routing.",
+        "cost": "Billed per attachment per hour and per GB processed. Pick it for many VPCs or accounts, hybrid links, shared services and central inspection."
+      },
+      "meets": ["vpc-to-vpc", "many-vpcs"],
+      "source": { "title": "What is AWS Transit Gateway?", "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html" }
+    },
+    {
+      "id": "dx-hosted",
+      "label": "Direct Connect, hosted connection",
+      "services": ["direct-connect"],
+      "cells": {
+        "what": "A dedicated private link from your premises, ordered through a Direct Connect Partner. Virtual interfaces reach a VPC (private), public services such as S3 (public) or a transit gateway (transit).",
+        "path": "A private fibre link that bypasses the internet. Not encrypted by default.",
+        "speed": "Weeks, because it needs a physical circuit. Speeds from 50 Mbps up to 25 Gbps, and the partner can change the speed.",
+        "cost": "Port-hours plus data transfer out per GB; data in is free. Pick it for steady traffic that fits a smaller size, such as 200 to 800 Mbps, that may grow."
+      },
+      "meets": ["on-prem", "private-path", "consistent", "speed-flex"],
+      "source": { "title": "Direct Connect hosted connections (port speeds)", "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html" }
+    },
+    {
+      "id": "dx-dedicated",
+      "label": "Direct Connect, dedicated connection",
+      "services": ["direct-connect"],
+      "cells": {
+        "what": "A dedicated port, in your name, at a Direct Connect location. A Direct Connect gateway joins it to VPCs, or to a transit gateway for many.",
+        "path": "A private fibre link that bypasses the internet. Not encrypted by default; MACsec is available on supported dedicated connections.",
+        "speed": "Weeks. Ports of 1, 10, 100 or 400 Gbps, and the speed cannot be changed after the request.",
+        "cost": "Port-hours plus data transfer out per GB. Over-buying a big port bills capacity no one uses. Pick it for steady high volume, such as 10 Gbps or more."
+      },
+      "meets": ["on-prem", "private-path", "consistent", "huge-port"],
+      "source": { "title": "Direct Connect dedicated connections (port speeds)", "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/dedicated_connection.html" }
+    },
+    {
+      "id": "dx-vpn",
+      "label": "Direct Connect with an IPsec VPN over it",
+      "services": ["direct-connect", "site-to-site-vpn"],
+      "cells": {
+        "what": "A Site-to-Site VPN run across the Direct Connect link, usually through a transit virtual interface to a transit gateway.",
+        "path": "IPsec-encrypted and private: the consistency of Direct Connect with encryption in transit.",
+        "speed": "Takes the weeks of Direct Connect, plus the VPN setup.",
+        "cost": "You pay for both the link and the VPN. Pick it when a stem says \"dedicated connection and encrypted in transit\". MACsec, on supported dedicated connections, is the Layer 2 alternative."
+      },
+      "meets": ["on-prem", "private-path", "consistent", "encrypted"],
+      "source": { "title": "Direct Connect encryption in transit (MACsec, VPN over Direct Connect)", "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html" }
+    }
+  ],
+  "cards": [
+    {
+      "id": "hybrid-01",
+      "text": "The shop VPC must reach the data-lake VPC. Those are the only two VPCs that talk, and Bea Kowalski wants the lowest cost.",
+      "requires": ["vpc-to-vpc"],
+      "answer": "vpc-peering",
+      "why": "Peering has no charge to create and no hourly or processing fee, which is the cheapest way to join two VPCs. Transit Gateway also works but bills per attachment and per GB, and pays off only as VPCs multiply."
+    },
+    {
+      "id": "hybrid-02",
+      "text": "The card-processing partner exposes one API. The payment service must reach it without internet routes, even though the partner's address range overlaps Brightwater's.",
+      "requires": ["one-service", "overlap-ok"],
+      "answer": "privatelink",
+      "why": "PrivateLink gives one-way, service-level access and needs no routes between the networks, so overlapping CIDR blocks do not matter. Peering and Transit Gateway need distinct ranges."
+    },
+    {
+      "id": "hybrid-03",
+      "text": "The Osaka warehouse needs a link to AWS this week. The link must be encrypted, and the bandwidth need is modest.",
+      "requires": ["on-prem", "quick", "encrypted"],
+      "answer": "site-to-site-vpn",
+      "why": "A VPN is ready in hours and encrypted by default. Direct Connect takes weeks for the physical circuit and is not encrypted unless you add a VPN or MACsec."
+    },
+    {
+      "id": "hybrid-04",
+      "text": "Jonas Feld's on-call engineers need to reach private subnets from their own laptops.",
+      "requires": ["individuals"],
+      "answer": "client-vpn",
+      "why": "Client VPN is for individual users on their own devices. Site-to-Site VPN links whole networks, not people."
+    },
+    {
+      "id": "hybrid-05",
+      "text": "Brightwater now has six VPCs across shop, payments and data accounts, and head office. The team wants one hub, so a seventh VPC means one new attachment.",
+      "requires": ["many-vpcs"],
+      "answer": "transit-gateway",
+      "why": "Transit Gateway is the hub with transitive routing, so each VPC needs one attachment. A peering mesh of six VPCs would need fifteen connections and still would not route through a third VPC."
+    },
+    {
+      "id": "hybrid-06",
+      "text": "Rafael Ortiz's team moves about 200 Mbps of stock events nightly and steadily. The volume may grow, and the team wants a consistent private path.",
+      "requires": ["on-prem", "consistent", "speed-flex"],
+      "answer": "dx-hosted",
+      "why": "A hosted connection can start small and the partner can change its speed. A dedicated port cannot be resized, and a 1 Gbps or larger one would be oversized and bill port-hours for unused capacity."
+    },
+    {
+      "id": "hybrid-07",
+      "text": "The data lake must receive steady, very large archive transfers from head office over a private link, on a 100 Gbps port.",
+      "requires": ["on-prem", "consistent", "huge-port"],
+      "answer": "dx-dedicated",
+      "why": "Only dedicated connections offer 100 and 400 Gbps ports. Hosted connections top out at 25 Gbps, and a VPN's tunnels are far smaller."
+    },
+    {
+      "id": "hybrid-08",
+      "text": "Aiko Tanaka requires the head-office link to be both consistent in latency and encrypted in transit.",
+      "requires": ["on-prem", "consistent", "encrypted"],
+      "answer": "dx-vpn",
+      "why": "Direct Connect alone is private but not encrypted, and a VPN alone runs over the internet with variable latency. An IPsec VPN over Direct Connect gives both. MACsec is the Layer 2 option on supported dedicated connections."
+    }
+  ],
+  "takeaways": [
+    "Direct Connect is private, not encrypted. Add an IPsec VPN over it or MACsec on a supported dedicated connection when the stem says encrypted.",
+    "\"Needed this week\" rules out Direct Connect, which takes weeks. A VPN is ready in hours and is also a common low-cost backup for Direct Connect.",
+    "Peering is not transitive and cannot join overlapping ranges. Two or three VPCs and lowest cost is peering. Many VPCs, or VPCs plus a data centre, is Transit Gateway.",
+    "PrivateLink exposes one service, one way, and works with overlapping CIDR blocks. It does not connect networks.",
+    "A standard VPN tunnel is up to 1.25 Gbps and a large bandwidth tunnel on a transit gateway reaches 5 Gbps. ECMP across several tunnels needs a transit gateway and dynamic routing.",
+    "Size Direct Connect to the load: hosted connections can be resized by the partner, dedicated ports cannot."
+  ],
+  "links": [
+    { "title": "Site-to-Site VPN quotas (bandwidth)", "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html" },
+    { "title": "AWS Direct Connect Resiliency Toolkit", "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html" },
+    { "title": "AWS Transit Gateway pricing", "url": "https://aws.amazon.com/transit-gateway/pricing/" }
+  ]
+}

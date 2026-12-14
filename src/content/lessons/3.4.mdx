@@ -286,7 +286,7 @@ Jonas Feld, the platform and SRE lead, rebuilt the network:
 ## Exam traps
 
 <Callout title="CloudFront caches, Global Accelerator does not">
-  CloudFront serves cached content from edge locations over HTTP and HTTPS. Global Accelerator gives static anycast IP addresses and routes TCP or UDP traffic over the AWS network to healthy endpoints, with no caching. "Fixed IP addresses" or "UDP" is Global Accelerator. "Cache images and video" is CloudFront.
+  CloudFront serves cached content from edge locations over HTTP and HTTPS. Global Accelerator gives static anycast IP addresses and routes TCP or UDP traffic over the AWS network to healthy endpoints, with no caching. "UDP", or fixed IP addresses with no caching, is Global Accelerator; CloudFront can also offer Anycast static IPs for a cached site. "Cache images and video" is CloudFront.
 </Callout>
 
 <Callout title="Pick the load balancer by layer">

@@ -32,6 +32,7 @@ export const meta = {
     { title: 'What is Amazon EventBridge Scheduler?', url: 'https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html' },
     { title: 'Amazon Kinesis Data Streams key concepts', url: 'https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html' },
     { title: 'Amazon Kinesis Data Streams quotas and limits', url: 'https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html' },
+    { title: 'Request Anycast static IPs for CloudFront', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/request-static-ips.html' },
     { title: 'What is Amazon MQ?', url: 'https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html' },
     { title: 'Lambda quotas', url: 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html' },
     { title: 'Understanding Lambda scaling and concurrency', url: 'https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html' },
@@ -390,11 +391,11 @@ Both use AWS's global edge network, and both are in the stem as "improve perform
 |---|---|---|
 | **What it does** | A **CDN**: caches content at edge locations and serves it close to users | Routes traffic over the AWS global network to the best Regional endpoint, with no caching |
 | **Protocols** | HTTP and HTTPS | TCP and UDP |
-| **Entry point** | A CloudFront domain name | Two static anycast IP addresses (IPv4) |
+| **Entry point** | A CloudFront domain name; Anycast static IPs can be requested | Two static anycast IP addresses (IPv4) |
 | **Pick it when** | Static and dynamic web content, video, downloads; users repeatedly request the same objects | Non-HTTP apps (gaming, VoIP, IoT), fixed IPs for allow-listing, fast failover between Regions, or when caching is not useful |
 | **Also gives you** | Reduced load on the origin, AWS WAF, HTTPS, signed URLs | Health checks and failover between endpoints in several Regions |
 
-When the stem says "cache" or "static content" or "reduce load on the origin", choose CloudFront. When it says "static IP", "UDP" or "improve global availability without caching", choose Global Accelerator. For a cache-friendly S3 website, CloudFront is also the cheaper and simpler choice.
+When the stem says "cache" or "static content" or "reduce load on the origin", choose CloudFront. When it says "UDP", "non-HTTP" or "improve global availability without caching", choose Global Accelerator. "Static IP" alone no longer decides it: CloudFront can also give Anycast static IPs, so look for the protocol or the caching need. For a cache-friendly S3 website, CloudFront is also the cheaper and simpler choice.
 
 ### When to use read replicas
 
