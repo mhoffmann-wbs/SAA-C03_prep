@@ -1,0 +1,116 @@
+{
+  "id": "cost-compute-storage",
+  "title": "Trimming the compute and storage bill",
+  "description": "Cover the web baseline with a flexible commitment, put the nightly batch on Spot, tier product images and order archives by how they are read, and move the web volumes to gp3.",
+  "brief": "Bea Kowalski, the FinOps analyst, and Jonas Feld, the platform lead, are reviewing Brightwater's bill, and Noor Haddad, the CTO, wants the MOST cost-effective design that meets every need. The storefront web tier has a steady baseline all year plus flash-sale peaks that must not lose capacity mid-sale. Jonas expects to move the web tier to other instance families and later to containers on Fargate, and the fleet has not been right-sized yet. A nightly image-processing batch job can be interrupted and simply retried. Product images are read daily for 30 days, then only occasionally, and each read must still return in milliseconds; Bea's access logs show the pattern is stable and each image is well over 128 KB. Order archives are kept for years for compliance, are read less than once a year, and a wait of a day or two is fine. The web servers use EBS volumes with no unusual IOPS needs, in both zones.",
+  "objectives": ["4.1.19", "4.1.20", "4.1.6", "4.2.4", "4.2.15"],
+  "slots": [
+    { "id": "commit", "label": "Billing commitments and right-sizing", "zone": "controls", "max": 3 },
+    { "id": "web-a", "label": "Private web subnet, AZ a", "zone": "private", "az": "a" },
+    { "id": "web-b", "label": "Private web subnet, AZ b", "zone": "private", "az": "b" },
+    { "id": "batch", "label": "Nightly batch workers (private subnets)", "zone": "private", "max": 1 },
+    { "id": "images", "label": "Product images bucket", "zone": "regional", "max": 1 },
+    { "id": "archive", "label": "Order archive bucket", "zone": "regional", "max": 1 }
+  ],
+  "palette": [
+    { "id": "sp-compute", "label": "Compute Savings Plan", "service": "savings-plans", "zones": ["controls"], "note": "A one- or three-year commitment to a spend per hour" },
+    { "id": "sp-ec2", "label": "EC2 Instance Savings Plan", "service": "savings-plans", "zones": ["controls"], "note": "A one- or three-year commitment to a spend per hour on one instance family in one Region" },
+    { "id": "ri-standard", "label": "Standard Reserved Instances", "service": "reserved-instances", "zones": ["controls"], "note": "A one- or three-year discount on a fixed instance configuration" },
+    { "id": "compute-optimizer", "label": "Compute Optimizer right-sizing review", "service": "compute-optimizer", "zones": ["controls"], "note": "Recommends instance and volume sizes from measured use" },
+    { "id": "asg-od", "label": "Auto Scaling group, On-Demand Instances", "service": "ec2-auto-scaling", "zones": ["private"], "note": "Billed per second, with no commitment of its own" },
+    { "id": "asg-spot", "label": "Auto Scaling group, Spot Instances", "service": "spot-instances", "zones": ["private"], "note": "Spare capacity at a discount that EC2 can take back" },
+    { "id": "ebs-gp3", "label": "EBS gp3 volumes", "service": "ebs-volume-types", "zones": ["private"], "note": "General purpose SSD" },
+    { "id": "ebs-gp2", "label": "EBS gp2 volumes", "service": "ebs-volume-types", "zones": ["private"], "note": "General purpose SSD, the older type" },
+    { "id": "ebs-io2", "label": "EBS io2 volumes", "service": "ebs-volume-types", "zones": ["private"], "note": "Provisioned IOPS SSD" },
+    { "id": "s3-lifecycle", "label": "S3 Standard with a Lifecycle rule to Standard-IA after 30 days", "service": "s3-lifecycle", "zones": ["regional"], "note": "Objects start in Standard and move down on a schedule" },
+    { "id": "s3-std", "label": "S3 Standard only", "service": "s3-storage-classes", "zones": ["regional"], "note": "No rules, no class changes" },
+    { "id": "s3-it", "label": "S3 Intelligent-Tiering", "service": "s3-storage-classes", "zones": ["regional"], "note": "Moves each object between tiers by how it is accessed" },
+    { "id": "s3-flex", "label": "S3 Glacier Flexible Retrieval", "service": "s3-glacier", "zones": ["regional"], "note": "Archive class with restore requests" },
+    { "id": "s3-deep", "label": "S3 Glacier Deep Archive", "service": "s3-glacier", "zones": ["regional"], "note": "The lowest-cost archive class" }
+  ],
+  "requirements": [
+    {
+      "id": "baseline-commit",
+      "text": "The steady web baseline is covered by a commitment that stays useful when instance families or compute types change, and it is bought after the fleet is right-sized.",
+      "rule": { "all": [{ "has": ["sp-compute"], "zone": "controls" }, { "has": ["compute-optimizer"], "zone": "controls" }] },
+      "pass": "A Compute Savings Plan discounts the baseline whatever the instance family, size or Region, and it also covers Fargate and Lambda, so Jonas's moves don't strand it. The right-sizing review comes first, so Brightwater commits to the capacity it really needs, not to capacity it is about to shrink.",
+      "miss": "Either the commitment is tied to something that is about to change (a fixed family or instance configuration), or nothing right-sizes the fleet before the commitment is bought. A commitment is a spend per hour you pay even if you use less."
+    },
+    {
+      "id": "peaks-on-demand",
+      "text": "Flash-sale peaks run on On-Demand capacity that Auto Scaling adds and removes, so no capacity is lost mid-sale.",
+      "rule": { "all": [{ "has": ["asg-od"], "in": ["web-a", "web-b"] }, { "none": ["asg-spot"], "in": ["web-a", "web-b"] }] },
+      "pass": "Auto Scaling adds On-Demand instances as the sale builds and removes them afterward. Usage above the Savings Plan is billed On-Demand, and the capacity can't be taken back during the peak.",
+      "miss": "The web tier has no On-Demand Auto Scaling group, or part of it runs on Spot. Spot capacity can be reclaimed with two minutes' notice, which this tier can't accept in the middle of a sale."
+    },
+    {
+      "id": "batch-spot",
+      "text": "The nightly batch job, which can be interrupted and retried, runs on Spot Instances.",
+      "rule": { "has": ["asg-spot"], "in": ["batch"] },
+      "pass": "Interruptible, retryable work is what Spot is for. EC2 gives a two-minute interruption notice, the job retries the interrupted part, and Brightwater pays the steep Spot discount instead of the On-Demand rate.",
+      "miss": "The batch job isn't on Spot. Work that can be interrupted and retried has no reason to pay On-Demand rates."
+    },
+    {
+      "id": "images-schedule",
+      "text": "Product images move to cheaper classes on a schedule that follows the known 30-day pattern, and stay readable in milliseconds.",
+      "rule": { "has": ["s3-lifecycle"], "in": ["images"] },
+      "pass": "The images stay in Standard while they are read daily, then a Lifecycle rule moves them to Standard-IA at 30 days, which meets the minimum duration for that class. Standard-IA still reads in milliseconds, the images are over 128 KB so the rule applies to them, and the known pattern means no monitoring fee is needed.",
+      "miss": "The images stay in a class that doesn't fit how they are read. Think about when they cool, what a colder class charges to read, and whether the pattern is known or unknown."
+    },
+    {
+      "id": "archive-deep",
+      "text": "Order archives kept for years and read less than once a year sit in the lowest-cost class that tolerates a wait of a day or two.",
+      "rule": { "has": ["s3-deep"], "in": ["archive"] },
+      "pass": "Deep Archive is designed for data read less than once a year, and its restore times of 9 to 48 hours fit a wait of a day or two. Archives kept for years comfortably outlast its 180-day minimum storage duration.",
+      "miss": "The archive sits in a class that costs more per GB than the access pattern needs. Data read less than once a year, with a day or two to spare, belongs in the coldest class."
+    },
+    {
+      "id": "web-gp3",
+      "text": "The web servers' EBS volumes use gp3, not an older or more expensive type, in both zones.",
+      "rule": { "all": [{ "spansAZs": ["ebs-gp3"], "zone": "private" }, { "none": ["ebs-gp2", "ebs-io2"], "zone": "private" }] },
+      "pass": "gp3 costs 20 percent less per GiB than gp2 and sets IOPS and throughput independently of size, so nobody over-sizes a volume for speed. With no unusual IOPS needs, io2 would pay for performance the web servers don't use.",
+      "miss": "A web volume is missing, or it is gp2 or io2. gp2 ties performance to size and costs more per GiB; io2 is the expensive option, kept for sub-millisecond latency or IOPS beyond gp3."
+    }
+  ],
+  "reference": {
+    "board": {
+      "commit": ["compute-optimizer", "sp-compute"],
+      "web-a": ["asg-od", "ebs-gp3"],
+      "web-b": ["asg-od", "ebs-gp3"],
+      "batch": ["asg-spot"],
+      "images": ["s3-lifecycle"],
+      "archive": ["s3-deep"]
+    },
+    "why": "Each workload gets the cheapest option that still meets its constraint, as lessons 4.1 and 4.2 teach. The web baseline is right-sized first, then covered by a Compute Savings Plan that survives a change of family or a move to Fargate, while peaks run as On-Demand capacity from Auto Scaling. The batch job tolerates interruption, so it runs on Spot. The images follow a known curve, so a Lifecycle rule moves them down after 30 days, and the archives, read less than once a year, go straight to Deep Archive. The web volumes are gp3."
+  },
+  "alternatives": [],
+  "traps": [
+    { "id": "ec2-instance-sp", "label": "An EC2 Instance Savings Plan for the baseline: the discount is bigger, but it covers one instance family in one Region, so a move to another family or to Fargate leaves the commitment unused.", "change": { "commit": ["compute-optimizer", "sp-ec2"] }, "fails": ["baseline-commit"] },
+    { "id": "standard-ri", "label": "Standard Reserved Instances for the baseline: they can't be exchanged for different attributes, so they don't follow a move to other families.", "change": { "commit": ["compute-optimizer", "ri-standard"] }, "fails": ["baseline-commit"] },
+    { "id": "commit-first", "label": "A Compute Savings Plan bought straight away: it is flexible, but with no right-sizing first, Brightwater could commit to capacity it is about to shrink.", "change": { "commit": ["sp-compute"] }, "fails": ["baseline-commit"] },
+    { "id": "spot-web", "label": "The web tier on Spot Instances: Spot is the cheapest rate, but capacity can be reclaimed in the middle of a flash sale.", "change": { "web-a": ["asg-spot", "ebs-gp3"], "web-b": ["asg-spot", "ebs-gp3"] }, "fails": ["peaks-on-demand"] },
+    { "id": "batch-on-demand", "label": "The nightly batch on On-Demand Instances: it never gets interrupted, but the job can be retried, so Brightwater pays full price for a guarantee it doesn't need.", "change": { "batch": ["asg-od"] }, "fails": ["batch-spot"] },
+    { "id": "all-standard", "label": "Everything in S3 Standard: simple, with no retrieval fees, but both buckets pay the hot-data price for objects that are rarely or almost never read.", "change": { "images": ["s3-std"], "archive": ["s3-std"] }, "fails": ["images-schedule", "archive-deep"] },
+    { "id": "images-glacier", "label": "Product images in Glacier Flexible Retrieval from the start: the storage price is low, but the images are read daily at first, and every read needs a restore first.", "change": { "images": ["s3-flex"] }, "fails": ["images-schedule"] },
+    { "id": "images-it", "label": "Intelligent-Tiering for the images: it needs no rules and works, but the pattern is known, so Brightwater would pay a per-object monitoring fee to learn what a rule already knows.", "change": { "images": ["s3-it"] }, "fails": ["images-schedule"] },
+    { "id": "archive-flex", "label": "Order archives in Glacier Flexible Retrieval: it retrieves faster, but nobody needs speed for data read less than once a year, and Deep Archive costs less to store.", "change": { "archive": ["s3-flex"] }, "fails": ["archive-deep"] },
+    { "id": "web-io2", "label": "io2 volumes on the web servers: the most performance, but the web servers have no unusual IOPS needs, so it is the expensive option for no gain.", "change": { "web-a": ["asg-od", "ebs-io2"], "web-b": ["asg-od", "ebs-io2"] }, "fails": ["web-gp3"] },
+    { "id": "web-gp2", "label": "gp2 volumes on the web servers: they work, but the price per GiB is higher and speed grows only with size, so teams over-size volumes.", "change": { "web-a": ["asg-od", "ebs-gp2"], "web-b": ["asg-od", "ebs-gp2"] }, "fails": ["web-gp3"] }
+  ],
+  "takeaways": [
+    "Right-size first, then commit. A Savings Plan is a spend per hour you pay even if you use less, so commit to what Compute Optimizer says you need.",
+    "Compute Savings Plans follow you across instance families, sizes, Regions and compute types (EC2, Fargate, Lambda). EC2 Instance Savings Plans cover one family in one Region, and Standard Reserved Instances can't be exchanged.",
+    "Spot is for flexible, fault-tolerant work that can be retried. When a stem says the work must not be interrupted, use On-Demand, with commitments covering only the steady part.",
+    "A known access pattern means a Lifecycle rule. Intelligent-Tiering is the answer when the pattern is unknown, and cold classes cost more to read, with minimum storage durations and a 128 KB default for transitions.",
+    "Match the archive class to the restore time the stem allows: instant reads need Glacier Instant Retrieval, minutes to hours suit Flexible Retrieval, and less than once a year with up to a day or two to spare is Deep Archive. For EBS, gp3 is the default and io2 is for what gp3 can't do."
+  ],
+  "tryItems": ["4.1-059", "4.2-016", "4.1-019"],
+  "links": [
+    { "title": "Savings Plans types", "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html" },
+    { "title": "Amazon EC2 Spot Instances", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html" },
+    { "title": "Understanding and managing Amazon S3 storage classes", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html" },
+    { "title": "How S3 Intelligent-Tiering works", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html" },
+    { "title": "Transitioning objects using Amazon S3 Lifecycle", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html" },
+    { "title": "What is AWS Compute Optimizer?", "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html" }
+  ]
+}
