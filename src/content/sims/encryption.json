@@ -1,0 +1,147 @@
+{
+  "id": "encryption",
+  "title": "Encryption and keys",
+  "description": "Step through envelope encryption with AWS KMS for one Brightwater order export, then pick the right kind of key for ten control and audit needs.",
+  "intro": "Start with the walkthrough: press Next and watch where the plaintext data key, the encrypted data key and the KMS key are at each step. Then switch off the role's kms:Decrypt permission and see what breaks. After that, tick requirements to see which key type fits, and place each Brightwater need.",
+  "objectives": ["1.3.4", "1.3.6", "1.3.8", "1.3.11"],
+  "takeaways": [
+    "Envelope encryption: KMS makes a data key, you encrypt the data locally with the plaintext copy, discard it, and store the encrypted copy of the key beside the data. The KMS key never leaves KMS.",
+    "KMS Encrypt takes only 4,096 bytes, so big data always uses a data key. To read the data again, the caller needs permission to call kms:Decrypt on the key.",
+    "AWS owned keys give no visibility. AWS managed keys are visible and their use is in CloudTrail, but you cannot change their policy, share them across accounts or change their yearly rotation.",
+    "Customer managed keys give you the key policy, disabling and deletion, cross-account use, and optional rotation (every 90 to 2,560 days, or on demand). Whenever a stem says control, choose one.",
+    "Use CloudHSM only when a stem demands single-tenant HSMs you administer. If services must keep using KMS APIs with key material in your own HSM cluster, use a KMS custom key store.",
+    "S3 Bucket Keys cut the number of KMS requests for SSE-KMS without any application change. Rotation changes the key material but does not re-encrypt existing data."
+  ],
+  "tryItems": ["1.3-018", "1.3-020", "1.3-025"],
+  "links": [
+    { "title": "AWS KMS key concepts", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html" },
+    { "title": "Key policies in AWS KMS", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html" },
+    { "title": "Rotate AWS KMS keys", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html" },
+    { "title": "Multi-Region keys in AWS KMS", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html" },
+    { "title": "AWS KMS key stores", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html" },
+    { "title": "Encrypt API reference (4,096 byte limit)", "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html" },
+    { "title": "What is AWS CloudHSM?", "url": "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html" },
+    { "title": "Using server-side encryption with AWS KMS keys (SSE-KMS)", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html" },
+    { "title": "Reducing the cost of SSE-KMS with S3 Bucket Keys", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html" }
+  ],
+  "params": {
+    "items": [
+      { "id": "kms-key", "label": "KMS key (never leaves KMS)" },
+      { "id": "plaintext-key", "label": "Plaintext data key" },
+      { "id": "encrypted-key", "label": "Encrypted data key" },
+      { "id": "plaintext-data", "label": "Order export, readable" },
+      { "id": "encrypted-data", "label": "Order export, encrypted" }
+    ],
+    "steps": [
+      {
+        "id": "e1",
+        "phase": "encrypt",
+        "title": "The export is ready",
+        "text": "Brightwater's order service has built a large order export in memory and wants it stored in S3 with SSE-KMS under a customer managed key. KMS holds the key.",
+        "calls": [],
+        "holds": { "kms": ["kms-key"], "memory": ["plaintext-data"], "storage": [] }
+      },
+      {
+        "id": "e2",
+        "phase": "encrypt",
+        "title": "Ask KMS for a data key",
+        "text": "The service calls GenerateDataKey. KMS checks the key policy, then returns the data key twice: once in plaintext and once encrypted under the KMS key. The role needs kms:GenerateDataKey for this.",
+        "calls": ["GenerateDataKey"],
+        "holds": { "kms": ["kms-key"], "memory": ["plaintext-data", "plaintext-key", "encrypted-key"], "storage": [] }
+      },
+      {
+        "id": "e3",
+        "phase": "encrypt",
+        "title": "Encrypt the data locally",
+        "text": "The plaintext data key encrypts the export in the service. The large export never travels to KMS, so the 4,096 byte limit of the Encrypt operation doesn't matter.",
+        "calls": [],
+        "holds": { "kms": ["kms-key"], "memory": ["plaintext-data", "plaintext-key", "encrypted-key", "encrypted-data"], "storage": [] }
+      },
+      {
+        "id": "e4",
+        "phase": "encrypt",
+        "title": "Discard the plaintext key and store the envelope",
+        "text": "The plaintext data key is discarded. The encrypted data key is stored next to the encrypted export. That pair is the envelope. Only the encrypted key is ever stored.",
+        "calls": [],
+        "holds": { "kms": ["kms-key"], "memory": ["plaintext-data"], "storage": ["encrypted-data", "encrypted-key"] }
+      },
+      {
+        "id": "d1",
+        "phase": "decrypt",
+        "title": "Read the envelope back",
+        "text": "Rafael Ortiz's data-lake job reads the encrypted export and its encrypted data key from storage. Neither can be read yet.",
+        "calls": [],
+        "holds": { "kms": ["kms-key"], "memory": ["encrypted-data", "encrypted-key"], "storage": ["encrypted-data", "encrypted-key"] }
+      },
+      {
+        "id": "d2",
+        "phase": "decrypt",
+        "title": "Send the encrypted data key to KMS",
+        "text": "The job calls Decrypt with the encrypted data key. KMS checks the key policy and the job's permissions. Only if kms:Decrypt is allowed does it return the plaintext data key. The KMS key itself stays in KMS.",
+        "calls": ["Decrypt"],
+        "holds": { "kms": ["kms-key"], "memory": ["encrypted-data", "encrypted-key", "plaintext-key"], "storage": ["encrypted-data", "encrypted-key"] },
+        "denied": {
+          "text": "KMS refuses: the job's role is not allowed kms:Decrypt on this key, so no plaintext data key comes back. S3 permissions don't help, because the key is a separate check. The job gets AccessDenied.",
+          "holds": { "kms": ["kms-key"], "memory": ["encrypted-data", "encrypted-key"], "storage": ["encrypted-data", "encrypted-key"] }
+        }
+      },
+      {
+        "id": "d3",
+        "phase": "decrypt",
+        "title": "Decrypt the data locally",
+        "text": "The job decrypts the export in its own memory with the plaintext data key.",
+        "calls": [],
+        "holds": { "kms": ["kms-key"], "memory": ["encrypted-data", "encrypted-key", "plaintext-key", "plaintext-data"], "storage": ["encrypted-data", "encrypted-key"] },
+        "denied": {
+          "text": "Nothing to decrypt with: the job has no plaintext data key, so the export stays unreadable.",
+          "holds": { "kms": ["kms-key"], "memory": ["encrypted-data", "encrypted-key"], "storage": ["encrypted-data", "encrypted-key"] }
+        }
+      },
+      {
+        "id": "d4",
+        "phase": "decrypt",
+        "title": "Discard the plaintext key",
+        "text": "The job discards the plaintext data key and keeps working on the readable export. Storage still holds only encrypted items.",
+        "calls": [],
+        "holds": { "kms": ["kms-key"], "memory": ["plaintext-data"], "storage": ["encrypted-data", "encrypted-key"] },
+        "denied": {
+          "text": "The job ends with an error and no readable data. The fix is a key policy or IAM allow for kms:Decrypt, not more S3 permissions.",
+          "holds": { "kms": ["kms-key"], "memory": ["encrypted-data", "encrypted-key"], "storage": ["encrypted-data", "encrypted-key"] }
+        }
+      }
+    ],
+    "bucketKeys": {
+      "uploads": 1000000,
+      "reduction": 0.99
+    },
+    "options": [
+      { "id": "aws-owned", "label": "AWS owned key", "gets": "Encryption with no effort and no cost. The service owns the key: you can't see it, control its policy or audit its use." },
+      { "id": "aws-managed", "label": "AWS managed key", "gets": "A key in your account (such as aws/s3), visible to you, with its use in CloudTrail. You can't change its policy or rotation (yearly), and it can't be used across accounts." },
+      { "id": "customer-managed", "label": "Customer managed key", "gets": "A key you create and control: your key policy, enable, disable and deletion, cross-account use and optional rotation every 90 to 2,560 days or on demand. It has a monthly fee." },
+      { "id": "multi-region", "label": "Multi-Region customer managed key", "gets": "Related keys in several Regions with the same key material, so data encrypted in one Region decrypts in another without a cross-Region call. You manage each one." },
+      { "id": "custom-key-store", "label": "KMS custom key store on CloudHSM", "gets": "KMS keys whose material sits in your own CloudHSM cluster. Integrated services keep using the KMS API and key policies." },
+      { "id": "cloudhsm", "label": "AWS CloudHSM", "gets": "Single-tenant HSMs in your VPC. You control keys, algorithms and users (outside IAM). AWS can't see your keys. You build the applications and manage availability." }
+    ],
+    "traits": [
+      { "id": "audit", "label": "Must see key use in CloudTrail" },
+      { "id": "policy", "label": "Must control the key policy, or disable or delete the key" },
+      { "id": "rotation", "label": "Must rotate on a schedule you choose, or on demand" },
+      { "id": "share", "label": "Must let another AWS account use the key" },
+      { "id": "cross-region", "label": "Must decrypt in a second Region without calling the first Region's KMS" },
+      { "id": "hsm", "label": "Must use single-tenant, FIPS-validated HSMs that Brightwater administers" },
+      { "id": "kms-api", "label": "AWS services must keep using the KMS API with the key material in those HSMs" }
+    ],
+    "needs": [
+      { "id": "scratch", "text": "A Brightwater team stores throw-away build data in a service that encrypts by default. Nobody needs to see the key, set its policy or audit it, and Noor Haddad wants zero effort and cost.", "traits": [], "answer": "aws-owned", "why": "With no requirement for visibility, control or audit, the default AWS owned key is enough: no effort and no cost, but also no view of the key." },
+      { "id": "ebs-audit", "text": "Bea Kowalski wants the key behind the EBS volumes listed in the account, with every use logged in CloudTrail, but nobody needs to change its policy.", "traits": ["audit"], "answer": "aws-managed", "why": "An AWS managed key is visible in the account and its use is in CloudTrail, with no monthly fee, and no control is wanted." },
+      { "id": "disable", "text": "Aiko Tanaka must show an auditor that only the security team can disable the key that protects the order exports, under a custom policy, with every use logged.", "traits": ["policy", "audit"], "answer": "customer-managed", "why": "Only a customer managed key has a key policy and enable, disable and delete controls that you write and own." },
+      { "id": "analytics", "text": "Rafael Ortiz's analytics team works in a separate account and must read order exports encrypted with SSE-KMS. Key control and audit stay with the production account.", "traits": ["share", "audit"], "answer": "customer-managed", "why": "An AWS managed key can't be used across accounts. A customer managed key policy can name the other account, with an IAM allow on the other side." },
+      { "id": "rotation", "text": "Security policy says the payment-data key must be rotated every 180 days, and Aiko wants to rotate it on demand after an incident.", "traits": ["rotation"], "answer": "customer-managed", "why": "AWS managed keys rotate yearly and you can't change that. A customer managed key allows 90 to 2,560 days, plus on-demand rotation." },
+      { "id": "dr", "text": "Jonas Feld's DR plan keeps encrypted order data in two Regions. It must decrypt in the second Region without calling KMS in the first, and the security team keeps full key policy control.", "traits": ["cross-region", "policy"], "answer": "multi-region", "why": "A multi-Region key has the same key material in each Region, so replicated data decrypts locally, and it is still a customer managed key you control." },
+      { "id": "partner", "text": "A payments partner contractually requires Brightwater to generate and hold signing keys in single-tenant HSMs that Brightwater alone administers. AWS staff must not see the keys.", "traits": ["hsm"], "answer": "cloudhsm", "why": "Single-tenant HSMs that you administer are what CloudHSM is for. KMS keys sit in AWS-operated multi-tenant HSMs." },
+      { "id": "own-hsm", "text": "A regulation says key material must stay in an HSM cluster Brightwater owns, yet S3 and EBS must keep using the normal KMS API and key policies with no application changes.", "traits": ["hsm", "kms-api"], "answer": "custom-key-store", "why": "A custom key store backed by your CloudHSM cluster keeps the material in your HSMs while integrated services keep calling KMS." },
+      { "id": "logs-view", "text": "Jonas wants to see which keys protect the log bucket and check their use in CloudTrail. He doesn't need to change any key setting.", "traits": ["audit"], "answer": "aws-managed", "why": "Visible in the account and logged in CloudTrail, with no control wanted: an AWS managed key such as aws/s3." },
+      { "id": "rotate-disable", "text": "The security team wants to disable the customer-data key quickly if a role is compromised and to choose its own rotation schedule.", "traits": ["policy", "rotation"], "answer": "customer-managed", "why": "Disabling a key and choosing a rotation period are both controls that only a customer managed key offers." }
+    ]
+  }
+}

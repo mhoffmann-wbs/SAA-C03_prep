@@ -1,0 +1,147 @@
+{
+  "id": "decoupling",
+  "title": "Decoupling under load",
+  "description": "Send Brightwater's flash-sale spike through a direct call and through an SQS queue, then watch dropped orders, queue depth, duplicates and the dead-letter queue as you change the settings.",
+  "intro": "Start in direct-call mode with the spike at 4 times normal: the order service takes only so many orders a minute and the rest are dropped. Switch to the SQS queue and nothing is dropped, but with 4 consumers the backlog stays long. Turn on auto scaling and watch the consumers follow the backlog. Then set the visibility timeout below the processing time to see duplicates, add poison orders, and compare the run with and without a dead-letter queue. Finish by placing the 10 symptoms below.",
+  "objectives": [
+    "2.1.11",
+    "2.1.19",
+    "3.2.3",
+    "3.2.7",
+    "3.2.8"
+  ],
+  "takeaways": [
+    "A direct synchronous call fails whatever the callee cannot take during a spike. A queue between the tiers accepts the orders at once and lets consumers work through them at their own pace, so nothing is lost and the front end stays fast.",
+    "Scale queue consumers on backlog per instance: the queue's visible messages divided by the running instances. The target is the acceptable wait divided by the average time one instance needs per message. A policy on raw message count or on CPU is the weaker answer.",
+    "A received message is hidden for the visibility timeout (30 seconds by default). If it is not deleted in time it reappears and another consumer gets it, so work is processed twice. Set the timeout longer than the processing time, and above a Lambda consumer's function timeout.",
+    "Standard queues deliver at least once, so make consumers idempotent. A dead-letter queue with a maxReceiveCount stops a poison message from coming back forever. Give the dead-letter queue a longer retention than the source queue, because a moved message keeps its original enqueue time.",
+    "Messages stay in a queue for 4 days by default, and you can set 1 minute to 14 days. A message holds up to 1 MiB; bigger payloads go to S3 with a pointer in the message. Long polling, with a wait of up to 20 seconds, cuts empty receives and cost.",
+    "One message to several different consumers is SNS fanned out to one SQS queue per consumer. One queue of work, each message handled once, is SQS."
+  ],
+  "tryItems": [
+    "2.1-008",
+    "2.1-010",
+    "3.2-024"
+  ],
+  "links": [
+    {
+      "title": "Amazon SQS visibility timeout",
+      "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+    },
+    {
+      "title": "Amazon SQS dead-letter queues",
+      "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+    },
+    {
+      "title": "Amazon SQS short and long polling",
+      "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
+    },
+    {
+      "title": "Amazon SQS message quotas",
+      "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+    },
+    {
+      "title": "Scale based on Amazon SQS (backlog per instance)",
+      "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+    }
+  ],
+  "params": {
+    "minutes": 40,
+    "baseArrivals": 200,
+    "spikeStart": 5,
+    "spikeLength": 8,
+    "directCapacity": 500,
+    "threadsPerConsumer": 20,
+    "maxConsumers": 20,
+    "warmupMinutes": 2,
+    "acceptableWaitSeconds": 120,
+    "options": [
+      {
+        "id": "buffer",
+        "label": "Put an SQS queue between the tiers"
+      },
+      {
+        "id": "scaling",
+        "label": "Scale consumers on backlog per instance"
+      },
+      {
+        "id": "visibility",
+        "label": "Raise the visibility timeout"
+      },
+      {
+        "id": "dlq",
+        "label": "Add a dead-letter queue"
+      },
+      {
+        "id": "longpoll",
+        "label": "Turn on long polling"
+      },
+      {
+        "id": "fanout",
+        "label": "Fan out with SNS and SQS"
+      }
+    ],
+    "cards": [
+      {
+        "id": "checkout-timeouts",
+        "text": "During a flash sale the checkout page times out because the order service cannot keep up with every call. Orders only have to be accepted now and finished later.",
+        "answer": "buffer",
+        "why": "A queue accepts each order at once and lets consumers work at their own pace. A direct call fails whatever the order service cannot take."
+      },
+      {
+        "id": "backlog-grows",
+        "text": "The order queue still holds thousands of messages after the spike, and the same four workers are the only ones running.",
+        "answer": "scaling",
+        "why": "Scale the workers on backlog per instance, so the fleet grows when the backlog does and shrinks when it is gone."
+      },
+      {
+        "id": "double-invoice",
+        "text": "Invoice jobs take about 90 seconds, but the same job is handled by two workers. The queue still uses its default settings.",
+        "answer": "visibility",
+        "why": "The default visibility timeout is 30 seconds, shorter than the job. The message reappears before it is deleted, so the timeout must exceed the processing time."
+      },
+      {
+        "id": "bad-message",
+        "text": "One malformed order fails every time. It comes back again and again and uses up worker time.",
+        "answer": "dlq",
+        "why": "A redrive policy with a maxReceiveCount moves a message that keeps failing to a dead-letter queue, so it stops using consumer time."
+      },
+      {
+        "id": "empty-receives",
+        "text": "Workers poll a quiet queue all night. Bea Kowalski sees millions of receive requests in the bill, and most returned nothing.",
+        "answer": "longpoll",
+        "why": "A wait time of up to 20 seconds makes SQS hold the request until a message arrives, which cuts empty responses and cost."
+      },
+      {
+        "id": "confirmed-order",
+        "text": "When an order is confirmed, the stock, email and warehouse systems must each get it, and each must work at its own pace.",
+        "answer": "fanout",
+        "why": "Publish once to an SNS topic and give each system its own SQS queue. Every subscriber gets a copy and each queue buffers its own backlog."
+      },
+      {
+        "id": "lambda-timeout",
+        "text": "A Lambda function takes up to four minutes per message from an SQS queue. The queue still has its default 30-second timeout and messages are processed twice.",
+        "answer": "visibility",
+        "why": "When a function reads from SQS, the queue's visibility timeout must be higher than the function timeout."
+      },
+      {
+        "id": "slow-warehouse",
+        "text": "Order pages hang because the order service waits for a slow warehouse system on every request. The customer does not need the warehouse answer right away.",
+        "answer": "buffer",
+        "why": "Put a queue between the tiers: the order service writes a message and returns, and the warehouse side reads it when it can."
+      },
+      {
+        "id": "message-count-policy",
+        "text": "A scaling policy watches only the raw message count and adds more workers than needed while the queue drains. Jonas Feld wants a metric that accounts for the size of the fleet.",
+        "answer": "scaling",
+        "why": "Use backlog per instance: the visible messages divided by the running instances, with a target of the acceptable wait divided by the time per message."
+      },
+      {
+        "id": "alarm-on-failures",
+        "text": "Aiko Tanaka wants orders that fail five times set aside for review, with an alarm when one arrives.",
+        "answer": "dlq",
+        "why": "After maxReceiveCount receives the message moves to the dead-letter queue, where it can be inspected and redriven. An alarm on that queue makes it visible."
+      }
+    ]
+  }
+}
