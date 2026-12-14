@@ -40,6 +40,9 @@ describe('trade-off comparators', () => {
     // A requirement every row meets, or none does, filters nothing.
     expect(c.requirements.filter((q) => c.rows.every((r) => r.meets.includes(q.id)) || !c.rows.some((r) => r.meets.includes(q.id))).map((q) => q.id)).toEqual([])
     expect(c.cards.filter((k) => recommend(c.rows, k.requires)?.id !== k.answer).map((k) => `${k.id} → ${recommend(c.rows, k.requires)?.id}`)).toEqual([])
+    // Every row can be the pick: asking for exactly what it meets selects it
+    // (if an earlier row met all of that, it would win every subset too).
+    expect(c.rows.filter((r) => recommend(c.rows, r.meets)?.id !== r.id).map((r) => `${r.id} → ${recommend(c.rows, r.meets)?.id}`), 'rows that can never be picked').toEqual([])
     // The round should land on at least half the rows, not one favourite.
     expect(new Set(c.cards.map((k) => k.answer)).size).toBeGreaterThanOrEqual(Math.ceil(c.rows.length / 2))
   })
