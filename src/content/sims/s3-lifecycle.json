@@ -1,0 +1,495 @@
+{
+  "id": "s3-lifecycle",
+  "title": "S3 lifecycle and transfer",
+  "description": "Build an S3 lifecycle rule along a timeline, see minimum durations, restore times and cost against keeping everything in Standard, then pick a transfer path for a data size and deadline.",
+  "intro": "Brightwater's data gets colder with age. Pick a data set, add a move to a colder class and an expiry, and read the warnings. Try moving order exports to Deep Archive, or moving something out of Standard-IA after 10 days. Then try Intelligent-Tiering on the photos and a transition on the small logs. Last, slide the data size and deadline to see when a Snow device beats DataSync.",
+  "objectives": [
+    "4.1.7",
+    "4.1.9",
+    "4.1.10",
+    "4.1.14",
+    "4.1.16",
+    "4.1.18",
+    "4.1.19",
+    "4.1.20"
+  ],
+  "takeaways": [
+    "Lifecycle transitions only go down the waterfall: Standard, then Standard-IA or Intelligent-Tiering, then One Zone-IA or Glacier Instant Retrieval, then Glacier Flexible Retrieval, then Deep Archive. A rule can't move an object back up.",
+    "Minimum storage durations are 30 days (Standard-IA, One Zone-IA), 90 days (Glacier Instant and Flexible Retrieval) and 180 days (Deep Archive). Moving or deleting earlier bills the rest of the minimum, so short-lived data is cheaper left in Standard.",
+    "The restore time decides the tier. Instant access needs Standard, the IA classes or Glacier Instant Retrieval. Flexible Retrieval takes minutes to 12 hours (Bulk is free). Deep Archive takes up to 48 hours.",
+    "Objects under 128 KB don't transition by default, and small objects cost more in the cold classes: 128 KB minimum billing, 40 KB of added metadata in the archive classes, and a billed request for every transition.",
+    "When the access pattern is unknown, use Intelligent-Tiering: no retrieval fees, no minimum duration, a small per-object monitoring fee. Add an expiration so data doesn't keep billing after its retention period.",
+    "For transfer, follow the facts. If the link can carry the data in time, use DataSync. If it can't, the exam's answer is a Snow device. Large ongoing flows use Direct Connect (it takes time to set up), far-away clients use Transfer Acceleration, and partners using SFTP use Transfer Family."
+  ],
+  "tryItems": [
+    "4.1-056",
+    "4.1-029",
+    "4.1-024"
+  ],
+  "links": [
+    {
+      "title": "Understanding and managing Amazon S3 storage classes",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+    },
+    {
+      "title": "How S3 Intelligent-Tiering works",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+    },
+    {
+      "title": "Understanding S3 Glacier storage classes for long-term data storage",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+    },
+    {
+      "title": "Managing the lifecycle of objects (S3 Lifecycle)",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    },
+    {
+      "title": "Transitioning objects using Amazon S3 Lifecycle",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+    },
+    {
+      "title": "Configuring fast, secure file transfers using S3 Transfer Acceleration",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+    },
+    {
+      "title": "What is AWS DataSync?",
+      "url": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+    },
+    {
+      "title": "What is AWS Transfer Family?",
+      "url": "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+    },
+    {
+      "title": "What is Snowball Edge? (availability notice)",
+      "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+    },
+    {
+      "title": "What is Direct Connect?",
+      "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+    },
+    {
+      "title": "Amazon S3 pricing",
+      "url": "https://aws.amazon.com/s3/pricing/"
+    }
+  ],
+  "params": {
+    "classes": [
+      {
+        "id": "standard",
+        "label": "S3 Standard",
+        "rank": 0,
+        "minDays": 0,
+        "sizeRule": "none",
+        "multiAz": true,
+        "storagePerGb": 0.023,
+        "retrieval": [
+          {
+            "label": "Instant",
+            "maxHours": 0,
+            "perGb": 0
+          }
+        ]
+      },
+      {
+        "id": "intelligent-tiering",
+        "label": "S3 Intelligent-Tiering",
+        "rank": 1,
+        "minDays": 0,
+        "sizeRule": "none",
+        "multiAz": true,
+        "storagePerGb": 0.023,
+        "retrieval": [
+          {
+            "label": "Instant",
+            "maxHours": 0,
+            "perGb": 0
+          }
+        ]
+      },
+      {
+        "id": "standard-ia",
+        "label": "S3 Standard-IA",
+        "rank": 1,
+        "minDays": 30,
+        "sizeRule": "min128",
+        "multiAz": true,
+        "storagePerGb": 0.0125,
+        "retrieval": [
+          {
+            "label": "Instant",
+            "maxHours": 0,
+            "perGb": 0.01
+          }
+        ]
+      },
+      {
+        "id": "one-zone-ia",
+        "label": "S3 One Zone-IA",
+        "rank": 2,
+        "minDays": 30,
+        "sizeRule": "min128",
+        "multiAz": false,
+        "storagePerGb": 0.01,
+        "retrieval": [
+          {
+            "label": "Instant",
+            "maxHours": 0,
+            "perGb": 0.01
+          }
+        ]
+      },
+      {
+        "id": "glacier-ir",
+        "label": "S3 Glacier Instant Retrieval",
+        "rank": 2,
+        "minDays": 90,
+        "sizeRule": "min128",
+        "multiAz": true,
+        "storagePerGb": 0.004,
+        "retrieval": [
+          {
+            "label": "Instant",
+            "maxHours": 0,
+            "perGb": 0.03
+          }
+        ]
+      },
+      {
+        "id": "glacier-fr",
+        "label": "S3 Glacier Flexible Retrieval",
+        "rank": 3,
+        "minDays": 90,
+        "sizeRule": "plus40",
+        "multiAz": true,
+        "storagePerGb": 0.0036,
+        "retrieval": [
+          {
+            "label": "Expedited",
+            "maxHours": 0.0833,
+            "perGb": 0.03
+          },
+          {
+            "label": "Standard",
+            "maxHours": 5,
+            "perGb": 0.01
+          },
+          {
+            "label": "Bulk",
+            "maxHours": 12,
+            "perGb": 0
+          }
+        ]
+      },
+      {
+        "id": "deep-archive",
+        "label": "S3 Glacier Deep Archive",
+        "rank": 4,
+        "minDays": 180,
+        "sizeRule": "plus40",
+        "multiAz": true,
+        "storagePerGb": 0.00099,
+        "retrieval": [
+          {
+            "label": "Restore",
+            "maxHours": 48,
+            "perGb": 0.02
+          }
+        ]
+      }
+    ],
+    "datasets": [
+      {
+        "id": "order-exports",
+        "label": "Order exports",
+        "text": "Nightly order exports, about 2 MB each. Finance reads them all the time during the first month. After that, auditors open a few a year and can wait up to a day. Brightwater must keep them seven years, and they must survive the loss of an AZ.",
+        "objects": 2000000,
+        "avgKb": 2000,
+        "pattern": "known",
+        "hotDays": 30,
+        "hotReadsPerMonth": 1,
+        "touchedShare": 0.02,
+        "coldReadsPerYear": 0.1,
+        "maxWaitHours": 24,
+        "keepDays": 2555,
+        "mustSurviveAz": true
+      },
+      {
+        "id": "product-photos",
+        "label": "Product photos",
+        "text": "Product photos, about 1 MB each. After a flash sale nobody can predict which photos stay popular. A few are read again and again; most are not. Brightwater keeps them three years, and each read must be instant.",
+        "objects": 2000000,
+        "avgKb": 1000,
+        "pattern": "unknown",
+        "hotDays": 30,
+        "hotReadsPerMonth": 1,
+        "touchedShare": 0.15,
+        "coldReadsPerYear": 6,
+        "maxWaitHours": 0,
+        "keepDays": 1095,
+        "mustSurviveAz": true
+      },
+      {
+        "id": "clickstream-logs",
+        "label": "Clickstream logs",
+        "text": "Clickstream log files, about 60 KB each. Jonas Feld's team reads them often for the first week and can re-create them from the raw feed. They are useful for 90 days and then must go.",
+        "objects": 50000000,
+        "avgKb": 60,
+        "pattern": "known",
+        "hotDays": 7,
+        "hotReadsPerMonth": 4,
+        "touchedShare": 0.1,
+        "coldReadsPerYear": 0.5,
+        "maxWaitHours": 1,
+        "keepDays": 90,
+        "mustSurviveAz": false
+      }
+    ],
+    "rates": {
+      "transitionPer1000": 0.01,
+      "monitoringPer1000": 0.0025,
+      "intelligentTiering": {
+        "frequentPerGb": 0.023,
+        "archiveInstantPerGb": 0.004
+      }
+    },
+    "transfer": {
+      "usableShare": 0.8,
+      "sizeStopsGb": [
+        500,
+        2000,
+        10000,
+        50000,
+        100000,
+        500000,
+        1000000,
+        5000000
+      ],
+      "links": [
+        {
+          "id": "mbps-100",
+          "label": "100 Mbps",
+          "mbps": 100
+        },
+        {
+          "id": "gbps-1",
+          "label": "1 Gbps",
+          "mbps": 1000
+        },
+        {
+          "id": "gbps-10",
+          "label": "10 Gbps",
+          "mbps": 10000
+        }
+      ],
+      "kinds": [
+        {
+          "id": "one-time",
+          "label": "One-time migration"
+        },
+        {
+          "id": "ongoing",
+          "label": "Ongoing, repeating flow"
+        },
+        {
+          "id": "far-clients",
+          "label": "Far-away clients uploading to one bucket"
+        }
+      ],
+      "maxDeadlineDays": 120,
+      "snowball": {
+        "capacityGb": 80000,
+        "turnaroundDays": 14
+      },
+      "directConnect": {
+        "portMbps": 10000,
+        "leadDays": 45
+      },
+      "acceleration": {
+        "speedup": 1.5
+      },
+      "largeOngoingGb": 10000
+    },
+    "options": [
+      {
+        "id": "standard",
+        "label": "S3 Standard",
+        "fit": "Data read daily or often. No retrieval fee and no minimum duration."
+      },
+      {
+        "id": "intelligent-tiering",
+        "label": "S3 Intelligent-Tiering",
+        "fit": "Unknown or changing access. It moves objects by itself, with no retrieval fees and no minimum duration."
+      },
+      {
+        "id": "standard-ia",
+        "label": "S3 Standard-IA",
+        "fit": "Read about once a month, in milliseconds, across three or more AZs. 30-day minimum and a retrieval fee."
+      },
+      {
+        "id": "one-zone-ia",
+        "label": "S3 One Zone-IA",
+        "fit": "Re-creatable data read about once a month. One AZ only, so it is lost if the AZ is lost."
+      },
+      {
+        "id": "glacier-ir",
+        "label": "S3 Glacier Instant Retrieval",
+        "fit": "Archive read about once a quarter that must still open in milliseconds. 90-day minimum."
+      },
+      {
+        "id": "glacier-fr",
+        "label": "S3 Glacier Flexible Retrieval",
+        "fit": "Archive read once or twice a year, where minutes to hours is fine. Needs a restore. 90-day minimum."
+      },
+      {
+        "id": "deep-archive",
+        "label": "S3 Glacier Deep Archive",
+        "fit": "Archive read less than once a year, where up to two days is fine. 180-day minimum."
+      },
+      {
+        "id": "datasync",
+        "label": "AWS DataSync",
+        "fit": "Copies data online, once or on a schedule, when the link can carry it in time."
+      },
+      {
+        "id": "snowball",
+        "label": "AWS Snow device",
+        "fit": "Huge data when the link can't carry it before the deadline: copy offline and ship it."
+      },
+      {
+        "id": "direct-connect",
+        "label": "AWS Direct Connect",
+        "fit": "Large, ongoing transfers or hybrid traffic over a dedicated circuit with predictable performance."
+      },
+      {
+        "id": "transfer-acceleration",
+        "label": "S3 Transfer Acceleration",
+        "fit": "Clients far from the bucket's Region upload large files through the nearest edge location."
+      },
+      {
+        "id": "transfer-family",
+        "label": "AWS Transfer Family",
+        "fit": "Partners keep using SFTP, FTPS, FTP or AS2 to reach S3 or EFS."
+      }
+    ],
+    "cards": [
+      {
+        "id": "hot-images",
+        "text": "Today's flash-sale banner images are read thousands of times a day by the storefront.",
+        "traits": [
+          "daily"
+        ],
+        "answer": "standard",
+        "why": "Read all day, so retrieval fees and minimum durations would only cost more. Standard has neither."
+      },
+      {
+        "id": "viral-photos",
+        "text": "Photos from a past sale: a few go viral later, and nobody can predict which. Aiko wants no retrieval fees and no rules to maintain.",
+        "traits": [
+          "unknown"
+        ],
+        "answer": "intelligent-tiering",
+        "why": "The pattern is unknown, so Intelligent-Tiering moves each object by itself, with no retrieval fees and no minimum duration."
+      },
+      {
+        "id": "monthly-statements",
+        "text": "Last quarter's PDF order statements, opened about once a month. Each must open in milliseconds and survive the loss of an AZ.",
+        "traits": [
+          "monthly"
+        ],
+        "answer": "standard-ia",
+        "why": "Monthly reads with millisecond access fit Standard-IA, and it stores across three or more AZs."
+      },
+      {
+        "id": "thumbnails",
+        "text": "Thumbnails that the build job can re-create at any time. They are read about once a month and must open in milliseconds.",
+        "traits": [
+          "monthly",
+          "recreatable"
+        ],
+        "answer": "one-zone-ia",
+        "why": "Re-creatable and rarely read, so the single-AZ class is allowed and costs less."
+      },
+      {
+        "id": "quarterly-invoices",
+        "text": "Invoices that Bea Kowalski opens about once a quarter. They must still open in milliseconds when asked for.",
+        "traits": [
+          "quarterly"
+        ],
+        "answer": "glacier-ir",
+        "why": "Quarterly reads that must stay instant: Glacier Instant Retrieval is the archive class that opens in milliseconds."
+      },
+      {
+        "id": "audit-orders",
+        "text": "Order records kept seven years. Auditors read a few each year and a restore within a day is fine.",
+        "traits": [
+          "yearly"
+        ],
+        "answer": "glacier-fr",
+        "why": "Read once or twice a year with hours acceptable: Flexible Retrieval, with Bulk restores free."
+      },
+      {
+        "id": "tax-archive",
+        "text": "Year-end financial records kept for ten years and read less than once a year. A two-day wait is fine.",
+        "traits": [
+          "rare"
+        ],
+        "answer": "deep-archive",
+        "why": "Read less than once a year with up to 48 hours acceptable, so the cheapest class is Deep Archive."
+      },
+      {
+        "id": "nightly-nfs",
+        "text": "Rafael Ortiz wants 8 TB of warehouse scan files copied from an on-premises NFS server to S3 every night. The 10 Gbps link carries it in time.",
+        "traits": [
+          "online-copy"
+        ],
+        "answer": "datasync",
+        "why": "The link can carry the data in time, so an online, scheduled copy with DataSync wins."
+      },
+      {
+        "id": "image-archive",
+        "text": "The 700 TB image archive must be in AWS in three weeks. The 1 Gbps link would take months.",
+        "traits": [
+          "link-too-slow"
+        ],
+        "answer": "snowball",
+        "why": "The link can't carry the data before the deadline, so the exam's answer is an offline Snow device."
+      },
+      {
+        "id": "steady-feed",
+        "text": "The warehouses will send tens of terabytes every day to AWS, for years, with steady performance.",
+        "traits": [
+          "ongoing-large"
+        ],
+        "answer": "direct-connect",
+        "why": "Large, ongoing flows with predictable performance suit a dedicated Direct Connect circuit."
+      },
+      {
+        "id": "far-photographers",
+        "text": "Photographers in New Zealand upload large raw files to one S3 bucket in the Frankfurt Region and the uploads are slow.",
+        "traits": [
+          "far-clients"
+        ],
+        "answer": "transfer-acceleration",
+        "why": "Distance is the problem, and Transfer Acceleration routes uploads through the nearest edge location."
+      },
+      {
+        "id": "supplier-sftp",
+        "text": "Supplier partners must keep sending files over SFTP, and Jonas Feld doesn't want to run servers.",
+        "traits": [
+          "partner-sftp"
+        ],
+        "answer": "transfer-family",
+        "why": "Partners that keep using SFTP are what Transfer Family is for: managed endpoints into S3 or EFS."
+      },
+      {
+        "id": "cold-nas",
+        "text": "Retire an on-premises NAS: copy 60 TB of cold archives online to S3 on a schedule, with integrity checks.",
+        "traits": [
+          "online-copy"
+        ],
+        "answer": "datasync",
+        "why": "An online copy that the link can carry is DataSync, which can write straight to Glacier classes."
+      }
+    ]
+  }
+}
