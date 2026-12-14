@@ -6,6 +6,7 @@ import { ITEMS } from '../content/bank'
 import { DRILL_DECKS } from '../content/drills'
 import { CARDS } from '../content/flashcards'
 import { LESSONS } from '../content/lessons'
+import { SCENARIOS, scenarioTasks } from '../content/builder'
 import { COMPARATORS, compareTasks } from '../content/compare'
 import { SIMS, simTasks } from '../content/sims'
 import { lessonComponents, slug } from '../lessons/components'
@@ -166,6 +167,11 @@ function LessonView({ taskId }: { taskId: string }) {
         {COMPARATORS.filter((c) => compareTasks(c).includes(taskId)).map((c) => (
           <Link key={c.id} to={`/explore/compare/${c.id}`} className="rounded border px-4 py-2">
             Compare: {c.title}
+          </Link>
+        ))}
+        {SCENARIOS.filter((s) => scenarioTasks(s).includes(taskId)).map((s) => (
+          <Link key={s.id} to={`/explore/builder/${s.id}`} className="rounded border px-4 py-2">
+            Build: {s.title}
           </Link>
         ))}
       </footer>

@@ -6,6 +6,7 @@ import {
   getProgress,
   importProgress,
   recordAnswer,
+  recordBuilderCheck,
   recordDrillRound,
   recordMockResult,
   reloadProgress,
@@ -51,14 +52,14 @@ describe('progress store', () => {
     expect(getProgress().items).toEqual({})
   })
 
-  it('fills in fields missing from stored data and imports', () => {
+  it('migrates version 1 data (no builder field) on load and import', () => {
     const v1 = { version: 1, extendedInPractice: false, extendedInMock: true, items: {}, mockResults: [], lessonsRead: ['1.1'] }
     localStorage.setItem('saac03:progress', JSON.stringify(v1))
     reloadProgress()
-    expect(getProgress()).toMatchObject({ version: 1, extendedInPractice: false, lessonsRead: ['1.1'], drills: {}, drillMisses: [], cards: {}, myCards: [], walkthroughs: {} })
+    expect(getProgress()).toMatchObject({ version: 2, extendedInPractice: false, lessonsRead: ['1.1'], drills: {}, drillMisses: [], cards: {}, myCards: [], walkthroughs: {}, builder: {} })
     resetProgress()
     importProgress(JSON.stringify({ app: 'saa-c03-prep', progress: v1 }))
-    expect(getProgress()).toMatchObject({ version: 1, lessonsRead: ['1.1'], drillMisses: [], decks: [], walkthroughs: {} })
+    expect(getProgress()).toMatchObject({ version: 2, lessonsRead: ['1.1'], drillMisses: [], decks: [], walkthroughs: {}, builder: {} })
   })
 
   it('keeps the best drill round and the cards still missed', () => {
@@ -66,6 +67,17 @@ describe('progress store', () => {
     recordDrillRound('d', { correct: 1, total: 2, streak: 1, missed: ['d-02'], hit: ['d-01'] }, 2)
     expect(getProgress().drills.d).toEqual({ rounds: 2, best: 75, bestStreak: 2, lastAt: 2 })
     expect(getProgress().drillMisses).toEqual(['d-02'])
+  })
+
+  it('keeps the best builder check, the first solve and the last board', () => {
+    recordBuilderCheck('s', { a: ['x'] }, 2, 4, 1)
+    recordBuilderCheck('s', { a: ['x', 'y'] }, 4, 4, 2)
+    recordBuilderCheck('s', { a: [] }, 1, 4, 3)
+    expect(getProgress().builder.s).toEqual({ checks: 3, best: 4, total: 4, solvedAt: 2, lastAt: 3, board: { a: [] } })
+    const file = exportProgress()
+    resetProgress()
+    importProgress(file)
+    expect(getProgress().builder.s?.solvedAt).toBe(2)
   })
 
   it('marks lessons read and unread', () => {
@@ -96,7 +108,7 @@ describe('progress store', () => {
     expect(getProgress().mockResults).toHaveLength(1)
     expect(() => importProgress('nope')).toThrow(/valid JSON/)
     expect(() => importProgress('{"app":"other","progress":{}}')).toThrow(/SAA-C03 Prep/)
-    expect(() => importProgress('{"app":"saa-c03-prep","progress":{"version":2}}')).toThrow(/newer version/)
+    expect(() => importProgress('{"app":"saa-c03-prep","progress":{"version":3}}')).toThrow(/newer version/)
     expect(() => importProgress('{"app":"saa-c03-prep","progress":{"version":1,"items":{"x":{"attempts":-1}}}}')).toThrow(/damaged/)
   })
 

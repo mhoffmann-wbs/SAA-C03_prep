@@ -7,6 +7,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes'
 import { TASKS } from '../content/blueprint'
+import { SCENARIOS, SCENARIO_BY_ID } from '../content/builder'
 import { COMPARATORS } from '../content/compare'
 import { SIMS } from '../content/sims'
 import { createDeck, getProgress, resetProgress } from '../progress/store'
@@ -349,5 +350,50 @@ describe('trade-off comparators', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Simplest fit: SNS FIFO topic → SQS FIFO queues')
     await user.click(within(reqs).getByRole('button', { name: 'Keep JMS, AMQP or MQTT clients unchanged' }))
     expect(screen.getByRole('status')).toHaveTextContent('No single option meets all of these')
+  })
+})
+
+describe('architecture builder', () => {
+  it.each(SCENARIOS.map((s) => [s.id, s.title]))('loads the %s scenario', async (id, title) => {
+    expect(await renderAt(`/explore/builder/${id}`)).toHaveTextContent(title)
+    expect(screen.getByRole('heading', { name: 'Your design' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Check design' })).toBeDisabled()
+  })
+
+  it('lists the scenarios and links lessons and services to them', async () => {
+    expect(await renderAt('/explore/builder')).toHaveTextContent('Architecture builder')
+    expect(within(screen.getByRole('main')).getAllByRole('heading', { level: 2 })).toHaveLength(SCENARIOS.length)
+    cleanup()
+    await renderAt('/learn/2.2')
+    expect(screen.getByRole('link', { name: 'Build: A storefront that survives an AZ failure' })).toHaveAttribute('href', '/explore/builder/multi-az-storefront')
+    cleanup()
+    await renderAt('/services/nat-gateway')
+    expect(screen.getByRole('link', { name: 'A storefront that survives an AZ failure' })).toBeInTheDocument()
+  })
+
+  it('builds a board slot by slot, explains misses, and records a solve', async () => {
+    const user = userEvent.setup()
+    const s = SCENARIO_BY_ID.get('multi-az-storefront')!
+    await renderAt('/explore/builder/multi-az-storefront')
+    const label = new Map(s.palette.map((p) => [p.id, p.label]))
+    const place = async (slotLabel: string, ids: string[]) => {
+      await user.click(screen.getByRole('button', { name: (n) => n.startsWith(`${slotLabel}:`) }))
+      const choices = screen.getByRole('list', { name: `Choices for ${slotLabel}` })
+      for (const id of ids) await user.click(within(choices).getByRole('button', { name: (n) => n.startsWith(label.get(id)!) }))
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+    }
+    // Everything but the data tier first: four of five requirements.
+    for (const slot of s.slots.filter((x) => x.id !== 'data')) await place(slot.label, s.reference.board[slot.id] ?? [])
+    await user.click(screen.getByRole('button', { name: 'Check design' }))
+    expect(screen.getByRole('status')).toHaveTextContent('4 of 5 requirements met')
+    expect(screen.getByText(s.requirements.find((q) => q.id === 'db-failover')!.miss)).toBeInTheDocument()
+    expect(getProgress().builder['multi-az-storefront']).toMatchObject({ checks: 1, best: 4, total: 5 })
+    await place('Private data subnets, AZ a and AZ b', ['rds-multi-az'])
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Check design' }))
+    expect(screen.getByRole('status')).toHaveTextContent('All 5 requirements met')
+    expect(getProgress().builder['multi-az-storefront']?.solvedAt).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', { name: 'Show a reference design' }))
+    expect(screen.getByRole('heading', { name: 'Designs that look right but miss' })).toBeInTheDocument()
   })
 })

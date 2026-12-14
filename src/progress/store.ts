@@ -5,7 +5,7 @@ import { z } from 'zod'
 // migration in `load()` and `importProgress()` whenever the shape changes, and
 // keep ProgressSchema in step; never read localStorage elsewhere.
 const STORAGE_KEY = 'saac03:progress'
-const VERSION = 1
+const VERSION = 2
 
 export interface ItemStat {
   attempts: number
@@ -82,6 +82,19 @@ export interface DrillRound {
   hit: string[]
 }
 
+/** A learner's record on one architecture builder scenario. */
+export interface BuilderStat {
+  checks: number
+  /** Most requirements met in one check. */
+  best: number
+  total: number
+  /** When every requirement was first met. */
+  solvedAt?: number
+  lastAt: number
+  /** The board as last checked: slot id → palette entry ids. */
+  board: Record<string, string[]>
+}
+
 export interface Progress {
   version: typeof VERSION
   /** Include ordering, matching and case-study items in practice and the question bank. */
@@ -102,10 +115,12 @@ export interface Progress {
   myCards: UserCard[]
   /** Per walkthrough id: the indices of the steps the learner ticked off. */
   walkthroughs: Record<string, number[]>
+  /** Per architecture builder scenario id (added in version 2). */
+  builder: Record<string, BuilderStat>
 }
 
 function empty(): Progress {
-  return { version: VERSION, extendedInPractice: true, extendedInMock: false, items: {}, mockResults: [], lessonsRead: [], drills: {}, drillMisses: [], cards: {}, decks: [], myCards: [], walkthroughs: {} }
+  return { version: VERSION, extendedInPractice: true, extendedInMock: false, items: {}, mockResults: [], lessonsRead: [], drills: {}, drillMisses: [], cards: {}, decks: [], myCards: [], walkthroughs: {}, builder: {} }
 }
 
 function load(): Progress {
@@ -194,6 +209,25 @@ export function recordDrillRound(deckId: string, round: DrillRound, at: number =
       },
     },
     drillMisses: [...kept, ...round.missed],
+  })
+}
+
+/** Records one check of a builder board: how many of the scenario's requirements it met. */
+export function recordBuilderCheck(scenarioId: string, board: Record<string, string[]>, met: number, total: number, at: number = Date.now()) {
+  const prev = state.builder[scenarioId]
+  commit({
+    ...state,
+    builder: {
+      ...state.builder,
+      [scenarioId]: {
+        checks: (prev?.checks ?? 0) + 1,
+        best: Math.max(prev?.best ?? 0, met),
+        total,
+        solvedAt: prev?.solvedAt ?? (met === total ? at : undefined),
+        lastAt: at,
+        board,
+      },
+    },
   })
 }
 
@@ -287,6 +321,17 @@ const ProgressSchema = z.object({
     z.object({ id: z.string(), deckId: z.string(), front: z.string(), back: z.string(), createdAt: z.number(), updatedAt: z.number() }),
   ),
   walkthroughs: z.record(z.string(), z.array(count)),
+  builder: z.record(
+    z.string(),
+    z.object({
+      checks: count,
+      best: count,
+      total: count,
+      solvedAt: z.number().optional(),
+      lastAt: z.number(),
+      board: z.record(z.string(), z.array(z.string())),
+    }),
+  ),
 })
 
 const EXPORT_APP = 'saa-c03-prep'

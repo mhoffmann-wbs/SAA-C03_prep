@@ -1,0 +1,117 @@
+{
+  "id": "multi-az-storefront",
+  "title": "A storefront that survives an AZ failure",
+  "description": "Move Brightwater's single-AZ shop to two Availability Zones with private web servers, resilient outbound access and a database that fails over by itself.",
+  "brief": "Brightwater's storefront runs on two EC2 instances and a Single-AZ RDS for MySQL database, all in one Availability Zone. When that zone had a power event, a weekend sale stopped for three hours. Noor Haddad, the CTO, asks you to redesign the shop in the same Region so that losing one zone no longer takes it down. Jonas Feld, the platform lead, adds that the web servers must not have public IP addresses but still need to download OS patches, and that the team is small, so the design should have the LEAST operational overhead.",
+  "objectives": ["2.2.14", "2.2.16", "2.2.8", "2.2.3"],
+  "slots": [
+    { "id": "dns", "label": "DNS", "zone": "edge", "max": 1 },
+    { "id": "vpc", "label": "VPC-wide", "zone": "vpc", "max": 2 },
+    { "id": "public-a", "label": "Public subnet, AZ a", "zone": "public", "az": "a" },
+    { "id": "public-b", "label": "Public subnet, AZ b", "zone": "public", "az": "b" },
+    { "id": "app-a", "label": "Private app subnet, AZ a", "zone": "private", "az": "a" },
+    { "id": "app-b", "label": "Private app subnet, AZ b", "zone": "private", "az": "b" },
+    { "id": "data", "label": "Private data subnets, AZ a and AZ b", "zone": "data", "max": 2 }
+  ],
+  "palette": [
+    { "id": "r53", "label": "Route 53 alias record", "service": "route-53", "zones": ["edge"], "note": "Points shop.brightwater.example at the load balancer" },
+    { "id": "igw", "label": "Internet gateway", "service": "internet-gateway", "zones": ["vpc"], "note": "The VPC's route to and from the internet" },
+    { "id": "regional-nat", "label": "Regional NAT gateway", "service": "nat-gateway", "zones": ["vpc"], "note": "One gateway for the VPC that expands across zones by itself" },
+    { "id": "alb", "label": "Application Load Balancer", "service": "alb", "zones": ["public", "private"], "note": "Place it in each subnet you enable it in" },
+    { "id": "nat", "label": "NAT gateway (zonal)", "service": "nat-gateway", "zones": ["public", "private"], "note": "Lives in one Availability Zone" },
+    { "id": "nat-instance", "label": "NAT instance", "service": "nat-instance", "zones": ["public", "private"], "note": "An EC2 instance you patch, size and replace yourself" },
+    { "id": "asg-web", "label": "Web servers (Auto Scaling group)", "service": "ec2-auto-scaling", "zones": ["public", "private"], "note": "One group; place it in each zone it should span" },
+    { "id": "rds-single", "label": "RDS for MySQL, Single-AZ", "service": "rds", "zones": ["public", "private", "data"] },
+    { "id": "rds-multi-az", "label": "RDS for MySQL, Multi-AZ", "service": "rds-multi-az", "zones": ["public", "private", "data"], "note": "A primary and a standby in another zone" },
+    { "id": "read-replica", "label": "RDS read replica", "service": "read-replicas", "zones": ["public", "private", "data"] },
+    { "id": "db-on-ec2", "label": "MySQL on EC2 instances", "service": "ec2", "zones": ["private", "data"], "note": "You install, replicate and fail over the database yourself" }
+  ],
+  "requirements": [
+    {
+      "id": "az-loss",
+      "text": "The storefront keeps serving customers if one Availability Zone fails.",
+      "rule": { "all": [{ "spansAZs": ["alb"] }, { "spansAZs": ["asg-web"] }] },
+      "pass": "The load balancer is enabled in both zones and the Auto Scaling group spans them. If a zone fails, the load balancer's health checks stop sending traffic there, and the group launches replacement capacity in the zone that is left.",
+      "miss": "Something on the request path sits in only one zone. Check that the load balancer is enabled in a subnet in each AZ and that the web servers' Auto Scaling group spans both."
+    },
+    {
+      "id": "no-public-ips",
+      "text": "Customers reach the shop from the internet, but the web servers have no public IP addresses.",
+      "rule": { "all": [{ "has": ["igw"] }, { "has": ["alb"], "zone": "public" }, { "none": ["asg-web"], "zone": "public" }] },
+      "pass": "The internet-facing load balancer sits in the public subnets behind the internet gateway, and the web servers sit in private subnets with no route in from the internet. Only the load balancer faces customers.",
+      "miss": "Either nothing faces the internet (an internet-facing load balancer needs public subnets and an internet gateway), or the web servers sit in a public subnet, where they would need public addresses."
+    },
+    {
+      "id": "patch-egress",
+      "text": "The web servers can download OS patches from the internet, and that path also survives the loss of one zone.",
+      "rule": { "any": [{ "spansAZs": ["nat", "nat-instance"], "zone": "public" }, { "has": ["regional-nat"] }] },
+      "pass": "Each zone's private subnets reach the internet through outbound-only NAT that does not depend on the other zone: a zonal NAT gateway in each public subnet, each zone's private route table pointing at its own, or a regional NAT gateway that expands across zones by itself.",
+      "miss": "Outbound access breaks when a zone fails, or doesn't work at all. Zonal NAT lives in one AZ and must sit in a public subnet, so a design needs one per zone, or a regional NAT gateway that spans them."
+    },
+    {
+      "id": "db-failover",
+      "text": "Order data fails over to another zone automatically, and the database is never placed where the internet can reach it.",
+      "rule": {
+        "all": [
+          { "has": ["rds-multi-az"], "zone": "data" },
+          { "none": ["rds-single", "rds-multi-az", "read-replica", "db-on-ec2"], "zone": "public" }
+        ]
+      },
+      "pass": "A Multi-AZ deployment keeps a synchronous standby in another zone, and RDS fails over to it automatically, with the same endpoint name. It sits in private data subnets with no route from the internet.",
+      "miss": "The data tier has no automatic failover to another zone, or it sits in a public subnet. A Single-AZ instance has no standby, and a read replica scales reads; neither is the managed failover the brief asks for."
+    },
+    {
+      "id": "least-ops",
+      "text": "LEAST operational overhead: no servers the team has to patch, scale or fail over by hand for networking or the database.",
+      "rule": { "none": ["nat-instance", "db-on-ec2"] },
+      "pass": "NAT gateways and RDS are managed: AWS runs, scales and patches them. The only servers the team looks after are the web servers, and Auto Scaling replaces them when they fail.",
+      "miss": "A NAT instance or a database on EC2 works, but the team must patch it, size it and handle its failover. The qualifier asks for the managed option."
+    }
+  ],
+  "reference": {
+    "board": {
+      "dns": ["r53"],
+      "vpc": ["igw"],
+      "public-a": ["alb", "nat"],
+      "public-b": ["alb", "nat"],
+      "app-a": ["asg-web"],
+      "app-b": ["asg-web"],
+      "data": ["rds-multi-az"]
+    },
+    "why": "This is the classic multi-tier pattern from lesson 3.4, repeated in two zones: an internet-facing ALB and one NAT gateway in each public subnet, the web tier's Auto Scaling group in the private subnets of both zones, and a Multi-AZ RDS deployment in private data subnets. Each zone's private route table points at its own NAT gateway, so one zone's failure doesn't cut the other off. Route 53 points the shop's name at the load balancer."
+  },
+  "alternatives": [
+    {
+      "id": "regional-nat",
+      "label": "A regional NAT gateway instead of one NAT gateway per zone: one gateway ID and one route, and it expands across the zones where the web servers run.",
+      "change": { "vpc": ["igw", "regional-nat"], "public-a": ["alb"], "public-b": ["alb"] }
+    }
+  ],
+  "traps": [
+    { "id": "one-nat", "label": "One NAT gateway shared by both zones: it is cheaper, but when its zone fails, the web servers in the other zone lose outbound access too.", "change": { "public-a": ["alb", "nat"], "public-b": ["alb"] }, "fails": ["patch-egress"] },
+    { "id": "nat-private", "label": "NAT gateways placed in the private subnets: a public NAT gateway has to sit in a public subnet to reach the internet gateway.", "change": { "public-a": ["alb"], "public-b": ["alb"], "app-a": ["asg-web", "nat"], "app-b": ["asg-web", "nat"] }, "fails": ["patch-egress"] },
+    { "id": "nat-instances", "label": "NAT instances in each zone: outbound access works and survives a zone loss, but the team now patches and replaces two more servers.", "change": { "public-a": ["alb", "nat-instance"], "public-b": ["alb", "nat-instance"] }, "fails": ["least-ops"] },
+    { "id": "web-public", "label": "Web servers in the public subnets: it saves the NAT gateways, but the servers then need public addresses.", "change": { "public-a": ["alb", "asg-web"], "public-b": ["alb", "asg-web"], "app-a": [], "app-b": [] }, "fails": ["no-public-ips", "patch-egress"] },
+    { "id": "alb-one-zone", "label": "The load balancer enabled in one zone only: if that zone fails, the healthy web servers in the other zone have nothing in front of them.", "change": { "public-a": ["alb", "nat"], "public-b": ["nat"] }, "fails": ["az-loss"] },
+    { "id": "web-one-zone", "label": "The Auto Scaling group in one zone: a zone failure takes all web capacity with it, and the group has nowhere else to launch.", "change": { "app-a": ["asg-web"], "app-b": [] }, "fails": ["az-loss"] },
+    { "id": "single-az-db", "label": "A Single-AZ database: the web tier survives the zone loss, but the orders it needs don't.", "change": { "data": ["rds-single"] }, "fails": ["db-failover"] },
+    { "id": "replica-as-standby", "label": "A read replica as the failover plan: it takes reads, and you can promote it by hand, but it isn't the automatic failover a Multi-AZ standby gives.", "change": { "data": ["rds-single", "read-replica"] }, "fails": ["db-failover"] },
+    { "id": "db-on-ec2", "label": "MySQL on EC2 in the data subnets: it can be made to replicate, but the team runs the failover and patches the servers.", "change": { "data": ["db-on-ec2"] }, "fails": ["db-failover", "least-ops"] },
+    { "id": "db-public", "label": "The Multi-AZ database in a public subnet: it fails over, but it sits where the internet could reach it.", "change": { "public-a": ["alb", "nat", "rds-multi-az"], "data": [] }, "fails": ["db-failover"] }
+  ],
+  "takeaways": [
+    "A Multi-AZ design protects against the loss of a zone, not a Region. If a stem says \"the whole Region\", the answer needs a second Region.",
+    "Every shared component needs a copy per zone or a regional form: load balancer nodes, NAT gateways (one per zone, or a regional NAT gateway), and the database standby.",
+    "\"No public IPs on the app servers\" means private subnets, with an internet-facing load balancer in front and NAT for outbound traffic.",
+    "Read replicas scale reads; Multi-AZ gives automatic failover. When the stem asks for automatic failover with minimal change, it is Multi-AZ.",
+    "LEAST operational overhead rules out NAT instances and self-managed databases when a managed service does the job."
+  ],
+  "tryItems": ["2.2-075", "2.2-071", "2.2-067"],
+  "links": [
+    { "title": "Multi-AZ DB instance deployments for Amazon RDS", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html" },
+    { "title": "NAT gateways", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html" },
+    { "title": "Regional NAT gateways for automatic multi-AZ expansion", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html" },
+    { "title": "Elastic Load Balancing: how it works (cross-zone load balancing)", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html" },
+    { "title": "Health checks for instances in an Auto Scaling group", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html" }
+  ]
+}

@@ -383,3 +383,128 @@ export const compareSchema = z.object({
 })
 
 export type Comparator = z.infer<typeof compareSchema>
+
+// Architecture builder scenarios (src/content/builder/<id>.json): a Brightwater
+// brief with 3–6 requirements and a fixed slot board (zones across two AZs,
+// optionally a second Region). The learner fills slots from a palette of
+// catalog entries; each requirement is a declarative rule over the board,
+// evaluated by src/builder/rules.ts. The reference board must pass every rule
+// and each trap board must fail exactly the requirements it names.
+const builderId = z.string().regex(/^[a-z][a-z0-9-]*$/)
+
+/**
+ * Board zones, in the order the board draws them. vpc (VPC-wide parts such as
+ * gateways and gateway endpoints), public, private and data sit inside the VPC;
+ * regional holds Regional services outside it.
+ */
+export const BUILDER_ZONES = ['edge', 'vpc', 'public', 'private', 'data', 'regional', 'controls', 'onprem'] as const
+export type BuilderZone = (typeof BUILDER_ZONES)[number]
+
+/** Which slots a rule looks at: all of the given filters must match (none given means the whole board). */
+const slotSelector = {
+  /** Slot ids. */
+  in: z.array(builderId).min(1).optional(),
+  zone: z.enum(BUILDER_ZONES).optional(),
+  region: z.enum(['primary', 'secondary']).optional(),
+}
+const entries = z.array(builderId).min(1)
+
+export type BuilderRule =
+  | { has: string[]; in?: string[]; zone?: BuilderZone; region?: 'primary' | 'secondary' }
+  | { none: string[]; in?: string[]; zone?: BuilderZone; region?: 'primary' | 'secondary' }
+  | { spansAZs: string[]; in?: string[]; zone?: BuilderZone; region?: 'primary' | 'secondary' }
+  | { count: string[]; min?: number; max?: number; in?: string[]; zone?: BuilderZone; region?: 'primary' | 'secondary' }
+  | { all: BuilderRule[] }
+  | { any: BuilderRule[] }
+  | { not: BuilderRule }
+
+export const builderRuleSchema: z.ZodType<BuilderRule> = z.lazy(() =>
+  z.union([
+    /** At least one of the entries is in a selected slot. */
+    z.strictObject({ has: entries, ...slotSelector }),
+    /** None of the entries is in any selected slot. */
+    z.strictObject({ none: entries, ...slotSelector }),
+    /** The entries sit in selected slots of both AZs (a and b). */
+    z.strictObject({ spansAZs: entries, ...slotSelector }),
+    /** How many times the entries are placed in selected slots. */
+    z
+      .strictObject({ count: entries, min: z.number().int().min(0).optional(), max: z.number().int().min(0).optional(), ...slotSelector })
+      .refine((r) => r.min !== undefined || r.max !== undefined, 'count needs min or max'),
+    z.strictObject({ all: z.array(builderRuleSchema).min(2) }),
+    z.strictObject({ any: z.array(builderRuleSchema).min(2) }),
+    z.strictObject({ not: builderRuleSchema }),
+  ]),
+)
+
+/** Slot id → palette entry ids placed in it. */
+const boardSchema = z.record(builderId, z.array(builderId))
+
+export const builderSchema = z.object({
+  id: builderId,
+  title: nonEmpty,
+  /** One sentence for the scenario list. */
+  description: nonEmpty,
+  /** The Brightwater brief: who asks for what, and why. */
+  brief: nonEmpty,
+  /** Objective ids the scenario practises; lessons of their tasks link to it. */
+  objectives: z.array(z.string().regex(OBJECTIVE_ID)).min(1),
+  /** Labels for the Regions when the board has secondary-Region slots. */
+  regions: z.object({ primary: nonEmpty, secondary: nonEmpty }).optional(),
+  slots: z
+    .array(
+      z.object({
+        id: builderId,
+        label: nonEmpty,
+        zone: z.enum(BUILDER_ZONES),
+        /** Set for per-AZ slots; slots without it span the Region (or sit outside the VPC). */
+        az: z.enum(['a', 'b']).optional(),
+        region: z.enum(['primary', 'secondary']).default('primary'),
+        /** Most entries the slot holds. */
+        max: z.number().int().min(1).max(4).default(3),
+      }),
+    )
+    .min(3),
+  palette: z
+    .array(
+      z.object({
+        id: builderId,
+        label: nonEmpty,
+        /** Catalog id, for the link and so the service catalog can link back. */
+        service: z.string(),
+        /** Zones the entry can be placed in; omitted means any. */
+        zones: z.array(z.enum(BUILDER_ZONES)).min(1).optional(),
+        /** A short hint shown under the label in the palette. */
+        note: nonEmpty.optional(),
+      }),
+    )
+    .min(6),
+  requirements: z
+    .array(
+      z.object({
+        id: builderId,
+        /** The requirement as the brief states it. */
+        text: nonEmpty,
+        rule: builderRuleSchema,
+        /** Why the board meets it, shown on a pass. */
+        pass: nonEmpty,
+        /** What is missing or wrong, shown on a miss (without giving the whole answer away). */
+        miss: nonEmpty,
+      }),
+    )
+    .min(3)
+    .max(6),
+  /** One design that meets every requirement, and why. */
+  reference: z.object({ board: boardSchema, why: nonEmpty }),
+  /** Other boards that also meet every requirement (for example a regional NAT gateway instead of one per AZ). */
+  alternatives: z.array(z.object({ id: builderId, label: nonEmpty, change: boardSchema })).default([]),
+  /** Designs that look right but miss: the reference with some slots replaced, and the requirements each fails. */
+  traps: z.array(z.object({ id: builderId, label: nonEmpty, change: boardSchema, fails: z.array(builderId).min(1) })).min(2),
+  /** Exam-relevant points, shown after a check. */
+  takeaways: z.array(nonEmpty).min(2),
+  /** 2–3 single or multi bank items for "Now you try"; each tests one of the objectives. */
+  tryItems: z.array(z.string()).min(2).max(3),
+  links: z.array(source).min(1),
+})
+
+export type BuilderScenario = z.infer<typeof builderSchema>
+export type BuilderSlot = BuilderScenario['slots'][number]

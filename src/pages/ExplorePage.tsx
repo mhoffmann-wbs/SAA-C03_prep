@@ -13,6 +13,11 @@ const TOOLS = [
     text: 'Side-by-side tables of the services the exam makes you choose between, from messaging and databases to hybrid links and keys. Tick the requirements a question states to see the simplest fit.',
   },
   {
+    to: '/explore/builder',
+    title: 'Architecture builder',
+    text: 'Read a Brightwater brief, fill a board of subnets, Availability Zones and Regions with services, and check your design against each stated requirement, with an explanation of every pass and every miss.',
+  },
+  {
     to: '/explore/drills',
     title: 'Service drills',
     text: 'Quick rounds that match Brightwater requirements to AWS services, sorters for confusable pairs and exam scope, and requirement-cue drills that train you to find the phrase that decides a question.',
@@ -29,9 +34,9 @@ export default function ExplorePage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Explore</h1>
       <p className="text-slate-600">
-        Tools that make the design trade-offs stick: simulators to try designs and break them, comparators to weigh the options side by side, drills
-        for picking the right service and reading the requirement that decides it, and a catalog of every service the exam covers. An architecture
-        builder is on the way.
+        Tools that make the design trade-offs stick: simulators to try designs and break them, comparators to weigh the options side by side, an
+        architecture builder to put whole designs together against a brief, drills for picking the right service and reading the requirement that
+        decides it, and a catalog of every service the exam covers.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {TOOLS.map((t) => (

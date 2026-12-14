@@ -15,6 +15,7 @@ const ExplorePage = lazy(() => import('../pages/ExplorePage'))
 const DrillsPage = lazy(() => import('../pages/DrillsPage'))
 const SimPage = lazy(() => import('../pages/SimPage'))
 const ComparePage = lazy(() => import('../pages/ComparePage'))
+const BuilderPage = lazy(() => import('../pages/BuilderPage'))
 const FlashcardsPage = lazy(() => import('../pages/FlashcardsPage'))
 const FlashcardReviewPage = lazy(() => import('../pages/FlashcardReviewPage'))
 const FlashcardDeckPage = lazy(() => import('../pages/FlashcardDeckPage'))
@@ -38,6 +39,8 @@ export const routes: RouteObject[] = [
       { path: 'explore/sims/:simId', element: <SimPage /> },
       { path: 'explore/compare', element: <ComparePage /> },
       { path: 'explore/compare/:compareId', element: <ComparePage /> },
+      { path: 'explore/builder', element: <BuilderPage /> },
+      { path: 'explore/builder/:scenarioId', element: <BuilderPage /> },
       { path: 'explore/drills', element: <DrillsPage /> },
       { path: 'explore/drills/:deckId', element: <DrillsPage /> },
       { path: 'flashcards', element: <FlashcardsPage /> },
