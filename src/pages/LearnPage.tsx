@@ -41,7 +41,7 @@ function LessonIndex() {
                     {t.id} {t.title}
                   </Link>
                 ) : (
-                  <span className="text-slate-400">
+                  <span className="text-slate-500">
                     {t.id} {t.title} (coming soon)
                   </span>
                 )}

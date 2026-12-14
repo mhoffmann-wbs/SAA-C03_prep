@@ -92,7 +92,7 @@ function Walkthrough({ params }: { params: EncryptionParams }) {
                 className="space-y-1"
               >
                 {view.holds[place].length === 0 && (
-                  <li className="text-slate-400">Nothing</li>
+                  <li className="text-slate-500">Nothing</li>
                 )}
                 {view.holds[place].map((i) => (
                   <li key={i}>{label(i)}</li>

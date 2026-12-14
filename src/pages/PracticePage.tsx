@@ -144,7 +144,7 @@ function withMode(search: string, focus: boolean) {
 function PracticeLink({ to, count, children }: { to: string; count: number; children: ReactNode }) {
   if (count === 0) {
     return (
-      <span className="text-slate-400">
+      <span className="text-slate-500">
         {children} <span className="text-xs">(no questions yet)</span>
       </span>
     )

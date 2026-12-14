@@ -113,7 +113,7 @@ function CompareView({ c }: { c: Comparator }) {
               const out = required.length > 0 && !fitting.has(r.id)
               const best = pick?.id === r.id
               return (
-                <tr key={r.id} className={`border-t border-slate-200 align-top ${best ? 'bg-brand/10' : ''} ${out ? 'text-slate-400' : ''}`}>
+                <tr key={r.id} className={`border-t border-slate-200 align-top ${best ? 'bg-brand/10' : ''} ${out ? 'text-slate-500' : ''}`}>
                   <th scope="row" className={`sticky left-0 p-2 font-semibold ${best ? 'bg-brand/10' : 'bg-white'}`}>
                     {r.label}
                     {best && <span className="ml-1 rounded bg-brand px-1.5 text-xs text-chalk">Pick</span>}

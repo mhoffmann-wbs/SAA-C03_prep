@@ -126,4 +126,11 @@ function A({ href = '', ...props }: ComponentProps<'a'>) {
   return <a href={href} target="_blank" rel="noreferrer" {...props} />
 }
 
-export const lessonComponents: MDXComponents = { Services, Callout, Diagram, Zone, Row, Flow, Node, a: A, h2: H2, h3: H3 }
+/**
+ * Tables and code blocks scroll sideways on phones (see index.css), so they take
+ * keyboard focus: a keyboard user can then scroll them with the arrow keys.
+ */
+const Table = (props: ComponentProps<'table'>) => <table tabIndex={0} {...props} />
+const Pre = (props: ComponentProps<'pre'>) => <pre tabIndex={0} {...props} />
+
+export const lessonComponents: MDXComponents = { Services, Callout, Diagram, Zone, Row, Flow, Node, a: A, h2: H2, h3: H3, table: Table, pre: Pre }

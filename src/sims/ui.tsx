@@ -84,7 +84,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: Ch
 /** A horizontal bar for a value between 0 and 1. Muted bars are drawn grey. */
 export function Bar({ label, fraction, text, muted = false }: { label: ReactNode; fraction: number; text: string; muted?: boolean }) {
   return (
-    <div className={`grid grid-cols-[minmax(5rem,9rem)_1fr_3.5rem] items-center gap-2 text-sm ${muted ? 'text-slate-400' : ''}`}>
+    <div className={`grid grid-cols-[minmax(5rem,9rem)_1fr_3.5rem] items-center gap-2 text-sm ${muted ? 'text-slate-500' : ''}`}>
       <span className="truncate font-mono">{label}</span>
       <span className="h-3 rounded bg-slate-100" aria-hidden="true">
         <span className={`block h-3 rounded ${muted ? 'bg-slate-300' : 'bg-brand'}`} style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }} />
@@ -162,7 +162,7 @@ export function Placement<T extends string>({ title, noun, options, cards }: Pla
                         ? 'border-green-600 bg-green-50'
                         : o.id === pick
                           ? 'border-red-600 bg-red-50'
-                          : 'border-slate-200 text-slate-400'
+                          : 'border-slate-200 text-slate-500'
                   return (
                     <button
                       key={o.id}

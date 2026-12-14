@@ -57,7 +57,7 @@ export default function ProgressPage() {
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">Weakest tasks</h2>
-          <Link to="/practice?weak=1" className="rounded bg-brand-dark px-4 py-2 text-sm font-medium text-chalk">
+          <Link to="/practice?weak=1" className="rounded bg-brand px-4 py-2 text-sm font-medium text-chalk">
             Run the weak-spot drill
           </Link>
         </div>

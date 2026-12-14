@@ -296,13 +296,15 @@ function ZoneRow({ zone, slots, s, board, selected, onSelect, onToggle, entryLab
               key={slot.id}
               type="button"
               aria-pressed={selected === slot.id}
-              aria-label={`${slot.label}: ${names.length ? names.join(', ') : 'empty'}`}
               onClick={() => onSelect(slot.id)}
               className={`min-h-16 rounded border bg-white p-2 text-left text-sm ${slot.az ? '' : 'sm:col-span-2'} ${selected === slot.id ? 'border-brand ring-2 ring-brand' : 'border-slate-300'}`}
             >
-              <span className="block text-xs text-slate-500">{slot.label}</span>
+              <span className="block text-xs text-slate-500">
+                {slot.label}
+                <span className="sr-only">: </span>
+              </span>
               {names.length === 0 ? (
-                <span className="text-slate-400">Empty</span>
+                <span className="text-slate-500">Empty</span>
               ) : (
                 <span className="mt-1 flex flex-wrap gap-1">
                   {names.map((n) => (

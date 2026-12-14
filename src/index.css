@@ -10,6 +10,13 @@
   --color-page: #f7f4f6;
   --color-header: #2a1824;
   --color-code: #0f172a;
+  /*
+   * Text tones darkened from Tailwind's defaults so they keep 4.5:1 (WCAG AA)
+   * on the plum-tinted page and panels. Dark mode remaps them again below.
+   */
+  --color-slate-500: #58687f;
+  --color-green-600: #15803d;
+  --color-red-600: #c81e1e;
 }
 
 /*
@@ -40,7 +47,7 @@
     --color-green-50: #10301f;
     --color-green-600: #3fa66b;
     --color-red-50: #3a1717;
-    --color-red-600: #e05a5a;
+    --color-red-600: #e66a6a;
     --color-red-700: #f08080;
     --color-amber-50: #33280f;
     --color-amber-300: #8a6a1f;
@@ -55,6 +62,13 @@ body {
 pre {
   max-width: 100%;
   overflow-x: auto;
+}
+
+/* Scrollable tables and code blocks take keyboard focus (see lessons/components.tsx). */
+.prose table:focus-visible,
+.prose pre:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 /*

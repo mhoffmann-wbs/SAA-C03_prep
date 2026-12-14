@@ -43,7 +43,7 @@ export default function EdgeProtectionSim({ params }: { params: EdgeParams }) {
             .map((g, i) => (
               <li key={g.id} className="space-y-1">
                 {i > 0 && (
-                  <p aria-hidden="true" className="text-center text-slate-400">
+                  <p aria-hidden="true" className="text-center text-slate-500">
                     ↓
                   </p>
                 )}
@@ -142,7 +142,7 @@ function Boxes({ items, d, set, locked }: { items: EdgeParams['defences']; d: De
       {items.map((x) => {
         const blocked = locked.includes(x.id) && !d.cloudfront
         return (
-          <label key={x.id} className={`flex items-start gap-2 rounded border p-2 text-sm ${d[x.id] ? 'border-brand bg-white' : 'border-slate-200 bg-white'} ${blocked ? 'text-slate-400' : ''}`}>
+          <label key={x.id} className={`flex items-start gap-2 rounded border p-2 text-sm ${d[x.id] ? 'border-brand bg-white' : 'border-slate-200 bg-white'} ${blocked ? 'text-slate-500' : ''}`}>
             <input type="checkbox" checked={d[x.id]} disabled={blocked} onChange={(e) => set(x.id, e.target.checked)} className="mt-1 accent-brand" />
             <span>
               {x.label}

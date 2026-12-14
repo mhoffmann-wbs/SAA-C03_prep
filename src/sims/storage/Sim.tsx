@@ -135,7 +135,7 @@ function VolumePanel({ ebs }: { ebs: StorageParams['ebs'] }) {
           <Stat label="Cheapest that meets the need" value={label(best).label} note={`${usd(monthlyCost(ebs, best, gib))} a month for ${num(gib)} GiB (illustrative)`} />
           <ul className="space-y-2">
             {EBS_TYPES.map((t) => (
-              <li key={t} aria-label={`${label(t).label}: ${ok[t] ? 'can meet the need' : 'cannot meet the need'}`} className={`rounded border p-2 text-sm ${ok[t] ? 'border-brand' : 'border-slate-200 text-slate-400'}`}>
+              <li key={t} aria-label={`${label(t).label}: ${ok[t] ? 'can meet the need' : 'cannot meet the need'}`} className={`rounded border p-2 text-sm ${ok[t] ? 'border-brand' : 'border-slate-200 text-slate-500'}`}>
                 <Bar label={label(t).label} fraction={ebs.pricePerGib[t] / maxPrice} text={usd(monthlyCost(ebs, t, gib))} muted={!ok[t]} />
                 <p className="mt-1">
                   {ok[t] ? (t === best ? 'Meets the need, and the cheapest.' : 'Meets the need.') : 'Does not meet the need.'} {label(t).note}

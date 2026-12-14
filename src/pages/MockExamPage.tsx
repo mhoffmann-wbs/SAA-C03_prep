@@ -198,7 +198,7 @@ function MockRunner({ exam, onSubmit }: { exam: MockExam; onSubmit: (answers: An
             <button onClick={() => setReviewing(false)} className="rounded border px-4 py-2">
               Back to questions
             </button>
-            <button onClick={submit} className="rounded bg-brand-dark px-4 py-2 font-medium text-chalk">
+            <button onClick={submit} className="rounded bg-brand px-4 py-2 font-medium text-chalk">
               Submit exam
             </button>
           </div>

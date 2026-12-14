@@ -67,7 +67,7 @@ function FleetBill({ fleet }: { fleet: PurchasingParams['fleet'] }) {
   ]
 
   const check = (key: 'rightSized' | 'graviton' | 'devScheduled' | 'committedFirst', label: string, disabled = false) => (
-    <label className={`flex items-start gap-2 ${disabled ? 'text-slate-400' : ''}`}>
+    <label className={`flex items-start gap-2 ${disabled ? 'text-slate-500' : ''}`}>
       <input type="checkbox" checked={levers[key]} disabled={disabled} onChange={(e) => set(key, e.target.checked)} className="mt-1 accent-brand" />
       <span>{label}</span>
     </label>

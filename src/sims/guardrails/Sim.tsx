@@ -84,7 +84,7 @@ function TreeView({ params, att, selected, onSelect }: { params: GuardrailsParam
           className={`my-0.5 rounded border px-2 py-1 text-left text-sm ${node.id === selected ? 'border-brand bg-brand text-chalk' : 'border-slate-300'}`}
         >
           {node.label}{' '}
-          <span className="opacity-70">
+          <span>
             ({KIND_LABEL[node.kind]}, {count} SCP{count === 1 ? '' : 's'})
           </span>
         </button>
