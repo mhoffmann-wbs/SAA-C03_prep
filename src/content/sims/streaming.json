@@ -1,0 +1,238 @@
+{
+  "id": "streaming",
+  "title": "Streaming ingestion",
+  "description": "Size a Kinesis data stream for Brightwater's clickstream, build an ingest to query pipeline against requirements, and place ten data needs on the right service.",
+  "intro": "Start with the shard sizing: three readers share each shard's read limit, so reads decide the shard count. Turn on enhanced fan-out and the write limit takes over. Raise the sale peak to see when on-demand mode saves the planning. Then build a pipeline, tick the requirements it must meet, and see which choices meet or break them. Finish by placing the ten data needs below.",
+  "objectives": ["3.5.1", "3.5.4", "3.5.6", "3.5.7", "3.5.9", "3.5.13", "3.5.14"],
+  "takeaways": [
+    "In provisioned mode a Kinesis shard accepts writes up to a size limit and 1,000 records per second, and serves reads up to 2 MB per second. Divide each demand by its limit, round up, and the largest figure sets the shard count.",
+    "Standard consumers share a shard's 2 MB per second read limit, so reads can decide the shard count. Enhanced fan-out gives each registered consumer its own 2 MB per second per shard.",
+    "On-demand mode scales shards for you and fits unpredictable, spiky traffic. Provisioned mode fits steady, predictable traffic where you want cost control.",
+    "Data Streams collects and stores records (24 hours by default, up to 365 days, so you can replay), Managed Service for Apache Flink computes, and Amazon Data Firehose delivers.",
+    "Firehose is near real time because it buffers, needs no consumer code, and can convert JSON to Parquet for S3. The conversion reads its schema from the Glue Data Catalog.",
+    "Athena runs SQL on S3 through the Glue Data Catalog and reads less data from partitioned Parquet. Quick Sight puts dashboards on top for people who don't write SQL."
+  ],
+  "tryItems": ["3.5-004", "3.5-037", "3.5-035"],
+  "links": [
+    { "title": "Kinesis Data Streams quotas and limits", "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html" },
+    { "title": "Choose the right mode to stream in (Kinesis capacity modes)", "url": "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html" },
+    { "title": "Change the data retention period (Kinesis Data Streams)", "url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html" },
+    { "title": "Enhanced fan-out consumers (Kinesis Data Streams)", "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html" },
+    { "title": "What is Amazon Data Firehose?", "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html" },
+    { "title": "Convert input data format in Amazon Data Firehose", "url": "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html" },
+    { "title": "What is Amazon Managed Service for Apache Flink?", "url": "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html" },
+    { "title": "What is Amazon MSK?", "url": "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html" },
+    { "title": "Using crawlers to populate the Data Catalog", "url": "https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html" },
+    { "title": "What is Amazon Athena?", "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html" },
+    { "title": "Use columnar storage formats (Parquet and ORC) in Athena", "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html" },
+    { "title": "What is AWS Lake Formation?", "url": "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html" }
+  ],
+  "params": {
+    "sizing": {
+      "writeMbPerShard": 1,
+      "recordsPerShard": 1000,
+      "readMbPerShard": 2,
+      "onDemandStart": { "writeMb": 4, "readMb": 8 },
+      "spikyAt": 2,
+      "defaults": { "eventsPerSec": 2500, "recordKb": 2, "consumers": 3, "peakMultiple": 4 }
+    },
+    "stages": {
+      "ingest": [
+        { "id": "kds", "label": "Kinesis Data Streams", "note": "Stores records for several consumers and for replay. You choose shards or on-demand mode." },
+        { "id": "firehose", "label": "Firehose, direct", "note": "Producers write straight to Firehose, which buffers and delivers. No stream to read from, no replay." },
+        { "id": "msk", "label": "Amazon MSK", "note": "Managed Apache Kafka, for teams that already use Kafka and its client libraries." }
+      ],
+      "retention": [
+        { "id": "24h", "label": "24 hours (default)" },
+        { "id": "7d", "label": "7 days" },
+        { "id": "365d", "label": "365 days (maximum)" }
+      ],
+      "process": [
+        { "id": "none", "label": "None", "note": "Records go on as they are." },
+        { "id": "lambda", "label": "Lambda", "note": "Small code that reacts to each record, or transforms records for Firehose." },
+        { "id": "flink", "label": "Managed Service for Apache Flink", "note": "Continuous, stateful processing, such as orders per minute. Reads from Data Streams or MSK." }
+      ],
+      "deliver": [
+        { "id": "none", "label": "Nothing yet", "note": "Data stays in the stream until retention ends." },
+        { "id": "firehose-json", "label": "Firehose to S3, as JSON", "note": "Delivers in near real time, with no code to write." },
+        { "id": "firehose-parquet", "label": "Firehose to S3, as Parquet", "note": "Converts JSON to a columnar format on the way in, using a schema from the Glue Data Catalog." }
+      ],
+      "catalog": [
+        { "id": "none", "label": "No catalog", "note": "Nothing describes the data's tables." },
+        { "id": "glue", "label": "Glue crawler and Data Catalog", "note": "The crawler finds the schema; the Data Catalog holds the table definitions. Athena and Firehose read them." }
+      ],
+      "query": [
+        { "id": "none", "label": "No query tool", "note": "Nobody can query the data yet." },
+        { "id": "athena", "label": "Athena", "note": "Serverless SQL directly on data in S3." },
+        { "id": "redshift", "label": "Redshift", "note": "A data warehouse for many analysts, complex joins and repeated queries. Firehose delivers to S3, then runs COPY." },
+        { "id": "quick", "label": "Athena and Quick Sight", "note": "Dashboards for business users who don't write SQL, on top of Athena." }
+      ]
+    },
+    "requirements": [
+      {
+        "id": "lake-no-code",
+        "label": "Clickstream lands in the S3 lake, with no consumer code to write and no servers to run",
+        "met": "Firehose delivers to S3 on its own and you write no consumers.",
+        "miss": "This path needs code or servers, or doesn't reach S3 through Firehose. Firehose is the delivery service when the target is S3 and the aim is least operational overhead."
+      },
+      {
+        "id": "replay-week",
+        "label": "Replay last week's events after a bug fix",
+        "met": "Data Streams keeps records for the retention period, so a consumer can re-read them. The retention is at least 7 days.",
+        "miss": "Replay needs a stream that keeps records long enough: Data Streams keeps them 24 hours by default and up to 365 days. Firehose delivers and does not store records for re-reading. This sim doesn't model MSK retention."
+      },
+      {
+        "id": "many-readers",
+        "label": "Fraud, trending and archiving apps each read every event",
+        "met": "A stream lets several consumers read the same records.",
+        "miss": "Firehose direct has no stream to read from. Several different consumers of the same data need Data Streams or MSK."
+      },
+      {
+        "id": "live-metrics",
+        "label": "Orders per minute for the trending strip, computed continuously",
+        "met": "Managed Service for Apache Flink does continuous processing on a stream: Data Streams collects, Flink computes.",
+        "miss": "Continuous, stateful processing is Managed Service for Apache Flink, reading from Data Streams or MSK."
+      },
+      {
+        "id": "transform",
+        "label": "Transform each record on the way through",
+        "met": "Lambda (or Flink) can change each record. Firehose can call a Lambda function to transform records.",
+        "miss": "Nothing here changes the records. Add Lambda for small per-record code, or Flink for streaming ETL."
+      },
+      {
+        "id": "kafka",
+        "label": "Existing producers and consumers use the Apache Kafka client libraries, and can't change",
+        "met": "Amazon MSK runs Apache Kafka, so the code moves with no change.",
+        "miss": "\"Kafka\" in the stem means MSK. Data Streams has its own API, so the code would change."
+      },
+      {
+        "id": "sql-lake",
+        "label": "Analysts run SQL on the lake, with nothing to provision",
+        "met": "Athena runs SQL directly on S3 and reads table definitions from the Glue Data Catalog.",
+        "miss": "Athena needs data in S3 (delivered through Firehose here) and a table definition in the Glue Data Catalog. Redshift is a warehouse you load, not SQL on the files in place."
+      },
+      {
+        "id": "dashboards",
+        "label": "Business users get dashboards without writing SQL",
+        "met": "Quick Sight builds dashboards on top of Athena.",
+        "miss": "Dashboards for people who don't write SQL are Quick Sight, which here needs Athena and the lake behind it."
+      },
+      {
+        "id": "cheap-queries",
+        "label": "Queries scan little data, so they stay fast and cheap",
+        "met": "Parquet is columnar, so Athena reads only the columns a query needs.",
+        "miss": "JSON or no delivery means every query reads whole records. Firehose can convert JSON to Parquet while it delivers."
+      },
+      {
+        "id": "warehouse-bi",
+        "label": "Dozens of analysts run complex joins and the same dashboards all day",
+        "met": "Redshift is the data warehouse for many concurrent BI users and repeated queries.",
+        "miss": "Many users with complex joins and repeated queries point to Redshift. Athena is better for ad hoc SQL on S3."
+      }
+    ],
+    "problems": [
+      { "id": "flink-source", "text": "Managed Service for Apache Flink reads from Data Streams or MSK. Firehose direct is not a stream it can read." },
+      { "id": "parquet-schema", "text": "Firehose converts to Parquet using a schema from the Glue Data Catalog, so the conversion needs the catalog." },
+      { "id": "query-needs-data", "text": "There is nothing to query yet. The data has to be delivered to S3 first." },
+      { "id": "query-needs-catalog", "text": "Athena reads table definitions from the Glue Data Catalog, so it needs a crawler or a catalog table." },
+      { "id": "firehose-from-kafka", "text": "Firehose reads Data Streams or takes direct puts. From MSK the lesson uses MSK Connect or Flink to reach S3, which this builder doesn't model." }
+    ],
+    "defaultRequirements": ["lake-no-code", "cheap-queries", "sql-lake"],
+    "services": [
+      { "id": "kds", "label": "Kinesis Data Streams" },
+      { "id": "firehose", "label": "Amazon Data Firehose" },
+      { "id": "flink", "label": "Managed Service for Apache Flink" },
+      { "id": "msk", "label": "Amazon MSK" },
+      { "id": "lambda", "label": "AWS Lambda" },
+      { "id": "glue", "label": "AWS Glue" },
+      { "id": "athena", "label": "Amazon Athena" },
+      { "id": "redshift", "label": "Amazon Redshift" },
+      { "id": "quick", "label": "Quick Sight" },
+      { "id": "lake-formation", "label": "AWS Lake Formation" }
+    ],
+    "needs": [
+      { "id": "kafka", "label": "Existing Kafka applications" },
+      { "id": "column-permissions", "label": "Govern who sees which columns" },
+      { "id": "dashboards", "label": "Dashboards for business users" },
+      { "id": "warehouse", "label": "Warehouse for many analysts and repeated queries" },
+      { "id": "adhoc-sql", "label": "Ad hoc SQL on files in S3" },
+      { "id": "schema-discovery", "label": "Discover a schema automatically" },
+      { "id": "live-aggregates", "label": "Continuous aggregations on a stream" },
+      { "id": "several-readers", "label": "Several readers and replay" },
+      { "id": "record-code", "label": "Small code for each record" },
+      { "id": "deliver-to-lake", "label": "Plain delivery to the lake" }
+    ],
+    "cards": [
+      {
+        "id": "clicks-to-lake",
+        "text": "Rafael Ortiz wants website clickstream events in the S3 lake. A minute or two of delay is fine, and there should be no consumer code or servers.",
+        "needs": ["deliver-to-lake"],
+        "answer": "firehose",
+        "why": "Firehose buffers and delivers to S3 without consumers to write. The buffer is why it is near real time, not real time."
+      },
+      {
+        "id": "kafka-orders",
+        "text": "The supplier-integration team already runs Kafka producers and consumers with the Apache Kafka client libraries and wants to move to AWS without changing code.",
+        "needs": ["kafka"],
+        "answer": "msk",
+        "why": "Kafka compatibility is the deciding fact, and Amazon MSK runs Apache Kafka. Data Streams has its own API."
+      },
+      {
+        "id": "payment-readers",
+        "text": "A fraud engine, an analytics job and an archiver must each read every payment event, and an engineer must replay the last two days after a bug fix.",
+        "needs": ["several-readers"],
+        "answer": "kds",
+        "why": "Records stay in the stream for the retention period, several consumers read the same data, and each can replay."
+      },
+      {
+        "id": "trending",
+        "text": "The trending-now strip needs product views counted per minute, continuously, from the clickstream.",
+        "needs": ["several-readers", "live-aggregates"],
+        "answer": "flink",
+        "why": "Continuous, stateful processing is Managed Service for Apache Flink. Data Streams collects, Flink computes, Firehose delivers."
+      },
+      {
+        "id": "validate-events",
+        "text": "Each order event on the stream must be checked by a few lines of code as it arrives, and a bad one raises an alert.",
+        "needs": ["record-code"],
+        "answer": "lambda",
+        "why": "Reacting to each record with small code is what a Lambda function does when a stream triggers it."
+      },
+      {
+        "id": "unknown-files",
+        "text": "Warehouse partners drop new datasets in S3 in formats nobody has documented, and the team needs table definitions created and updated automatically.",
+        "needs": ["schema-discovery"],
+        "answer": "glue",
+        "why": "A Glue crawler infers the format and schema and writes table definitions to the Data Catalog."
+      },
+      {
+        "id": "adhoc-logs",
+        "text": "Aiko Tanaka runs the occasional SQL query against log files in S3 and wants to pay only when a query runs, with nothing to load first.",
+        "needs": ["adhoc-sql"],
+        "answer": "athena",
+        "why": "Athena is serverless SQL directly on data in S3, billed per query."
+      },
+      {
+        "id": "sales-warehouse",
+        "text": "Dozens of Brightwater analysts run complex joins over years of sales data and the same dashboards all day, and results must come back fast and consistently.",
+        "needs": ["warehouse"],
+        "answer": "redshift",
+        "why": "Many concurrent BI users, complex joins and repeated queries are the data warehouse case, which is Redshift."
+      },
+      {
+        "id": "bea-dashboards",
+        "text": "Bea Kowalski and Noor Haddad want daily sales dashboards on the lake without writing any SQL.",
+        "needs": ["dashboards"],
+        "answer": "quick",
+        "why": "Quick Sight builds interactive dashboards for business users on top of sources such as Athena."
+      },
+      {
+        "id": "hide-columns",
+        "text": "Aiko Tanaka must let marketing query the customer table in the lake while hiding the email and phone columns.",
+        "needs": ["column-permissions"],
+        "answer": "lake-formation",
+        "why": "Lake Formation governs who sees which columns and rows in the lake, with the same rules for every query tool."
+      }
+    ]
+  }
+}

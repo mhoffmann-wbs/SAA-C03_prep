@@ -183,7 +183,7 @@ Both move records between producers and consumers, and both are scalable and man
 | **Scaling** | Automatic | On-demand mode scales shards for you; in provisioned mode you set the shard count |
 | **Pick it when** | Independent jobs to distribute among workers | Clickstreams, IoT telemetry, logs, real-time analytics, several readers of the same data, replay |
 
-A shard in provisioned mode supports writes up to 1,000 records or 10 MiB per second and reads up to 2 MB per second, shared between standard readers (**enhanced fan-out** gives each reader its own throughput). The exam rule of thumb: **work items → SQS; a firehose of ordered events that several apps analyze or replay → Kinesis.** (Amazon Data Firehose, formerly Kinesis Data Firehose, delivers a stream to S3, Redshift or OpenSearch without custom consumers; see the analytics lessons.)
+A shard in provisioned mode supports writes up to 1,000 records or 1 MB per second (a single record can be up to 10 MiB) and reads up to 2 MB per second, shared between standard readers (**enhanced fan-out** gives each reader its own throughput). The exam rule of thumb: **work items → SQS; a firehose of ordered events that several apps analyze or replay → Kinesis.** (Amazon Data Firehose, formerly Kinesis Data Firehose, delivers a stream to S3, Redshift or OpenSearch without custom consumers; see the analytics lessons.)
 
 ### Amazon MQ for existing messaging protocols
 

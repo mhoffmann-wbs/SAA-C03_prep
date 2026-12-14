@@ -1,0 +1,72 @@
+{
+  "id": "vpc-cost",
+  "title": "VPC and network cost",
+  "description": "Build Brightwater's private subnets across Availability Zones, choose a NAT design, endpoints and a way to join VPCs, and watch the illustrative monthly bill and the availability change together.",
+  "intro": "Brightwater's app servers sit in private subnets and call S3, DynamoDB, Secrets Manager and a card-payment provider on the internet. Start with one shared NAT gateway and everything through it, then send S3 and DynamoDB through gateway endpoints. Next, give each AZ its own NAT gateway and compare cost with what survives an AZ failure. Last, slide the number of VPCs up and compare a peering mesh with a Transit Gateway.",
+  "objectives": ["3.4.2", "3.4.5", "4.4.4", "4.4.6", "4.4.8", "4.4.10"],
+  "takeaways": [
+    "A NAT gateway bills for every hour it exists and for every gigabyte it processes. Heavy traffic to S3 or DynamoDB should use a free gateway endpoint, which removes that traffic from the NAT gateway.",
+    "One shared zonal NAT gateway is the cheapest on hours, but the other AZs cross an AZ to reach it (extra data transfer) and lose internet access if its AZ fails. Production uses one per AZ. Dev and test can share one.",
+    "A regional NAT gateway expands across AZs by itself, with one route and no public subnet. It bills for the hours in each AZ where it operates, so it automates the per-AZ design and is not cheaper.",
+    "Interface endpoints are not free: they bill per hour in each AZ and per GB. They pay off for a service without a gateway endpoint only when the traffic is heavy.",
+    "VPC peering has no hourly or processing fee but needs one connection per pair, so the count grows as n(n-1)/2 and it is not transitive. Transit Gateway needs one attachment per VPC and bills per attachment-hour and per GB.",
+    "Peering suits a few VPCs with heavy traffic. Transit Gateway suits many VPCs and central routing. PrivateLink shares one service with other VPCs, even when their address ranges overlap."
+  ],
+  "tryItems": ["4.4-002", "4.4-009", "4.4-020"],
+  "links": [
+    { "title": "Pricing for NAT gateways", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html" },
+    { "title": "Amazon VPC pricing (NAT gateway, regional NAT gateway)", "url": "https://aws.amazon.com/vpc/pricing/" },
+    { "title": "Regional NAT gateways for automatic multi-AZ expansion", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html" },
+    { "title": "Gateway endpoints", "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html" },
+    { "title": "AWS PrivateLink pricing", "url": "https://aws.amazon.com/privatelink/pricing/" },
+    { "title": "AWS Transit Gateway pricing", "url": "https://aws.amazon.com/transit-gateway/pricing/" },
+    { "title": "What is VPC peering?", "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html" },
+    { "title": "Amazon EC2 on-demand pricing: data transfer rules", "url": "https://aws.amazon.com/ec2/pricing/on-demand/" }
+  ],
+  "params": {
+    "options": [
+      { "id": "gateway-endpoint", "label": "Gateway endpoint", "fit": "A route-table target for Amazon S3 and DynamoDB only. No additional charge." },
+      { "id": "interface-endpoint", "label": "Interface endpoint", "fit": "A private network interface for other AWS services and partner services. Billed per hour in each AZ and per GB." },
+      { "id": "shared-nat", "label": "One shared NAT gateway", "fit": "Lowest hourly cost. Other AZs cross an AZ to reach it and lose internet if its AZ fails. For dev and test." },
+      { "id": "nat-per-az", "label": "NAT gateway per AZ", "fit": "Each AZ's route table points at its own gateway. Traffic stays in its AZ. AWS's recommendation for production." },
+      { "id": "regional-nat", "label": "Regional NAT gateway", "fit": "One gateway ID and one route that expand across AZs by themselves. Billed for the hours in each AZ where it operates." },
+      { "id": "peering", "label": "VPC peering", "fit": "A one-to-one link with no hourly or processing fee. Not transitive. One link per pair." },
+      { "id": "tgw", "label": "Transit Gateway", "fit": "A hub with one attachment per VPC. Billed per attachment-hour and per GB. Routes between all attached networks." },
+      { "id": "privatelink-service", "label": "PrivateLink endpoint service", "fit": "Shares one service with other VPCs or accounts, one way, and works with overlapping address ranges." }
+    ],
+    "needs": [
+      { "id": "s3-pipelines", "text": "Rafael Ortiz's pipelines in private subnets write terabytes a month to S3 through a NAT gateway, and the processing charge on that line keeps growing.", "traits": ["s3-dynamodb", "internet-out"], "answer": "gateway-endpoint", "why": "S3 has a gateway endpoint at no additional charge, so the NAT processing fee on that traffic disappears." },
+      { "id": "dynamodb-orders", "text": "The order workers write heavily to DynamoDB from private subnets and must stay private, with no change to application code.", "traits": ["s3-dynamodb"], "answer": "gateway-endpoint", "why": "DynamoDB is the other service with a free gateway endpoint: a route sends the traffic past the NAT gateway." },
+      { "id": "secrets-heavy", "text": "Private app servers call AWS Secrets Manager constantly, at a volume high enough that the NAT processing fee is noticeable. Secrets Manager has no gateway endpoint.", "traits": ["other-service"], "answer": "interface-endpoint", "why": "A service other than S3 and DynamoDB needs an interface endpoint. It bills per hour in each AZ and per GB, so it pays off here only because the traffic is heavy." },
+      { "id": "partner-private", "text": "The payment service must reach a card partner's API over private addresses, with no internet route.", "traits": ["other-service"], "answer": "interface-endpoint", "why": "An interface endpoint (PrivateLink) reaches a partner's service privately." },
+      { "id": "prod-outbound", "text": "Production calls the card-payment provider on the internet. Aiko Tanaka requires that losing one AZ must not cut off the other AZs, and the team will manage one gateway per zone.", "traits": ["internet-out", "ha"], "answer": "nat-per-az", "why": "One NAT gateway per AZ, each AZ's route table pointing at its own, keeps traffic in its AZ and removes the single-AZ dependency." },
+      { "id": "prod-low-effort", "text": "Production needs highly available outbound internet with the least operational effort, one route, and no new gateway to create by hand when workloads reach a new AZ.", "traits": ["internet-out", "ha", "low-effort"], "answer": "regional-nat", "why": "A regional NAT gateway expands and contracts across AZs by itself. It bills for each AZ where it operates, so it saves effort and not money." },
+      { "id": "dev-patches", "text": "The dev VPC downloads a few gigabytes of packages a month. Nobody needs internet during an AZ outage, and Bea Kowalski wants the lowest NAT cost.", "traits": ["internet-out", "dev"], "answer": "shared-nat", "why": "One shared zonal NAT gateway has the lowest hourly cost. Dev accepts the cross-AZ charge and the single point of failure." },
+      { "id": "two-vpcs-heavy", "text": "The data-lake VPC and the analytics VPC in one Region exchange tens of terabytes a month, and no other VPC needs to reach them.", "traits": ["two-vpcs"], "answer": "peering", "why": "Peering has no hourly or processing fee, so it is the cheapest link for two VPCs with heavy traffic." },
+      { "id": "forty-vpcs", "text": "Jonas Feld is joining about forty VPCs across accounts and the head-office network, and wants central routing and simple management.", "traits": ["many-vpcs"], "answer": "tgw", "why": "Forty VPCs would need 780 peerings. A Transit Gateway needs one attachment each and routes between all of them." },
+      { "id": "order-status-api", "text": "Brightwater wants to offer its order-status service to partner VPCs privately, one way, and some partner address ranges overlap with Brightwater's.", "traits": ["expose"], "answer": "privatelink-service", "why": "PrivateLink shares one service one way and works with overlapping address ranges, because no routes between the VPCs are needed." }
+    ],
+    "destinations": [
+      { "id": "s3", "label": "Amazon S3" },
+      { "id": "dynamodb", "label": "DynamoDB" },
+      { "id": "secrets", "label": "AWS Secrets Manager" },
+      { "id": "payments", "label": "Card-payment provider (internet)" }
+    ],
+    "rates": {
+      "natHour": 0.045,
+      "natGb": 0.045,
+      "interfaceEndpointHourPerAz": 0.01,
+      "interfaceEndpointGb": 0.01,
+      "crossAzGb": 0.02,
+      "tgwAttachmentHour": 0.05,
+      "tgwGb": 0.02
+    },
+    "traffic": {
+      "s3Gb": 4000,
+      "dynamodbGb": 1500,
+      "secretsGb": 300,
+      "paymentsGb": 200,
+      "interVpcGb": 2000
+    }
+  }
+}
