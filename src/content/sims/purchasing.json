@@ -1,0 +1,75 @@
+{
+  "id": "purchasing",
+  "title": "Compute purchasing",
+  "description": "Tick a workload's traits to see how to pay for it, place ten Brightwater workloads on EC2 purchasing options, Lambda or Fargate, then cut a fleet bill with right-sizing, Graviton, a Savings Plan, Spot and a dev schedule.",
+  "intro": "Compute cost comes from how much you run, how well it is sized and how you pay for it. Tick the traits to see how the answer changes and place each Brightwater workload. Then pull the levers on the web fleet's bill, and try buying the Savings Plan before you right-size.",
+  "objectives": ["4.2.4", "4.2.8", "4.2.12", "4.2.13", "4.2.15"],
+  "takeaways": [
+    "On-Demand is the default: no commitment, billed per second, the highest hourly price. It fits short, new or unpredictable work that can't be interrupted.",
+    "A Compute Savings Plan commits to a spend per hour and applies to EC2 in any family, size or Region, and to Fargate and Lambda. An EC2 Instance Savings Plan gives a bigger discount but is tied to one family in one Region.",
+    "Spot is the cheapest, but EC2 can reclaim the capacity after a two-minute notice. Use it for interruptible work, and keep an On-Demand base under a Spot-heavy web tier.",
+    "A Capacity Reservation guarantees capacity in one AZ but gives no discount on its own. A zonal Reserved Instance both discounts and reserves. A Dedicated Host is for licences tied to sockets or cores.",
+    "Low, spiky or event-driven use favours Lambda or Fargate. High, steady use favours EC2 with a commitment.",
+    "Right-size first, then commit. A commitment sized on an oversized fleet keeps billing after you shrink it. Turning non-production off outside working hours is often the biggest single saving."
+  ],
+  "tryItems": ["4.2-010", "4.2-012", "4.2-046"],
+  "links": [
+    { "title": "Savings Plans types", "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html" },
+    { "title": "Regional and zonal Reserved Instances (scope)", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-scope.html" },
+    { "title": "Spot Instance interruptions", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html" },
+    { "title": "Auto Scaling groups with multiple instance types and purchase options", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html" },
+    { "title": "Amazon EC2 Dedicated Hosts", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html" },
+    { "title": "Capacity Reservation pricing and billing", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/capacity-reservations-pricing-billing.html" },
+    { "title": "What is AWS Compute Optimizer?", "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html" },
+    { "title": "AWS Graviton", "url": "https://aws.amazon.com/ec2/graviton/" },
+    { "title": "Instance Scheduler on AWS", "url": "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html" },
+    { "title": "AWS Lambda pricing", "url": "https://aws.amazon.com/lambda/pricing/" },
+    { "title": "AWS Fargate pricing", "url": "https://aws.amazon.com/fargate/pricing/" }
+  ],
+  "params": {
+    "options": [
+      { "id": "on-demand", "label": "On-Demand", "promise": "Nothing.", "gets": "Billing per second for what runs, at the highest hourly price." },
+      { "id": "compute-sp", "label": "Compute Savings Plan", "promise": "A spend in dollars per hour for 1 or 3 years.", "gets": "Lower rates on EC2 in any family, size, Region, OS or tenancy, and on Fargate and Lambda." },
+      { "id": "instance-sp", "label": "EC2 Instance Savings Plan", "promise": "A spend per hour on one instance family in one Region, for 1 or 3 years.", "gets": "A bigger discount than a Compute Savings Plan, for any size, OS or tenancy within that family." },
+      { "id": "zonal-ri", "label": "Zonal Reserved Instance", "promise": "One instance configuration in one Availability Zone for 1 or 3 years.", "gets": "A discount, plus capacity reserved in that Availability Zone." },
+      { "id": "spot", "label": "Spot", "promise": "To accept that EC2 can take the capacity back after a two-minute notice.", "gets": "Spare capacity at a steep discount." },
+      { "id": "dedicated-host", "label": "Dedicated Host", "promise": "To pay for a whole physical server, billed per host.", "gets": "Visibility of sockets and cores, for licences you bring yourself." },
+      { "id": "capacity-reservation", "label": "Capacity Reservation", "promise": "To pay the On-Demand rate for capacity in one Availability Zone, used or not.", "gets": "Capacity that is there when you need it. No discount on its own, no term, and you can cancel any time." },
+      { "id": "lambda", "label": "Lambda", "promise": "Code that runs in short invocations when events arrive.", "gets": "Billing per request and by duration, and nothing while it is idle." },
+      { "id": "fargate", "label": "Fargate", "promise": "Container tasks that request their own vCPU and memory.", "gets": "No servers to manage or pack. Billing per second for what each task requests." }
+    ],
+    "traits": [
+      { "id": "licence", "label": "Uses software licensed per CPU socket or core, which needs visibility of the physical server" },
+      { "id": "interruptible", "label": "Can be interrupted and picked up again without harm" },
+      { "id": "capacity", "label": "Capacity must be guaranteed in one Availability Zone" },
+      { "id": "steady", "label": "Runs steadily for one to three years" },
+      { "id": "one-family", "label": "Will stay on one instance family in one Region" },
+      { "id": "events", "label": "Runs for seconds when events arrive, and sits idle for long stretches" },
+      { "id": "containers", "label": "Ships as containers, and the team doesn't want to manage servers" }
+    ],
+    "workloads": [
+      { "id": "order-api", "text": "The order API runs around the clock at a steady load and will for years, but Jonas Feld plans to move parts of it to Fargate and Lambda.", "traits": ["steady"], "answer": "compute-sp", "why": "A Compute Savings Plan keeps discounting the same spend per hour when the work moves between EC2, Fargate and Lambda." },
+      { "id": "search", "text": "The product search cluster has run on one memory optimized family in one Region for two years, at a steady load, and will stay on that family.", "traits": ["steady", "one-family"], "answer": "instance-sp", "why": "The family and Region are settled, so an EC2 Instance Savings Plan gives a bigger discount than a Compute Savings Plan and loses no flexibility that matters here." },
+      { "id": "compaction", "text": "Rafael Ortiz's nightly data-lake compaction job checkpoints its progress and can restart from the last checkpoint. The finish time is flexible.", "traits": ["interruptible"], "answer": "spot", "why": "Work that can be interrupted and resumed is what Spot is for, at the steepest discount." },
+      { "id": "resize", "text": "Product photos are resized after upload: nothing for hours, then hundreds in a minute, each resize taking a few seconds.", "traits": ["events"], "answer": "lambda", "why": "Lambda charges per request and by duration, so the idle hours cost nothing. A server would bill around the clock to handle a few busy minutes." },
+      { "id": "partner-feed", "text": "A small partner-feed service ships as a container image. Its traffic is low and uneven, and the team doesn't want to patch or right-size instances.", "traits": ["containers"], "answer": "fargate", "why": "Fargate bills only for what each task requests and removes the instances, so there is no half-idle server to pay for or patch." },
+      { "id": "warehouse", "text": "The warehouse management package is licensed per physical CPU core, and its vendor audits which server it runs on.", "traits": ["licence"], "answer": "dedicated-host", "why": "Only a Dedicated Host gives visibility of the physical sockets and cores that per-core licences need." },
+      { "id": "black-friday", "text": "For the Black Friday sale, Jonas must be certain the extra checkout instances can launch in one Availability Zone that week. Afterwards they go away.", "traits": ["capacity"], "answer": "capacity-reservation", "why": "A Capacity Reservation guarantees the capacity for as long as it is needed and can be cancelled afterwards, with no term to commit to." },
+      { "id": "payments", "text": "The card-payment gateway runs on one fixed instance configuration all day for three years, and Aiko Tanaka wants its capacity guaranteed in its Availability Zone.", "traits": ["steady", "capacity"], "answer": "zonal-ri", "why": "A zonal Reserved Instance gives both a discount for the three-year commitment and capacity reserved in its Availability Zone." },
+      { "id": "pilot", "text": "Noor Haddad asks for a two-week pilot of a recommendations engine that must not stop during customer demos. Nobody knows whether it will continue.", "traits": [], "answer": "on-demand", "why": "Short, uncertain and not interruptible: any commitment is a gamble, and Spot could stop a demo. On-Demand can be stopped at any time." },
+      { "id": "ci", "text": "Storefront CI builds run in batches through the day. If a build agent disappears, the build simply runs again.", "traits": ["interruptible"], "answer": "spot", "why": "CI builds are a classic Spot workload: interruptible, retryable and flexible about when they finish." }
+    ],
+    "fleet": {
+      "hourly": 0.4,
+      "baseline": 12,
+      "peak": 24,
+      "peakHours": 60,
+      "dev": 8,
+      "sizeDown": 0.5,
+      "graviton": 0.2,
+      "savingsPlan": 0.3,
+      "spot": 0.6,
+      "scheduledHours": 50
+    }
+  }
+}

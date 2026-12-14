@@ -13,6 +13,7 @@ const MockExamPage = lazy(() => import('../pages/MockExamPage'))
 const ProgressPage = lazy(() => import('../pages/ProgressPage'))
 const ExplorePage = lazy(() => import('../pages/ExplorePage'))
 const DrillsPage = lazy(() => import('../pages/DrillsPage'))
+const SimPage = lazy(() => import('../pages/SimPage'))
 const FlashcardsPage = lazy(() => import('../pages/FlashcardsPage'))
 const FlashcardReviewPage = lazy(() => import('../pages/FlashcardReviewPage'))
 const FlashcardDeckPage = lazy(() => import('../pages/FlashcardDeckPage'))
@@ -32,6 +33,8 @@ export const routes: RouteObject[] = [
       { path: 'mock', element: <MockExamPage /> },
       { path: 'progress', element: <ProgressPage /> },
       { path: 'explore', element: <ExplorePage /> },
+      { path: 'explore/sims', element: <SimPage /> },
+      { path: 'explore/sims/:simId', element: <SimPage /> },
       { path: 'explore/drills', element: <DrillsPage /> },
       { path: 'explore/drills/:deckId', element: <DrillsPage /> },
       { path: 'flashcards', element: <FlashcardsPage /> },

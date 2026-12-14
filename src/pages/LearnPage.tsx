@@ -6,6 +6,7 @@ import { ITEMS } from '../content/bank'
 import { DRILL_DECKS } from '../content/drills'
 import { CARDS } from '../content/flashcards'
 import { LESSONS } from '../content/lessons'
+import { SIMS, simTasks } from '../content/sims'
 import { lessonComponents, slug } from '../lessons/components'
 import { setLessonRead, useProgress } from '../progress/store'
 
@@ -154,6 +155,11 @@ function LessonView({ taskId }: { taskId: string }) {
         {DRILL_DECKS.filter((d) => d.tasks.includes(taskId)).map((d) => (
           <Link key={d.id} to={`/explore/drills/${d.id}`} className="rounded border px-4 py-2">
             Drill: {d.title}
+          </Link>
+        ))}
+        {SIMS.filter((s) => simTasks(s).includes(taskId)).map((s) => (
+          <Link key={s.id} to={`/explore/sims/${s.id}`} className="rounded border px-4 py-2">
+            Simulator: {s.title}
           </Link>
         ))}
       </footer>

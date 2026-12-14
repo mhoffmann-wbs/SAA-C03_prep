@@ -3,6 +3,11 @@ import { Link } from 'react-router'
 // One entry per Explore tool (PLAN.md §6). Add each tool here as it lands.
 const TOOLS = [
   {
+    to: '/explore/sims',
+    title: 'Concept simulators',
+    text: 'Twelve hands-on models of the big design ideas: guardrails across accounts, edge protection, keys, decoupling under a flash sale, failure and DR, storage, databases and caching, streaming, VPC cost and purchasing.',
+  },
+  {
     to: '/explore/drills',
     title: 'Service drills',
     text: 'Quick rounds that match Brightwater requirements to AWS services, sorters for confusable pairs and exam scope, and requirement-cue drills that train you to find the phrase that decides a question.',
@@ -19,8 +24,8 @@ export default function ExplorePage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Explore</h1>
       <p className="text-slate-600">
-        Tools that make the design trade-offs stick: drills for picking the right service and reading the requirement that decides it, and a catalog of
-        every service the exam covers. Simulators, comparators and an architecture builder are on the way.
+        Tools that make the design trade-offs stick: simulators to try designs and break them, drills for picking the right service and reading the
+        requirement that decides it, and a catalog of every service the exam covers. Comparators and an architecture builder are on the way.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {TOOLS.map((t) => (

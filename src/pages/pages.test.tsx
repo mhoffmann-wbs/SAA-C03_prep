@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // UI tests run against the real routes and the real question bank, so keep them
 // independent of item order and pool size.
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes'
 import { TASKS } from '../content/blueprint'
+import { SIMS } from '../content/sims'
 import { createDeck, getProgress, resetProgress } from '../progress/store'
 
 /** Renders the real routes at `path` and waits for the lazy page's h1. */
@@ -269,5 +270,52 @@ describe('service catalog', () => {
     expect(screen.getByRole('link', { name: /3\.1 / })).toHaveAttribute('href', '/learn/3.1')
     await user.click(screen.getByRole('link', { name: 'All services' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'AWS services' }, { timeout: 10_000 })).toBeInTheDocument()
+  })
+})
+
+describe('concept simulators', () => {
+  it.each(SIMS.map((s) => [s.id, s.title]))('loads the %s simulator', async (id, title) => {
+    expect(await renderAt(`/explore/sims/${id}`)).toHaveTextContent(title)
+    await waitFor(() => expect(screen.queryByText('Loading the simulator…')).not.toBeInTheDocument(), { timeout: 10_000 })
+    expect(screen.queryByText(/data is invalid/)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Now you try' })).toBeInTheDocument()
+  })
+
+  it('lists the simulators and links lessons to theirs', async () => {
+    expect(await renderAt('/explore/sims')).toHaveTextContent('Concept simulators')
+    expect(within(screen.getByRole('main')).getAllByRole('heading', { level: 2 })).toHaveLength(SIMS.length)
+    expect(screen.getByRole('link', { name: 'Compute purchasing' })).toHaveAttribute('href', '/explore/sims/purchasing')
+    cleanup()
+    await renderAt('/learn/4.2')
+    expect(screen.getByRole('link', { name: 'Simulator: Compute purchasing' })).toBeInTheDocument()
+  })
+
+  it('marks a misplaced card in a placement round', async () => {
+    const user = userEvent.setup()
+    await renderAt('/explore/sims/purchasing')
+    const group = await screen.findByRole('group', { name: /nightly data-lake compaction job/ })
+    await user.click(within(group).getByRole('button', { name: 'On-Demand' }))
+    expect(screen.getByText(/It's Spot\./)).toBeInTheDocument()
+    expect(screen.getByText('0 of 1 right')).toBeInTheDocument()
+  })
+
+  it('warns when the Savings Plan was bought before right-sizing', async () => {
+    const user = userEvent.setup()
+    await renderAt('/explore/sims/purchasing')
+    fireEvent.change(await screen.findByRole('slider', { name: /Savings Plan covers/ }), { target: { value: '1' } })
+    await user.click(screen.getByRole('checkbox', { name: /^Right-size: one size down/ }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: /bought before right-sizing/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/Right-size first, then commit/)
+  })
+
+  it('records a "Now you try" answer like a practice answer', async () => {
+    const user = userEvent.setup()
+    await renderAt('/explore/sims/purchasing')
+    const first = await screen.findByRole('listitem', { name: 'Question 1 of 3' })
+    await user.click(within(first).getAllByRole('radio')[0]!)
+    await user.click(within(first).getByRole('button', { name: 'Check answer' }))
+    expect(within(first).getByRole('status')).toHaveTextContent(/Correct|Not quite/)
+    expect(getProgress().items['4.2-010']).toMatchObject({ attempts: 1 })
   })
 })
