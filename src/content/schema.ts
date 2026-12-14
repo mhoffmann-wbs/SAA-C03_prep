@@ -339,3 +339,47 @@ export const simSchema = z.object({
 })
 
 export type Sim = z.infer<typeof simSchema>
+
+// Trade-off comparators (src/content/compare/<id>.json): a side-by-side table
+// the learner filters by requirement, and a "pick for me" round. The rule is
+// generic (src/compare/recommend.ts): the first row, in file order, that meets
+// every requirement asked for. So rows go simplest or cheapest first, and a
+// test checks every card's answer against the rule.
+const compareId = z.string().regex(/^[a-z][a-z0-9-]*$/)
+const source = z.object({ title: nonEmpty, url: z.url().regex(LESSON_LINK) })
+
+export const compareSchema = z.object({
+  id: compareId,
+  title: nonEmpty,
+  /** One sentence for the comparator list. */
+  description: nonEmpty,
+  /** What to try first, shown above the table. */
+  intro: nonEmpty,
+  /** Objective ids the comparator covers; lessons of their tasks link to it. */
+  objectives: z.array(z.string().regex(OBJECTIVE_ID)).min(1),
+  /** The table's columns after the row label. */
+  columns: z.array(z.object({ id: compareId, label: nonEmpty })).min(2),
+  /** Requirements the learner can tick; a row meets those listed in its `meets`. */
+  requirements: z.array(z.object({ id: compareId, label: nonEmpty })).min(3),
+  /** Simplest or cheapest first: the rule picks the first row that meets everything asked for. */
+  rows: z
+    .array(
+      z.object({
+        id: compareId,
+        label: nonEmpty,
+        /** Catalog ids the row is about, so the service catalog can link back. */
+        services: z.array(z.string()).min(1),
+        cells: z.record(z.string(), nonEmpty),
+        meets: z.array(compareId),
+        source,
+      }),
+    )
+    .min(3),
+  /** "Pick for me" cards: a Brightwater need, the requirements it implies and the row that fits. */
+  cards: z.array(z.object({ id: compareId, text: nonEmpty, requires: z.array(compareId).min(1), answer: compareId, why: nonEmpty })).min(6),
+  /** Exam-relevant points, shown below the table. */
+  takeaways: z.array(nonEmpty).min(2),
+  links: z.array(source).optional(),
+})
+
+export type Comparator = z.infer<typeof compareSchema>

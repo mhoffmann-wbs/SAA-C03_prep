@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { TASK_BY_ID } from '../content/blueprint'
 import { ITEMS } from '../content/bank'
+import { COMPARATORS } from '../content/compare'
 import { DRILL_DECKS } from '../content/drills'
 import { LESSONS } from '../content/lessons'
 import { type Service, SERVICES, SERVICE_BY_ID } from '../content/services'
@@ -124,6 +125,7 @@ function ServiceDetail({ serviceId }: { serviceId: string }) {
   const drills = DRILL_DECKS.flatMap((d) =>
     d.kind === 'which' && d.cards.some((c) => c.answer === s.id || c.distractors.includes(s.id)) ? [d] : [],
   )
+  const comparators = COMPARATORS.filter((c) => c.rows.some((r) => r.services.includes(s.id)))
 
   return (
     <article className="space-y-6">
@@ -217,7 +219,15 @@ function ServiceDetail({ serviceId }: { serviceId: string }) {
                 </Link>
               </li>
             ))}
-            {lessons.length + drills.length + questions === 0 && <li>Not used in the lessons, drills or questions yet.</li>}
+            {comparators.map((c) => (
+              <li key={c.id}>
+                Compare:{' '}
+                <Link to={`/explore/compare/${c.id}`} className="text-brand-dark underline">
+                  {c.title}
+                </Link>
+              </li>
+            ))}
+            {lessons.length + drills.length + comparators.length + questions === 0 && <li>Not used in the lessons, drills or questions yet.</li>}
           </ul>
         </section>
       )}

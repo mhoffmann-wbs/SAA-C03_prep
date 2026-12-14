@@ -1,0 +1,169 @@
+{
+  "id": "messaging",
+  "title": "Messaging and events",
+  "description": "SQS standard and FIFO queues, SNS topics and fan-out, EventBridge and its Scheduler, Kinesis Data Streams and Amazon MQ, side by side.",
+  "intro": "Every one of these moves messages between parts of a system, so questions make you tell them apart by one or two requirements: order, duplicates, fan-out, replay, a schedule or an existing protocol. Tick what a stem asks for and watch the options drop out.",
+  "objectives": ["2.1.2", "2.1.5", "2.1.11", "2.1.19"],
+  "columns": [
+    { "id": "model", "label": "How it works" },
+    { "id": "order", "label": "Order and duplicates" },
+    { "id": "keeps", "label": "Keeps messages" },
+    { "id": "pick", "label": "Pick it when" }
+  ],
+  "requirements": [
+    { "id": "buffer", "label": "Hold work until a consumer takes it" },
+    { "id": "throughput", "label": "Nearly unlimited throughput" },
+    { "id": "ordering", "label": "Strict order" },
+    { "id": "no-dupes", "label": "No duplicates" },
+    { "id": "fan-out", "label": "Every consumer gets every message" },
+    { "id": "endpoints", "label": "Push to email, SMS or HTTP(S)" },
+    { "id": "aws-events", "label": "React to AWS service or SaaS events" },
+    { "id": "schedule", "label": "Run on a schedule" },
+    { "id": "replay", "label": "Re-read past records (replay)" },
+    { "id": "long-retention", "label": "Keep data longer than 14 days" },
+    { "id": "protocols", "label": "Keep JMS, AMQP or MQTT clients unchanged" }
+  ],
+  "rows": [
+    {
+      "id": "sqs-standard",
+      "label": "SQS standard queue",
+      "services": ["sqs"],
+      "cells": {
+        "model": "A queue. Consumers poll, process and delete; one consumer pool shares the messages.",
+        "order": "Best-effort order. At-least-once delivery, so a message can occasionally arrive twice.",
+        "keeps": "4 days by default, 1 minute to 14 days; deleted once processed.",
+        "pick": "Buffering work and smoothing spikes, when consumers can handle duplicates."
+      },
+      "meets": ["buffer", "throughput"],
+      "source": { "title": "Amazon SQS queue types", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html" }
+    },
+    {
+      "id": "sqs-fifo",
+      "label": "SQS FIFO queue",
+      "services": ["sqs"],
+      "cells": {
+        "model": "A queue with a message group ID: order within a group, groups processed in parallel.",
+        "order": "Strict order per message group. No duplicates introduced within a 5-minute deduplication interval.",
+        "keeps": "Same as standard: up to 14 days.",
+        "pick": "Order or no-duplicates matters, for example order lifecycle or ledger updates. Throughput is limited per queue by default."
+      },
+      "meets": ["buffer", "ordering", "no-dupes"],
+      "source": { "title": "Amazon SQS FIFO queues", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html" }
+    },
+    {
+      "id": "sns-standard",
+      "label": "SNS standard topic",
+      "services": ["sns"],
+      "cells": {
+        "model": "A topic. SNS pushes a copy to every subscriber: SQS, Lambda, HTTP(S), email, SMS, mobile push. Filter policies pick each subscriber's subset.",
+        "order": "No ordering guarantee.",
+        "keeps": "Delivers now, retries on failure, then forgets.",
+        "pick": "Notifying many parties or people at once."
+      },
+      "meets": ["throughput", "fan-out", "endpoints"],
+      "source": { "title": "Amazon SNS message filtering", "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html" }
+    },
+    {
+      "id": "sns-sqs",
+      "label": "SNS topic → SQS queues (fan-out)",
+      "services": ["sns", "sqs"],
+      "cells": {
+        "model": "One standard topic with a queue per consumer subscribed. The publisher sends once; each queue holds its own copy.",
+        "order": "As the standard topic and queues: no strict order, occasional duplicates.",
+        "keeps": "Each queue keeps its copy up to 14 days.",
+        "pick": "One event must reach several consumers, each working at its own pace and surviving its own outages."
+      },
+      "meets": ["buffer", "throughput", "fan-out", "endpoints"],
+      "source": { "title": "Fanout Amazon SNS notifications to Amazon SQS queues", "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html" }
+    },
+    {
+      "id": "sns-fifo",
+      "label": "SNS FIFO topic → SQS FIFO queues",
+      "services": ["sns", "sqs"],
+      "cells": {
+        "model": "A FIFO topic delivering only to SQS queues. To trigger Lambda, put a queue in between.",
+        "order": "Strict order and deduplication.",
+        "keeps": "The subscribed queues keep the copies.",
+        "pick": "Ordered, deduplicated fan-out. Not for email, SMS, mobile push or HTTP(S)."
+      },
+      "meets": ["buffer", "ordering", "no-dupes", "fan-out"],
+      "source": { "title": "Amazon SNS message delivery for FIFO topics", "url": "https://docs.aws.amazon.com/sns/latest/dg/fifo-message-delivery.html" }
+    },
+    {
+      "id": "eventbridge",
+      "label": "EventBridge event bus",
+      "services": ["eventbridge"],
+      "cells": {
+        "model": "A bus receives events from AWS services, your apps and SaaS partners; rules match on content and send to several targets.",
+        "order": "Not what it is for: pick it for routing.",
+        "keeps": "Routes events to targets as they arrive.",
+        "pick": "Routing by event content from many sources to many targets, or reacting to AWS service events."
+      },
+      "meets": ["fan-out", "aws-events"],
+      "source": { "title": "Amazon EventBridge event bus", "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html" }
+    },
+    {
+      "id": "scheduler",
+      "label": "EventBridge Scheduler",
+      "services": ["eventbridge"],
+      "cells": {
+        "model": "Serverless cron, rate and one-time schedules that invoke over 270 AWS services, with time windows and retries.",
+        "order": "Not applicable: it starts work, it doesn't carry messages.",
+        "keeps": "Schedules, not messages.",
+        "pick": "Replacing a cron server: start a job at a time or at a rate."
+      },
+      "meets": ["schedule"],
+      "source": { "title": "What is Amazon EventBridge Scheduler?", "url": "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html" }
+    },
+    {
+      "id": "kinesis",
+      "label": "Kinesis Data Streams",
+      "services": ["kinesis"],
+      "cells": {
+        "model": "A log of records in shards. Several consumers read the same records; on-demand mode scales shards for you.",
+        "order": "Order per shard, by partition key.",
+        "keeps": "24 hours up to 365 days, whether or not records were read.",
+        "pick": "Clickstreams, telemetry and logs that several apps analyze in real time, or need to replay."
+      },
+      "meets": ["buffer", "ordering", "fan-out", "replay", "long-retention"],
+      "source": { "title": "Amazon Kinesis Data Streams key concepts", "url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html" }
+    },
+    {
+      "id": "mq",
+      "label": "Amazon MQ",
+      "services": ["mq"],
+      "cells": {
+        "model": "A managed ActiveMQ Classic or RabbitMQ broker that existing clients connect to unchanged.",
+        "order": "As the broker provides.",
+        "keeps": "As the broker provides.",
+        "pick": "Migrating an existing broker whose apps speak JMS, AMQP, MQTT, OpenWire or STOMP. For new apps, SQS and SNS are simpler."
+      },
+      "meets": ["protocols"],
+      "source": { "title": "What is Amazon MQ?", "url": "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html" }
+    }
+  ],
+  "cards": [
+    { "id": "sale-orders", "text": "Flash-sale orders must wait safely until the order workers can take them, at whatever rate the sale brings. The workers already ignore duplicates.", "requires": ["buffer", "throughput"], "answer": "sqs-standard", "why": "A standard queue buffers the spike at nearly unlimited throughput. FIFO would add order nobody needs and a throughput limit." },
+    { "id": "payment-status", "text": "Payment status updates for one order must be applied in the order they happen, and never twice.", "requires": ["buffer", "ordering", "no-dupes"], "answer": "sqs-fifo", "why": "Order plus no duplicates is the FIFO queue's job; the order ID makes a natural message group ID." },
+    { "id": "order-placed", "text": "One OrderPlaced message must reach billing, shipping and email, and each must keep its own backlog if it falls behind.", "requires": ["fan-out", "buffer"], "answer": "sns-sqs", "why": "A topic fans out the copies and a queue per consumer keeps each copy until that consumer is ready. SNS alone would forget a failed delivery." },
+    { "id": "stock-levels", "text": "Stock-level changes must reach the warehouse system and the storefront cache, in order and without duplicates.", "requires": ["fan-out", "ordering", "no-dupes"], "answer": "sns-fifo", "why": "An SNS FIFO topic keeps order and deduplicates while fanning out, and it delivers to SQS queues, which both consumers can read." },
+    { "id": "clickstream", "text": "Clickstream events must be read by the recommendations service and by Rafael Ortiz's analytics job, and replayed after a bug fix.", "requires": ["fan-out", "replay"], "answer": "kinesis", "why": "Kinesis keeps records after they are read, so several consumers read the same data and can re-read it. A queue deletes what it delivers." },
+    { "id": "audit-stream", "text": "Aiko Tanaka wants login events kept in the stream for 90 days so new security tools can read history.", "requires": ["long-retention"], "answer": "kinesis", "why": "SQS keeps messages 14 days at most; Kinesis Data Streams retention goes up to 365 days." },
+    { "id": "instance-state", "text": "Whenever an EC2 instance in any Brightwater account changes state, a Lambda function must tag it.", "requires": ["aws-events"], "answer": "eventbridge", "why": "AWS services send their events to the default event bus, and a rule matching the state-change event triggers the function." },
+    { "id": "reconciliation", "text": "The nightly stock reconciliation must start at 02:00 every day, and Jonas Feld wants to retire the cron server that starts it.", "requires": ["schedule"], "answer": "scheduler", "why": "EventBridge Scheduler runs cron and rate schedules without a server and can start the job directly." },
+    { "id": "warehouse-broker", "text": "The warehouse system talks JMS to an on-premises ActiveMQ broker and must move to AWS without code changes.", "requires": ["protocols"], "answer": "mq", "why": "Amazon MQ runs a managed ActiveMQ broker the existing JMS clients can point at. SQS or SNS would mean rewriting them." },
+    { "id": "alarm-sms", "text": "On-call engineers must get an SMS and an email when the payment error alarm fires.", "requires": ["endpoints"], "answer": "sns-standard", "why": "A standard SNS topic pushes to SMS and email subscribers. FIFO topics can't deliver to people." }
+  ],
+  "takeaways": [
+    "One queue of work, each message handled once → SQS. One message to many subscribers at once → SNS, with an SQS queue per consumer for durable fan-out.",
+    "\"Order must be preserved\" or \"no duplicates\" → FIFO. \"Highest throughput\" or consumers that handle duplicates → standard. Don't pick FIFO because order merely sounds nice.",
+    "SNS FIFO topics deliver only to SQS queues, not to email, SMS, mobile push or HTTP(S).",
+    "Route by event content, react to AWS service events, or run on a schedule → EventBridge (and EventBridge Scheduler for schedules).",
+    "A continuous ordered stream with several readers, replay or retention past 14 days → Kinesis Data Streams. An existing JMS or AMQP broker with no code change → Amazon MQ."
+  ],
+  "links": [
+    { "title": "Amazon SQS message quotas", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html" },
+    { "title": "Amazon SQS dead-letter queues", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html" },
+    { "title": "Amazon Kinesis Data Streams quotas and limits", "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html" }
+  ]
+}

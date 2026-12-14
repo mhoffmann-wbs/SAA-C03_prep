@@ -7,6 +7,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes'
 import { TASKS } from '../content/blueprint'
+import { COMPARATORS } from '../content/compare'
 import { SIMS } from '../content/sims'
 import { createDeck, getProgress, resetProgress } from '../progress/store'
 
@@ -317,5 +318,36 @@ describe('concept simulators', () => {
     await user.click(within(first).getByRole('button', { name: 'Check answer' }))
     expect(within(first).getByRole('status')).toHaveTextContent(/Correct|Not quite/)
     expect(getProgress().items['4.2-010']).toMatchObject({ attempts: 1 })
+  })
+})
+
+describe('trade-off comparators', () => {
+  it.each(COMPARATORS.map((c) => [c.id, c.title]))('loads the %s comparator', async (id, title) => {
+    expect(await renderAt(`/explore/compare/${id}`)).toHaveTextContent(title)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pick for me' })).toBeInTheDocument()
+  })
+
+  it('lists the comparators and links lessons and services to them', async () => {
+    expect(await renderAt('/explore/compare')).toHaveTextContent('Trade-off comparators')
+    expect(within(screen.getByRole('main')).getAllByRole('heading', { level: 2 })).toHaveLength(COMPARATORS.length)
+    cleanup()
+    await renderAt('/learn/2.1')
+    expect(screen.getByRole('link', { name: 'Compare: Messaging and events' })).toHaveAttribute('href', '/explore/compare/messaging')
+    cleanup()
+    await renderAt('/services/mq')
+    expect(screen.getByRole('link', { name: 'Messaging and events' })).toBeInTheDocument()
+  })
+
+  it('narrows the table as requirements are ticked', async () => {
+    const user = userEvent.setup()
+    await renderAt('/explore/compare/messaging')
+    const reqs = screen.getByRole('group', { name: 'Requirements' })
+    await user.click(within(reqs).getByRole('button', { name: 'Every consumer gets every message' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Simplest fit: SNS standard topic')
+    await user.click(within(reqs).getByRole('button', { name: 'Strict order' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Simplest fit: SNS FIFO topic → SQS FIFO queues')
+    await user.click(within(reqs).getByRole('button', { name: 'Keep JMS, AMQP or MQTT clients unchanged' }))
+    expect(screen.getByRole('status')).toHaveTextContent('No single option meets all of these')
   })
 })
