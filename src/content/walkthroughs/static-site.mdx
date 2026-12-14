@@ -1,0 +1,114 @@
+export const meta = {
+  id: 'static-site',
+  title: 'A private S3 bucket behind CloudFront',
+  summary: 'Keep a bucket fully private with Block Public Access on, serve its page through CloudFront with origin access control, and see that the direct S3 URL is refused while the CloudFront URL works.',
+  updated: '2026-12-14',
+  tasks: ['1.2', '1.3', '3.4'],
+  minutes: 30,
+  cost: 'Effectively nothing. CloudFront’s always-free tier covers 1 TB of data out and 10 million requests a month, transfer from an S3 origin to CloudFront is free, and a few kilobytes in S3 cost a fraction of a cent. Public ACM certificates are free.',
+  stayCheap: 'Choose pay-as-you-go pricing for the distribution, not a flat-rate plan (a distribution on a flat-rate plan can’t be deleted until the plan is cancelled and its billing cycle ends), and don’t turn on the optional AWS WAF protections, which are billed.',
+  steps: [
+    'Create a private bucket',
+    'Upload a page',
+    'Create the distribution with origin access control',
+    'Check the bucket policy',
+    'Test both URLs',
+    'Look at certificates (optional)',
+    'Disable and delete the distribution',
+    'Delete the bucket and the origin access control',
+  ],
+  links: [
+    { title: 'Restrict access to an Amazon S3 origin (origin access control)', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html' },
+    { title: 'Blocking public access to your Amazon S3 storage', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html' },
+    { title: 'Delete a CloudFront distribution', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowToDeleteDistribution.html' },
+    { title: 'Requirements for using SSL/TLS certificates with CloudFront', url: 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html' },
+    { title: 'Amazon CloudFront pricing', url: 'https://aws.amazon.com/cloudfront/pricing/' },
+    { title: 'AWS Certificate Manager pricing', url: 'https://aws.amazon.com/certificate-manager/pricing/' },
+  ],
+}
+
+## Before you start
+
+- An AWS account and a sign-in that may manage S3 and CloudFront. Pick any Region for the bucket.
+- On a new account's Free plan, any charges come out of your credits.
+- Brightwater's spring catalogue page goes live next week. Aiko Tanaka, the security lead, insists that the bucket stays private and that nobody can read files from S3 directly. Jonas Feld wants the page served from edge locations close to customers.
+
+## Steps
+
+### Create a private bucket
+
+Open **S3** and choose **Create bucket**. Keep the type **General purpose**, name it `brightwater-catalogue-` plus a few random characters (bucket names are global), and leave every other setting at its default. Note what those defaults are:
+
+- **Object Ownership: Bucket owner enforced**, so ACLs are off. Origin access control needs this.
+- **Block all public access: on**. Leave it on.
+- **Default encryption: SSE-S3**, so every object is encrypted at rest.
+
+Don't turn on **Static website hosting**. A website endpoint can only be a custom origin, which can't use origin access control.
+
+### Upload a page
+
+Save a small file called `index.html` on your computer, for example:
+
+```html
+<h1>Brightwater spring catalogue</h1>
+<p>Served through CloudFront.</p>
+```
+
+Open the bucket, choose **Upload**, add the file and choose **Upload**.
+
+### Create the distribution with origin access control
+
+Open **CloudFront** and choose **Create distribution**. The wizard changes often, so look for these choices:
+
+1. If it asks for a pricing plan, choose **pay-as-you-go**.
+2. As the origin, choose **Amazon S3** and pick your bucket from the list (the bucket's REST endpoint, `…s3.<region>.amazonaws.com`).
+3. For origin access, choose **origin access control** and create a new one with the default settings (sign requests).
+4. If it offers to **update the bucket policy** for you, accept.
+5. Skip the WAF security protections.
+6. Set the **default root object** to `index.html`, if the wizard asks; otherwise set it afterwards under **Settings**, **Edit**.
+
+Create the distribution. Its status shows **Deploying** for a few minutes.
+
+### Check the bucket policy
+
+Back in S3, open the bucket's **Permissions** tab. If the wizard updated the policy, it now has a statement like this (if not, copy the policy CloudFront shows on the origin's page and paste it here):
+
+```json
+{
+  "Effect": "Allow",
+  "Principal": { "Service": "cloudfront.amazonaws.com" },
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::your-bucket/*",
+  "Condition": { "StringEquals": { "AWS:SourceArn": "arn:aws:cloudfront::111122223333:distribution/EXXXXXXXXXXXX" } }
+}
+```
+
+The principal is the CloudFront service, and the condition allows only **your** distribution. Because the `AWS:SourceArn` is a fixed value, S3 doesn't count the policy as public, so Block Public Access stays on and the policy still works.
+
+### Test both URLs
+
+When the distribution's status is **Enabled** and deployed, copy its **distribution domain name** (`d…cloudfront.net`) and open it in a browser. You see the catalogue page.
+
+Then open the object in S3 and copy its **Object URL** (`your-bucket.s3.<region>.amazonaws.com/index.html`). Opening it returns **AccessDenied**: the only way in is through CloudFront.
+
+### Look at certificates (optional)
+
+Open **AWS Certificate Manager** and switch the Region to **US East (N. Virginia)**. A certificate for a CloudFront custom domain must be requested or imported there, whatever Region the bucket is in. Public certificates are free. Only request one if you own a domain and can add the DNS validation record; otherwise just note where it would go. The `cloudfront.net` domain already serves HTTPS with CloudFront's own certificate.
+
+## What this shows for the exam
+
+- **Origin access control** keeps the bucket private while CloudFront serves it. "Users must not access S3 directly" with CloudFront is OAC plus a bucket policy for the CloudFront service principal.
+- Block Public Access and CloudFront work together; you never need to make the bucket public.
+- **CloudFront** caches content at edge locations and serves it over HTTPS. A certificate for a custom domain must be in **us-east-1**.
+- A website endpoint origin can't use OAC; a REST endpoint origin can.
+- See lessons [1.2](/learn/1.2), [1.3](/learn/1.3) and [3.4](/learn/3.4).
+
+## Teardown
+
+### Disable and delete the distribution
+
+In CloudFront, select the distribution and choose **Disable**. A distribution must be disabled before it can be deleted. Wait until the **Last modified** column shows a new time (a few minutes), then select it again and choose **Delete**. If **Delete** isn't available yet, CloudFront is still propagating: wait and try again.
+
+### Delete the bucket and the origin access control
+
+In S3, select the bucket, choose **Empty** and confirm, then choose **Delete** and confirm. In CloudFront, open **Origin access** (under **Security**), select the origin access control you created and delete it. It can only be deleted once no distribution uses it.

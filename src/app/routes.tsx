@@ -19,6 +19,8 @@ const BuilderPage = lazy(() => import('../pages/BuilderPage'))
 const FlashcardsPage = lazy(() => import('../pages/FlashcardsPage'))
 const FlashcardReviewPage = lazy(() => import('../pages/FlashcardReviewPage'))
 const FlashcardDeckPage = lazy(() => import('../pages/FlashcardDeckPage'))
+const GuidePage = lazy(() => import('../pages/GuidePage'))
+const WalkthroughPage = lazy(() => import('../pages/WalkthroughPage'))
 
 export const routes: RouteObject[] = [
   {
@@ -43,6 +45,9 @@ export const routes: RouteObject[] = [
       { path: 'explore/builder/:scenarioId', element: <BuilderPage /> },
       { path: 'explore/drills', element: <DrillsPage /> },
       { path: 'explore/drills/:deckId', element: <DrillsPage /> },
+      { path: 'explore/walkthroughs', element: <WalkthroughPage /> },
+      { path: 'explore/walkthroughs/:walkthroughId', element: <WalkthroughPage /> },
+      { path: 'guides/:slug', element: <GuidePage /> },
       { path: 'flashcards', element: <FlashcardsPage /> },
       { path: 'flashcards/review', element: <FlashcardReviewPage /> },
       { path: 'flashcards/deck/:deckId', element: <FlashcardDeckPage /> },

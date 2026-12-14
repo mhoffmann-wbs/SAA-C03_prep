@@ -1,0 +1,249 @@
+export const meta = {
+  slug: 'cheat-sheet',
+  title: 'Cheat sheet',
+  updated: '2026-12-14',
+  summary:
+    'The design choices SAA-C03 questions turn on, one part per exam domain, collected from the 14 lessons. Read it the night before; each topic has a full lesson with its sources.',
+  links: [
+    { title: 'AWS Certified Solutions Architect – Associate (SAA-C03) exam guide', url: 'https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html' },
+    { title: 'IAM policy evaluation logic', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html' },
+    { title: 'Rotating AWS KMS keys', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html' },
+    { title: 'Amazon SQS message quotas', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html' },
+    { title: 'Lambda quotas', url: 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html' },
+    { title: 'Disaster recovery options in the cloud', url: 'https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html' },
+    { title: 'Amazon EBS General Purpose SSD volumes', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html' },
+    { title: 'Amazon S3 storage classes', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html' },
+    { title: 'Regional NAT gateways', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html' },
+    { title: 'Savings Plans types', url: 'https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html' },
+  ],
+}
+
+## How to read an SAA question
+
+Almost every option works. One misses a stated constraint ("no code changes", "survive a Regional outage", "within minutes"), and the qualifier decides between the rest: **LEAST operational overhead** → the most managed service; **MOST cost-effective** → the cheapest design that still meets every constraint; **MOST secure** → least privilege, encryption, private paths. The [exam-day guide](/guides/exam-day) has a full qualifier → pattern table.
+
+## 1. Design Secure Architectures (30%)
+
+### Access ([Lesson 1.1](/learn/1.1))
+
+- **Policy evaluation:** everything is denied by default; an explicit `Deny` in any policy always wins; an allow is needed in an identity-based or resource-based policy. **SCPs, RCPs, permissions boundaries and session policies only limit**, they never grant.
+
+| Guardrail | Applies to | Set by |
+|---|---|---|
+| SCP | every user and role in member accounts (including their root user), not the management account | Organizations |
+| RCP | resources in member accounts, whoever calls them, including outsiders | Organizations |
+| Permissions boundary | one user or role, to delegate safely | an IAM admin |
+| Session policy | one temporary session | the API call |
+
+- **Cross-account needs two sides:** a role's trust policy plus `sts:AssumeRole` on the caller; or a resource policy naming the other account plus the caller's own allow.
+- **Roles, not keys:** workloads on AWS use roles and STS temporary credentials. Role chaining caps a session at 1 hour. Never create root access keys.
+- **Root user:** MFA (enforced), more than one device, no access keys, used only for root-only tasks.
+- **Who signs in:** employees across many accounts → **IAM Identity Center** with your IdP. One account and an existing SAML IdP → IAM SAML federation. Customers of your app → **Cognito**.
+- **Directories:** AD Connector only proxies to on-premises AD; **AWS Managed Microsoft AD** is a real AD in AWS (Group Policy, LDAP, trusts).
+- **Multi-account fast with best-practice guardrails** → **Control Tower** (its preventive controls are SCPs and RCPs, detective ones Config rules, proactive ones CloudFormation hooks). A custom restriction → an SCP.
+
+### Workloads ([Lesson 1.2](/learn/1.2))
+
+| | Security group | Network ACL |
+|---|---|---|
+| Level | instance (ENI) | subnet |
+| State | stateful | stateless (allow return traffic and ephemeral ports) |
+| Rules | allow only | numbered allow and deny |
+| "Block one IP range" | can't | yes (or WAF for web traffic) |
+
+- **Endpoints:** **gateway** endpoints exist only for S3 and DynamoDB, cost nothing and work through a route table. Everything else is an **interface** endpoint (PrivateLink), billed per hour per AZ and per GB.
+- **NAT:** a public NAT gateway sits in a **public** subnet; one zonal NAT gateway per AZ for high availability, or a regional NAT gateway that spans the zones. Outbound-only IPv6 → egress-only internet gateway.
+- **Edge:** SQL injection or bad web requests → **WAF**. Volumetric DDoS → **Shield** (Standard free and automatic; Advanced adds the response team, cost protection and layer 7 help). Inspect VPC traffic with IPS → **Network Firewall**. Same rules in every account → **Firewall Manager** (needs Organizations and Config).
+- **Detect:** **GuardDuty** threats from logs; **Inspector** vulnerabilities in EC2, ECR images and Lambda; **Macie** sensitive data in S3.
+- **Secrets:** rotate database credentials automatically → **Secrets Manager**. Cheap configuration values → **Parameter Store** (SecureString has no rotation).
+- **Cognito:** user pool = sign-in and JWTs; identity pool = temporary AWS credentials.
+- **Hybrid links:** VPN is encrypted; **Direct Connect is private but not encrypted**. Dedicated and encrypted → Direct Connect plus a VPN, or MACsec.
+
+### Data ([Lesson 1.3](/learn/1.3))
+
+| KMS key | Control | Rotation | Cross-account |
+|---|---|---|---|
+| AWS owned | none, invisible | AWS's | no |
+| AWS managed | can't edit its policy | every year, automatic | no |
+| Customer managed | full: policy, rotation, disable, delete | optional, 90–2,560 days, or on demand | yes |
+
+- **Key policy first:** a KMS key needs its key policy to allow the principal (or enable IAM policies). AccessDenied on an SSE-KMS object usually means missing `kms:Decrypt` or `kms:GenerateDataKey`.
+- **Rotation doesn't re-encrypt** old data; KMS keeps the old material to decrypt it.
+- **S3 encryption:** SSE-S3 (default, on every new object), SSE-KMS (your key, audited), DSSE-KMS (two layers), SSE-C (your key on each request; disabled by default on new buckets), client-side (S3 never sees plaintext). Too many KMS requests → **S3 Bucket Key**.
+- **CloudHSM** only for single-tenant, dedicated HSMs you control. Otherwise KMS.
+- **ACM:** public certificates last 198 days; DNS-validated certificates in use renew themselves, imported ones don't. Certificates are Regional; **CloudFront needs its certificate in us-east-1**.
+- **Retention:** Object Lock **compliance mode** = nobody can delete, not even root; **governance mode** = users with bypass permission can. Both need versioning. A legal hold has no expiry.
+- **Replication is not a backup:** it's asynchronous, copies only new objects (Batch Replication for existing ones), needs versioning on both sides and copies mistakes too. Ransomware or deletion → versioning, Object Lock, AWS Backup with a locked vault.
+- **Pick by the verb:** find sensitive data → Macie; evaluate configuration → Config; download AWS's reports → Artifact; record API calls → CloudTrail.
+
+## 2. Design Resilient Architectures (26%)
+
+### Loose coupling and scaling ([Lesson 2.1](/learn/2.1))
+
+| Need | Service |
+|---|---|
+| a queue of work, each message handled once | **SQS** |
+| one message to many subscribers | **SNS** (to SQS queues for durable fan-out) |
+| route by event content, AWS service events, schedules | **EventBridge** |
+| an ordered stream with replay and several readers | **Kinesis Data Streams** |
+| an existing JMS or AMQP broker, no code change | **Amazon MQ** |
+| a multi-step workflow with retries and approvals | **Step Functions** (Standard up to a year, exactly once; Express up to 5 minutes, at least once) |
+
+- **SQS:** standard = highest throughput, at-least-once, best-effort order; **FIFO** = order and no duplicates. Processed twice → visibility timeout shorter than processing time. Empty receives → long polling (up to 20 s). Poison message → dead-letter queue with `maxReceiveCount`. Message over **1 MiB** → store it in S3 and send a pointer. Retention 4 days by default, 14 at most.
+- **Stateless servers:** sessions in ElastiCache or DynamoDB, not sticky sessions.
+- **Auto Scaling policies:** target tracking (keep CPU near 50%) is the default; step scaling for proportional response; **scheduled** for a known peak; **predictive** for recurring daily patterns or slow-starting instances. Queue workers scale on **backlog per instance**.
+- **Lambda** runs up to **30 minutes**; longer jobs → containers, Batch or Step Functions. ECS is the AWS-native orchestrator, EKS means Kubernetes, Fargate means no servers.
+- **Read replicas** scale reads (asynchronous, can lag); they don't add write capacity. Repeated reads of the same keys → a cache.
+
+### High availability and DR ([Lesson 2.2](/learn/2.2))
+
+- **No single points of failure:** at least two AZs, a load balancer with health checks, Auto Scaling, Multi-AZ databases. Multi-AZ survives an AZ, not a Region.
+
+| | Multi-AZ (instance) | Multi-AZ (cluster) | Read replica |
+|---|---|---|---|
+| Purpose | availability | availability and some reads | read scaling |
+| Replication | synchronous, one standby | semisynchronous, two standbys | asynchronous |
+| Readable | no | yes | yes |
+| Failover | automatic | automatic | promote by hand |
+
+| DR strategy | What runs in the recovery Region | RTO / RPO | Cost |
+|---|---|---|---|
+| Backup and restore | backups and templates only | slowest; RPO = time since the last backup | lowest |
+| Pilot light | live replicated data, compute off | within about an hour; small RPO | low |
+| Warm standby | a scaled-down working copy, always on | minutes | medium |
+| Multi-site active-active | full capacity serving users | near zero | highest |
+
+- **Pick the cheapest DR strategy that meets the RTO and RPO**, not the fastest.
+- **Route 53 routing:** latency (fastest Region), geolocation (legal or language), weighted (percent split), failover (active-passive), multivalue (several healthy answers, not a load balancer).
+- **Aurora Global Database** has one writer Region; **DynamoDB global tables** are multi-active (and can offer multi-Region strong consistency).
+- **No code changes allowed** → add resilience around the app (ALB, Auto Scaling group of one, Multi-AZ, EFS, Elastic Disaster Recovery).
+- Raise **Service Quotas** in the recovery Region before you need them. During failover prefer data-plane actions (health checks, pre-provisioned capacity) over control-plane calls.
+
+## 3. Design High-Performing Architectures (24%)
+
+### Storage ([Lesson 3.1](/learn/3.1))
+
+| Need | Answer |
+|---|---|
+| objects at any scale | S3 |
+| a disk for one instance | EBS (instance store for temporary data) |
+| files shared by many Linux instances | EFS |
+| Windows SMB shares, Active Directory permissions | FSx for Windows File Server |
+| on-premises apps keep using cloud storage, with a local cache | Storage Gateway |
+| copy or migrate data, once or on a schedule | DataSync |
+
+| EBS type | For |
+|---|---|
+| gp3 | most workloads; up to 80,000 IOPS and 2,000 MiB/s, IOPS set independently of size |
+| io2 | consistent sub-millisecond latency, very high IOPS, Multi-Attach |
+| st1 | large sequential reads (logs, ETL) |
+| sc1 | rarely read data |
+
+- HDD types can't boot an instance. Instance store loses its data on stop, termination or disk failure.
+- S3 serves at least 3,500 writes and 11,000 reads per second **per partitioned prefix**.
+
+### Compute ([Lesson 3.2](/learn/3.2))
+
+- **Shape of the work:** EC2 for control of the machine; ECS or EKS (on Fargate or EC2) for containers; Lambda for short event-driven code; **Batch** for many queued jobs; **EMR** for Spark or Hadoop.
+- **Scale on the bottleneck:** ALB request count per target, average CPU, or queue backlog per instance.
+- **Placement groups:** cluster = lowest latency, one AZ; spread = separate hardware, up to 7 instances per AZ; partition = groups of racks for large distributed systems.
+- **Lambda:** memory sets CPU (about one vCPU at 1,769 MB). **Reserved** concurrency caps and protects a function (free); **provisioned** concurrency removes cold starts (billed).
+
+### Databases ([Lesson 3.3](/learn/3.3))
+
+- **By access pattern:** joins and transactions → RDS or Aurora; key-value at any scale → DynamoDB; read-heavy → a cache in front.
+- **Writes are the bottleneck** → replicas don't help: scale up, spread writes (DynamoDB), or buffer with a queue. Connection storms → **RDS Proxy** (same VPC as the database).
+- **DynamoDB capacity:** **on-demand** is the default and recommended mode, for unknown or spiky load; **provisioned** with auto scaling for steady load. Reads round up to 4 KB, writes to 1 KB; eventually consistent reads cost half, transactional double.
+- **DAX** = DynamoDB only, minimal code change, microseconds, eventually consistent reads. **ElastiCache** = any database, needs app code. Highly available cache → Valkey or Redis OSS, not Memcached.
+- **Caching strategies:** lazy loading can be stale (add a TTL); write-through is always current.
+- **Changing engine** → convert the schema (DMS Schema Conversion or SCT), then move the data with DMS.
+- Aurora Serverless v2 can scale to 0 ACUs with auto-pause; v1 is gone.
+
+### Networks ([Lesson 3.4](/learn/3.4))
+
+| Load balancer | For |
+|---|---|
+| ALB | HTTP/HTTPS, routing by path, host or header, Lambda targets |
+| NLB | TCP, UDP, TLS, static IP per zone, extreme throughput |
+| GWLB | sending traffic through third-party appliances |
+
+- **CloudFront** caches HTTP content at the edge; **Global Accelerator** routes TCP/UDP over the AWS network to healthy endpoints with static IPs and no cache. CloudFront can also give Anycast static IPs, so the protocol or the caching need decides.
+- **Peering isn't transitive**, and overlapping CIDRs can't peer. Many VPCs plus on premises → **Transit Gateway**. Expose one service to many VPCs, even with overlapping ranges → **PrivateLink**.
+- **Direct Connect** takes weeks to order; "this week" → Site-to-Site VPN, which is also the usual backup path. A VPN tunnel carries up to 1.25 Gbps, or 5 Gbps as a large-bandwidth tunnel on a transit gateway.
+- **CIDR:** VPCs from /16 to /28, five addresses reserved per subnet. Plan non-overlapping ranges up front.
+- Cross-zone load balancing is on for ALB, off by default for NLB and GWLB.
+
+### Ingestion and analytics ([Lesson 3.5](/learn/3.5))
+
+| Need | Answer |
+|---|---|
+| custom real-time processing, replay, several consumers | Kinesis Data Streams |
+| deliver a stream to S3, Redshift or OpenSearch with no code | Amazon Data Firehose |
+| "Kafka" | MSK |
+| partners upload over SFTP | Transfer Family |
+| huge data and a link that can't carry it in time | a Snow Family device |
+| serverless ETL, a catalog of schemas | Glue (crawler → Data Catalog → ETL job) |
+| column-level permissions on the data lake | Lake Formation |
+| ad-hoc SQL on S3 | Athena |
+| Spark or Hadoop | EMR |
+| many BI users, repeated complex queries | Redshift |
+| dashboards | Quick Sight |
+
+- **Kinesis shard:** 1 MB or 1,000 records per second of writes. Size for both and take the larger.
+- **Parquet** beats CSV: less scanned, faster, cheaper. One-off conversion → Athena CTAS; recurring → a Glue job.
+- Nightly or daily means batch, not streaming.
+
+## 4. Design Cost-Optimized Architectures (20%)
+
+### Cost tools ([Lesson 4.1](/learn/4.1))
+
+- Analyze past spend and forecast → **Cost Explorer**. Alert or act at a threshold → **Budgets**. Every line item, queried with Athena → **CUR 2.0** through Data Exports.
+- Tags count for cost reports only after they're **activated as cost allocation tags** in the management account.
+
+### Storage cost ([Lesson 4.1](/learn/4.1))
+
+| S3 class | Use when | Catch |
+|---|---|---|
+| Standard | frequently read | none |
+| Intelligent-Tiering | unknown or changing access | small monitoring fee, no retrieval fees |
+| Standard-IA / One Zone-IA | read rarely, needed fast | retrieval fees, 30-day minimum; One Zone-IA loses an AZ's copy |
+| Glacier Instant Retrieval | archive read in milliseconds | 90-day minimum |
+| Glacier Flexible Retrieval | archive, minutes to hours | restore needed, 90-day minimum |
+| Glacier Deep Archive | archive, hours up to about two days | 180-day minimum |
+
+- **Lifecycle rules** move objects down and delete them; they skip objects under 128 KB by default. Abort incomplete multipart uploads.
+- **gp2 → gp3** is the easy EBS win (cheaper, no downtime). EBS can't shrink; unattached volumes still bill.
+
+### Compute cost ([Lesson 4.2](/learn/4.2))
+
+- **Right-size first** (Compute Optimizer), **then commit**.
+- **Savings Plans: four types** (Compute, EC2 Instance, Database, SageMaker AI). Compute Savings Plans cover EC2, Fargate and Lambda across families and Regions. Savings Plans don't reserve capacity: add a Capacity Reservation or a zonal RI for that.
+- **Reserved Instances:** Standard = bigger discount, can be sold; Convertible = can be exchanged. Regional RIs are flexible, zonal RIs reserve capacity.
+- **Spot:** two-minute notice; for batch, stateless and fault-tolerant work. Diversify types and AZs, use `price-capacity-optimized`.
+- **Dedicated Hosts** are for licences and compliance, not savings.
+- Low, spiky work → Lambda; steady and long-running → EC2 with a Savings Plan. Switch non-production off out of hours.
+
+### Database cost ([Lesson 4.3](/learn/4.3))
+
+- DynamoDB: on-demand for unpredictable load; provisioned plus reserved capacity for steady load.
+- Aurora Serverless v2 wins for variable or idle-heavy load; busy all day → provisioned with a commitment.
+- **Aurora I/O-Optimized** pays off when I/O is about 25% or more of Aurora spend.
+- A cache is cheaper than a replica for repeated reads. RDS Proxy is an extra cost won back by a smaller instance.
+- Backups: retention drives cost (automated 0–35 days); manual snapshots stay until deleted. Moving off a commercial engine removes the licence fee.
+
+### Network cost ([Lesson 4.4](/learn/4.4))
+
+| Traffic | Charged? |
+|---|---|
+| into AWS from the internet | free |
+| within one AZ on private IPs | free |
+| to S3 or DynamoDB through a gateway endpoint, same Region | free |
+| across AZs | charged each way |
+| out to the internet | charged after the first 100 GB a month |
+| through a NAT gateway | hourly plus per GB processed |
+
+- Heavy private-subnet traffic to S3 → a **gateway endpoint**, not a NAT gateway.
+- One shared NAT gateway is cheaper on hours but adds cross-AZ charges and a single point of failure; production uses one per AZ, or a regional NAT gateway.
+- Few VPCs with heavy traffic → peering (no hourly fee); many VPCs → Transit Gateway (attachment hours and per-GB).
+- **Direct Connect** pays off for steady, large flows; a VPN is cheaper for small traffic. Beyond one VPN tunnel's bandwidth → ECMP on a Transit Gateway (needs dynamic routing).
+- Serve repeat content from **CloudFront** (origin-to-CloudFront transfer is free); throttle clients with API Gateway usage plans.

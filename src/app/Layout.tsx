@@ -10,6 +10,8 @@ const NAV_GROUPS: { id: string; label: string; links: NavEntry[] }[] = [
     label: 'Learn',
     links: [
       { to: '/learn', label: 'Lessons' },
+      { to: '/guides/cheat-sheet', label: 'Cheat sheet' },
+      { to: '/guides/exam-day', label: 'Exam day' },
     ],
   },
   {
@@ -32,6 +34,7 @@ const NAV_GROUPS: { id: string; label: string; links: NavEntry[] }[] = [
       { to: '/explore/builder', label: 'Architecture builder' },
       { to: '/explore/drills', label: 'Service drills' },
       { to: '/services', label: 'Service catalog' },
+      { to: '/explore/walkthroughs', label: 'Walkthroughs' },
     ],
   },
 ]

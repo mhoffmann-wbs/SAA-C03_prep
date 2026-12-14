@@ -1,0 +1,95 @@
+export const meta = {
+  id: 'backup',
+  title: 'Back up and restore a DynamoDB table',
+  summary: 'Protect a DynamoDB table with an AWS Backup plan and an on-demand backup, delete data by mistake, restore the backup to a new table, and get the data back.',
+  updated: '2026-12-14',
+  tasks: ['1.3', '2.2'],
+  minutes: 30,
+  cost: 'A fraction of a cent. A table of a few items is far inside DynamoDB’s free storage, and AWS Backup charges only for the backup storage you use and the data you restore, with no minimum fee, so a backup of a few kilobytes costs next to nothing.',
+  stayCheap: 'Keep the table tiny, use the on-demand capacity mode, don’t add cold storage or cross-Region copies to the backup rule, and delete the backup plan in the teardown so it stops making daily backups.',
+  steps: [
+    'Create a table with a few items',
+    'Create a backup vault',
+    'Create a backup plan',
+    'Run an on-demand backup',
+    'Delete an item by mistake',
+    'Restore to a new table',
+    'Delete the backup plan',
+    'Delete the recovery points and the vault',
+    'Delete both tables',
+  ],
+  links: [
+    { title: 'AWS Backup: create an on-demand backup', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/recov-point-create-on-demand-backup.html' },
+    { title: 'AWS Backup: restore a DynamoDB table', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-dynamodb.html' },
+    { title: 'AWS Backup: create a backup plan', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html' },
+    { title: 'AWS Backup: advanced DynamoDB backup', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/advanced-ddb-backup.html' },
+    { title: 'AWS Backup: delete backups', url: 'https://docs.aws.amazon.com/aws-backup/latest/devguide/deleting-backups.html' },
+    { title: 'AWS Backup pricing', url: 'https://aws.amazon.com/backup/pricing/' },
+    { title: 'Amazon DynamoDB pricing', url: 'https://aws.amazon.com/dynamodb/pricing/' },
+  ],
+}
+
+## Before you start
+
+- An AWS account and a sign-in that may manage DynamoDB, AWS Backup and IAM roles. Do everything in one Region.
+- Brightwater keeps its gift-card balances in DynamoDB. Noor Haddad's question after a near miss in another team: "If someone deletes the wrong item at 3 p.m., what do we get back, and how?" Aiko Tanaka wants the backups kept apart from the table, under rules nobody can quietly change.
+
+## Steps
+
+### Create a table with a few items
+
+Open **DynamoDB** and choose **Create table**. Name it `bw-gift-cards` with the partition key `cardId` (String). Under **Table settings** choose **Customize settings** and make sure the capacity mode is **On-demand**, then create the table.
+
+When it is **Active**, choose **Explore items**, then **Create item**, and add three items, such as `GC-100`, `GC-101` and `GC-102`, each with a Number attribute `balance` (for example 50, 25 and 100).
+
+### Create a backup vault
+
+Open **AWS Backup**, choose **Backup vaults**, then **Create backup vault**. Name it `bw-walkthrough-vault` and keep the default encryption key. A vault is where recovery points are stored, separate from the table: deleting the table doesn't delete its backups. (In production, Aiko would also add Vault Lock so nobody can delete backups early.)
+
+### Create a backup plan
+
+Choose **Backup plans**, then **Create backup plan**, and **Build a new plan**:
+
+1. Plan name `bw-daily`.
+2. One backup rule: name `daily`, vault `bw-walkthrough-vault`, frequency **Daily**, and a short retention such as **7 days**. Leave cold storage and copies to other Regions off.
+3. Create the plan, then **Assign resources**: name the assignment `bw-tables`, keep the **default role**, and include the resource type **DynamoDB** with the table `bw-gift-cards`.
+
+The plan now backs up the table every day and deletes each backup after its retention period, with no scripts to maintain.
+
+### Run an on-demand backup
+
+The plan's first backup runs in its next window, so take one now. Choose **Protected resources**, then **Create on-demand backup**: resource type **DynamoDB**, table `bw-gift-cards`, **Create backup now**, vault `bw-walkthrough-vault`, a short retention, and the **default role**. Create it.
+
+Choose **Jobs**. After a few minutes the backup job shows **Completed**. Making a DynamoDB backup in AWS Backup opts the account in to its advanced DynamoDB features, which is why these backups are managed (and later deleted) in AWS Backup, not in DynamoDB.
+
+### Delete an item by mistake
+
+In DynamoDB, open `bw-gift-cards`, choose **Explore items**, select `GC-101` and delete it. Imagine this was a script bug at 3 p.m.
+
+### Restore to a new table
+
+In AWS Backup, open `bw-walkthrough-vault`, select the recovery point for `bw-gift-cards`, and choose **Restore**. Enter the **new table name** `bw-gift-cards-restored`, keep the default role, and restore. A DynamoDB restore always creates a new table; it never overwrites the existing one.
+
+When the restore job under **Jobs** shows **Completed**, open `bw-gift-cards-restored` in DynamoDB. `GC-101` is there with its balance. In a real incident you'd copy the missing item back, or point the application at the restored table.
+
+## What this shows for the exam
+
+- **AWS Backup** centralizes backup schedules and retention across services (DynamoDB, EBS, RDS, EFS and more) in **backup plans**, and stores recovery points in **vaults**.
+- A restore creates a **new** resource. Your RPO is the time since the last backup: here up to a day for the daily plan.
+- **Replication is not a backup.** A deleted item would be deleted in a replica too; a point-in-time backup brings it back. DynamoDB's own point-in-time recovery is the other way to restore to any second in its retention window.
+- A separate vault, and Vault Lock, protect backups from accidental or malicious deletion.
+- See lessons [1.3](/learn/1.3) and [2.2](/learn/2.2).
+
+## Teardown
+
+### Delete the backup plan
+
+In AWS Backup, open **Backup plans**, select `bw-daily` and delete it (delete its resource assignment first if the console asks). This stops new daily backups.
+
+### Delete the recovery points and the vault
+
+Open `bw-walkthrough-vault`, select every recovery point, choose **Actions**, then **Delete**, and type `delete` to confirm. Recovery points keep costing money until they are deleted, even after they expire. When the vault is empty, delete the vault too.
+
+### Delete both tables
+
+In DynamoDB, choose **Tables**, select `bw-gift-cards` and `bw-gift-cards-restored`, choose **Delete**, and confirm. If the dialog offers to create a final backup, untick it.

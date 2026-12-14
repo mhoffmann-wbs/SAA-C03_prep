@@ -1,0 +1,112 @@
+export const meta = {
+  id: 'decoupling',
+  title: 'SQS to Lambda with a dead-letter queue',
+  summary: 'Put a queue between the shop and the order worker, process messages with a Lambda function, then send a poison message and watch it land in the dead-letter queue instead of blocking the queue forever.',
+  updated: '2026-12-14',
+  tasks: ['2.1', '3.2'],
+  minutes: 30,
+  cost: 'Nothing in practice. SQS gives every account 1 million requests a month free, and Lambda 1 million requests and 400,000 GB-seconds. A few kilobytes of CloudWatch Logs cost a fraction of a cent.',
+  stayCheap: 'Do the teardown when you finish: while the trigger exists, Lambda keeps polling the queue, and every poll is an SQS request. It stays within the free requests for hours, but there is no reason to leave it running.',
+  steps: [
+    'Create the dead-letter queue',
+    'Create the order queue',
+    'Create the function',
+    'Connect the queue to the function',
+    'Send a good message',
+    'Send a poison message',
+    'Delete the function and its logs',
+    'Delete the queues and the role',
+  ],
+  links: [
+    { title: 'Using Lambda with Amazon SQS', url: 'https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html' },
+    { title: 'Configuring an SQS event source mapping', url: 'https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html' },
+    { title: 'Handling errors for an SQS event source in Lambda', url: 'https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html' },
+    { title: 'Configure Lambda function timeout', url: 'https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html' },
+    { title: 'Amazon SQS pricing', url: 'https://aws.amazon.com/sqs/pricing/' },
+    { title: 'AWS Lambda pricing', url: 'https://aws.amazon.com/lambda/pricing/' },
+  ],
+}
+
+## Before you start
+
+- An AWS account and a sign-in that may manage SQS, Lambda, IAM roles and CloudWatch Logs. Do everything in one Region.
+- During the last flash sale, Brightwater's shop called the order service directly, and when the order service slowed down, checkout failed. Jonas Feld wants a queue between them, so the shop only has to drop an order in and move on. Rafael Ortiz adds one more worry: a single malformed order must not jam the queue for everyone else.
+
+## Steps
+
+### Create the dead-letter queue
+
+Open **Simple Queue Service** and choose **Create queue**. Keep the type **Standard**, name it `bw-orders-dlq`, keep the defaults and create it. This queue only collects messages that failed too often.
+
+### Create the order queue
+
+Choose **Create queue** again: **Standard**, name `bw-orders`.
+
+- Keep the **visibility timeout** at 30 seconds. While a consumer works on a message, the message is hidden from other consumers for this long; if it isn't deleted by then, it becomes visible again and is retried.
+- Under **Dead-letter queue**, choose **Enabled**, pick `bw-orders-dlq`, and set **Maximum receives** to `5`. After five failed receives, SQS moves the message to the dead-letter queue. (For Lambda, AWS recommends at least 5, so that throttling alone doesn't send good messages there.)
+
+Create the queue.
+
+### Create the function
+
+Open **Lambda** and choose **Create function**:
+
+1. **Author from scratch**, name `bw-order-worker`, runtime **Python** (the latest version offered).
+2. Under **Change default execution role**, choose **Create a new role from AWS policy templates**, name it `bw-order-worker-role`, and pick the template **Amazon SQS poller permissions**. Lambda needs these to read from and delete in the queue.
+3. Create the function, then replace the code with this and choose **Deploy**:
+
+```python
+import json
+
+def lambda_handler(event, context):
+    for record in event["Records"]:
+        order = json.loads(record["body"])
+        if "sku" not in order:
+            raise ValueError("Order has no sku")
+        print(f"Packed order {order['id']}: {order['sku']}")
+```
+
+The function's timeout is 3 seconds by default, which is plenty here. A function's timeout must not be longer than the queue's visibility timeout, and AWS recommends a visibility timeout of at least six times the function timeout.
+
+### Connect the queue to the function
+
+On the function page choose **Add trigger**, pick **SQS**, choose `bw-orders`, keep a batch size of 10, keep **Activate trigger** ticked, and add it. Lambda now polls the queue and invokes the function with batches of messages. When the function succeeds, Lambda deletes the messages; when it fails, they become visible again after the visibility timeout.
+
+### Send a good message
+
+Back in SQS, open `bw-orders` and choose **Send and receive messages**. Send this body:
+
+```json
+{ "id": "BW-1001", "sku": "tent-2p" }
+```
+
+In Lambda, open the **Monitor** tab and choose **View CloudWatch logs**. Within a minute the newest log stream shows `Packed order BW-1001: tent-2p`. The queue is empty again: the message was processed and deleted.
+
+### Send a poison message
+
+Send a second message that the function can't handle:
+
+```json
+{ "id": "BW-1002" }
+```
+
+The logs now show a `ValueError` every 30 seconds or so: the message fails, becomes visible after the visibility timeout, and is retried. After the fifth receive, open `bw-orders-dlq` and choose **Send and receive messages**, then **Poll for messages**. The bad order is there, and `bw-orders` is clear for everything else. Send another good message to check that orders still flow.
+
+## What this shows for the exam
+
+- **A queue decouples** the producer from the consumer: the shop keeps taking orders even when the worker is slow or down, and the backlog waits in SQS.
+- **Visibility timeout**: a message processed twice usually means the timeout is shorter than the processing time.
+- A **dead-letter queue** with a maximum receive count catches poison messages so they don't retry forever.
+- **Standard queues** deliver at least once, so consumers should be idempotent. Use FIFO when order or exactly-once processing matters.
+- Lambda **polls** the queue for you through an event source mapping. With `ReportBatchItemFailures`, only the failed messages in a batch are retried instead of the whole batch.
+- See lessons [2.1](/learn/2.1) and [3.2](/learn/3.2).
+
+## Teardown
+
+### Delete the function and its logs
+
+In Lambda, select `bw-order-worker`, choose **Actions**, then **Delete**, and confirm; its SQS trigger goes with it. Then open **CloudWatch**, choose **Log groups**, select `/aws/lambda/bw-order-worker` and delete it.
+
+### Delete the queues and the role
+
+In SQS, delete `bw-orders`, then `bw-orders-dlq` (type `confirm` for each). In **IAM**, choose **Roles**, find `bw-order-worker-role`, and delete it. Lambda may also have created a policy whose name starts with `AWSLambdaSQSPollerExecutionRole-`; delete it under **Policies**.

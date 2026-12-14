@@ -1,0 +1,130 @@
+export const meta = {
+  id: 'auto-scaling',
+  title: 'Self-healing web servers behind an ALB',
+  summary: 'Run two web servers in an Auto Scaling group across two Availability Zones behind an Application Load Balancer, terminate one by hand, and watch the group replace it while the site stays up.',
+  updated: '2026-12-14',
+  tasks: ['2.1', '2.2', '3.2'],
+  minutes: 45,
+  cost: 'About 0.10 to 0.15 USD if you finish within an hour: the load balancer (0.0225 USD an hour plus a tiny LCU charge in US East), two small instances (paid from Free Tier credits for eligible types on a new account, otherwise the On-Demand rate), and 0.005 USD an hour for each public IPv4 address the instances and load balancer use.',
+  stayCheap: 'Use a Free Tier eligible type such as t3.micro, keep the group at two instances, and do the teardown in the same session: the load balancer bills every hour it exists, and the group relaunches any instance you terminate until you delete the group itself.',
+  steps: [
+    'Create two security groups',
+    'Create a launch template',
+    'Create a target group and a load balancer',
+    'Create the Auto Scaling group',
+    'Visit the site',
+    'Terminate an instance',
+    'Delete the Auto Scaling group',
+    'Delete the launch template',
+    'Delete the load balancer and target group',
+    'Delete the security groups',
+  ],
+  links: [
+    { title: 'Health checks for instances in an Auto Scaling group', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html' },
+    { title: 'Tutorial: set up a scaled and load-balanced application', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/tutorial-ec2-auto-scaling-load-balancer.html' },
+    { title: 'Attach a load balancer to your Auto Scaling group', url: 'https://docs.aws.amazon.com/autoscaling/ec2/userguide/attach-load-balancer-asg.html' },
+    { title: 'Amazon EC2: Free Tier usage', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html' },
+    { title: 'Elastic Load Balancing pricing', url: 'https://aws.amazon.com/elasticloadbalancing/pricing/' },
+    { title: 'Amazon VPC pricing (public IPv4 addresses)', url: 'https://aws.amazon.com/vpc/pricing/' },
+  ],
+}
+
+## Before you start
+
+- An AWS account and a sign-in that may manage EC2, Auto Scaling and load balancers. Use a Region whose **default VPC** still exists; it has a public subnet in every zone, which keeps this walkthrough simple. (In production the instances would sit in private subnets, with only the load balancer public.)
+- On a new account's Free plan, charges come out of your credits.
+- Noor Haddad, Brightwater's CTO, remembers last year's flash sale, when one server died and the shop went with it. Jonas Feld's design: no single server, two zones, and anything that fails gets replaced without anyone being paged.
+
+## Steps
+
+### Create two security groups
+
+Open **EC2** and choose **Security Groups**, then **Create security group**, twice, both in the default VPC:
+
+1. `bw-alb-sg`: one inbound rule, **HTTP** from **Anywhere-IPv4**.
+2. `bw-web-sg`: one inbound rule, **HTTP** with the source set to the security group `bw-alb-sg`.
+
+The web servers now accept traffic only from the load balancer, never directly from the internet. Referencing a security group instead of an IP range is the usual pattern between tiers.
+
+### Create a launch template
+
+Choose **Launch Templates**, then **Create launch template**:
+
+1. Name: `bw-web`. Tick the box for **Auto Scaling guidance**.
+2. Image: **Amazon Linux** (the latest Amazon Linux 2023).
+3. Instance type: a **Free tier eligible** type such as `t3.micro`.
+4. Key pair: don't include one; you won't log in.
+5. Security groups: `bw-web-sg`.
+6. Under **Advanced details**, paste this into **User data**:
+
+```bash
+#!/bin/bash
+dnf install -y httpd
+echo "<h1>Brightwater</h1><p>Served by $(hostname -f)</p>" > /var/www/html/index.html
+systemctl enable --now httpd
+```
+
+Create the template. It's only a recipe: nothing runs yet.
+
+### Create a target group and a load balancer
+
+Choose **Target Groups**, then **Create target group**: type **Instances**, name `bw-web-tg`, protocol **HTTP** port **80**, the default VPC, and the default health check path `/`. Don't register any targets: the Auto Scaling group will do that. Create it.
+
+Then choose **Load Balancers**, **Create load balancer**, **Application Load Balancer**:
+
+1. Name `bw-alb`, **Internet-facing**, IPv4.
+2. Under **Network mapping**, tick at least **two Availability Zones**.
+3. Security group: `bw-alb-sg` only (remove the default group).
+4. Listener **HTTP:80**, forwarding to `bw-web-tg`.
+
+Create it. It takes a few minutes to become **Active**.
+
+### Create the Auto Scaling group
+
+Choose **Auto Scaling Groups**, then **Create Auto Scaling group**:
+
+1. Name `bw-web-asg`, launch template `bw-web`.
+2. Network: the default VPC and subnets in at least **two zones**.
+3. Load balancing: **Attach to an existing load balancer**, then choose `bw-web-tg` from your target groups.
+4. Health checks: **Turn on Elastic Load Balancing health checks**. By default the group only checks whether the EC2 instance itself is running; with this on, it also replaces an instance the load balancer marks unhealthy, for example because the web server stopped.
+5. Group size: desired **2**, minimum **2**, maximum **2**. No scaling policy.
+6. Skip notifications, add a tag `project` = `walkthroughs`, and create the group.
+
+Within a few minutes, the group's **Instance management** tab shows two instances in two different zones, and the target group shows both as **healthy**.
+
+### Visit the site
+
+Copy the load balancer's **DNS name** and open it in a browser. Reload a few times: the hostname on the page changes as the load balancer spreads requests across both instances.
+
+### Terminate an instance
+
+In **Instances**, select one of the two `bw-web` instances, choose **Instance state**, then **Terminate (delete) instance**. Keep reloading the site: it stays up, served by the remaining instance.
+
+Open the group's **Activity** tab. Within a minute or two you'll see an entry for the termination and then one launching a replacement, because the group keeps its **desired capacity**. Once the new instance passes its health checks, the target group shows two healthy targets again.
+
+## What this shows for the exam
+
+- An **Auto Scaling group across two zones behind a load balancer** removes the single server as a point of failure, and replaces failed instances on its own.
+- Turn on **ELB health checks** in the group, so an instance that runs but doesn't serve gets replaced too.
+- Instances should be **stateless**: any one can be replaced at any time, so sessions and uploads belong in a shared store.
+- A security group can allow traffic from **another security group**, the usual way to lock a tier to the one in front of it.
+- Here the group was fixed at two. A target tracking policy (for example, ALB request count per target) would let it grow for a flash sale.
+- See lessons [2.1](/learn/2.1), [2.2](/learn/2.2) and [3.2](/learn/3.2).
+
+## Teardown
+
+### Delete the Auto Scaling group
+
+Select `bw-web-asg`, choose **Actions**, then **Delete**, and type `delete`. Deleting the group terminates its instances; it takes a few minutes. Delete the group **before** anything else, or it keeps launching replacements.
+
+### Delete the launch template
+
+Choose **Launch Templates**, select `bw-web`, choose **Actions**, then **Delete template**.
+
+### Delete the load balancer and target group
+
+Choose **Load Balancers**, select `bw-alb`, choose **Actions**, then **Delete load balancer**, and confirm. Then choose **Target Groups**, select `bw-web-tg` and delete it. The load balancer is the part that bills by the hour, so check that it's gone.
+
+### Delete the security groups
+
+When the instances show **Terminated**, choose **Security Groups**, delete `bw-web-sg` first (it refers to the other group), then `bw-alb-sg`. A group still used by an instance, a load balancer or another group's rule can't be deleted, so if one refuses, wait a minute and try again.

@@ -9,6 +9,7 @@ import { LESSONS } from '../content/lessons'
 import { SCENARIOS, scenarioTasks } from '../content/builder'
 import { COMPARATORS, compareTasks } from '../content/compare'
 import { SIMS, simTasks } from '../content/sims'
+import { WALKTHROUGHS } from '../content/walkthroughs'
 import { lessonComponents, slug } from '../lessons/components'
 import { setLessonRead, useProgress } from '../progress/store'
 
@@ -172,6 +173,11 @@ function LessonView({ taskId }: { taskId: string }) {
         {SCENARIOS.filter((s) => scenarioTasks(s).includes(taskId)).map((s) => (
           <Link key={s.id} to={`/explore/builder/${s.id}`} className="rounded border px-4 py-2">
             Build: {s.title}
+          </Link>
+        ))}
+        {WALKTHROUGHS.filter((w) => w.meta.tasks.includes(taskId)).map(({ meta }) => (
+          <Link key={meta.id} to={`/explore/walkthroughs/${meta.id}`} className="rounded border px-4 py-2">
+            Walkthrough: {meta.title}
           </Link>
         ))}
       </footer>

@@ -1,0 +1,86 @@
+export const meta = {
+  id: 'vpc',
+  title: 'A two-tier VPC with an S3 gateway endpoint',
+  summary: 'Build a VPC across two Availability Zones with public and private subnets, give the private subnets a free path to S3 through a gateway endpoint instead of a NAT gateway, then read the route tables that make it work.',
+  updated: '2026-12-14',
+  tasks: ['1.2', '3.4', '4.4'],
+  minutes: 20,
+  cost: 'Nothing. A VPC, its subnets, route tables, internet gateway, security groups, network ACLs and gateway endpoints have no charge. Only the NAT gateway the wizard offers would cost money, and this walkthrough turns it off.',
+  stayCheap: 'In the VPC wizard set NAT gateways to None and don’t add interface endpoints. A NAT gateway bills by the hour plus every gigabyte it processes, and an interface endpoint bills per hour in each zone.',
+  steps: [
+    'Create the VPC with the wizard',
+    'Read the public route table',
+    'Read the private route table',
+    'Compare security groups and network ACLs',
+    'Delete the gateway endpoint',
+    'Delete the VPC',
+  ],
+  links: [
+    { title: 'Amazon VPC: create a VPC', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/create-vpc.html' },
+    { title: 'Gateway endpoints for Amazon S3', url: 'https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html' },
+    { title: 'Amazon VPC pricing', url: 'https://aws.amazon.com/vpc/pricing/' },
+    { title: 'AWS Free Tier and account plans', url: 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html' },
+  ],
+}
+
+## Before you start
+
+- An AWS account and a sign-in that may manage Amazon VPC. Use any Region.
+- On a new account's Free plan, any charges come out of your credits; this walkthrough has none. A [budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) with an email alert is a good safety net for the others.
+- Jonas Feld, Brightwater's platform lead, wants the new order service in a VPC that survives the loss of one Availability Zone. Its private servers must read product images from S3, and Bea Kowalski from FinOps has asked why last month's bill had so much NAT gateway data processing in it.
+
+## Steps
+
+### Create the VPC with the wizard
+
+Open **VPC**, choose **Create VPC**, and pick **VPC and more**. The preview on the right draws what you are about to build.
+
+1. Name tag: `brightwater` (the wizard puts it in front of every resource's name).
+2. IPv4 CIDR block: keep `10.0.0.0/16`. In a real design you'd pick a range that doesn't overlap your other VPCs or your data centre, because overlapping ranges can't be peered or routed.
+3. **Number of Availability Zones**: 2. **Number of public subnets**: 2. **Number of private subnets**: 2.
+4. **NAT gateways**: **None**.
+5. **VPC endpoints**: **S3 Gateway**.
+6. Choose **Create VPC**. It takes a few seconds.
+
+You now have one subnet of each tier in each zone, an internet gateway, and route tables that tie them together.
+
+### Read the public route table
+
+Choose **Route tables** and open the one whose name contains `public`. Under **Routes**:
+
+- `10.0.0.0/16` → `local`: every subnet in the VPC can reach every other one.
+- `0.0.0.0/0` → `igw-…`: everything else goes to the internet gateway.
+
+That second route is what makes a subnet **public**. Under **Subnet associations** you'll see both public subnets.
+
+### Read the private route table
+
+Open a route table whose name contains `private`. There is **no** `0.0.0.0/0` route, so instances here can't reach the internet, and the internet can't reach them. There is a route whose destination is a **prefix list** (`pl-…`, the S3 address ranges for this Region) and whose target is the gateway endpoint (`vpce-…`).
+
+That route sends S3 traffic from the private subnets to S3 over the AWS network, at no charge. Without it, the usual design is a NAT gateway in a public subnet, which bills hourly plus per gigabyte processed. For heavy S3 traffic that per-gigabyte charge is exactly the cost Bea found.
+
+Choose **Endpoints** and open the endpoint. Its type is **Gateway**, and its **Policy** tab shows a policy that allows full access. In production you'd narrow it to Brightwater's buckets.
+
+### Compare security groups and network ACLs
+
+Choose **Security groups** and open the default group of the `brightwater` VPC. Its inbound rule allows traffic from members of the same group, and its outbound rule allows everything. Security groups only have allow rules and are **stateful**: replies to allowed traffic are let back in automatically.
+
+Then choose **Network ACLs** and open the VPC's default ACL. It has numbered rules, ending with a `*` rule that **denies**. Network ACLs apply to whole subnets, are evaluated in number order, can deny, and are **stateless**, so return traffic needs its own rule.
+
+## What this shows for the exam
+
+- A subnet is public because its route table sends `0.0.0.0/0` to an internet gateway, not because of its name.
+- High availability starts with subnets in at least two zones, one per tier.
+- **Gateway endpoints** exist only for S3 and DynamoDB, cost nothing and work through a route table entry. "Private subnet to S3, MOST cost-effective" is a gateway endpoint, not a NAT gateway or an interface endpoint.
+- Security groups: instance level, stateful, allow only. Network ACLs: subnet level, stateless, allow and deny.
+- See lessons [1.2](/learn/1.2), [3.4](/learn/3.4) and [4.4](/learn/4.4).
+
+## Teardown
+
+### Delete the gateway endpoint
+
+Choose **Endpoints**, select the `brightwater` S3 endpoint, choose **Actions**, then **Delete VPC endpoints**, and confirm. It costs nothing, but deleting it first leaves nothing attached to the VPC's route tables.
+
+### Delete the VPC
+
+Choose **Your VPCs**, select `brightwater-vpc`, choose **Actions**, then **Delete VPC**. The dialog lists what will be deleted with it: the subnets, route tables, internet gateway, security groups and network ACL. Type `delete` and confirm. Don't delete your Region's **default** VPC by mistake: it's the one marked **Default VPC: Yes**.

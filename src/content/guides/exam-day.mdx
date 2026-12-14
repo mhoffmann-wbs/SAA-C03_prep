@@ -1,0 +1,110 @@
+import { EXAM_FORMAT, GUIDE } from '../blueprint'
+
+export const meta = {
+  slug: 'exam-day',
+  title: 'Exam day',
+  updated: '2026-12-14',
+  summary:
+    'The format of the SAA-C03 exam, how to pace yourself through long scenario questions, how to read the qualifier that decides them, and what to sort out before the day. Facts come from the AWS pages listed under Sources.',
+  links: [
+    { title: 'AWS Certified Solutions Architect – Associate (SAA-C03) exam guide', url: 'https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html' },
+    { title: 'Exam guide revisions', url: 'https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-revisions.html' },
+    { title: 'AWS Certified Solutions Architect – Associate certification page', url: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/' },
+    { title: 'AWS Certification policies: before testing', url: 'https://aws.amazon.com/certification/policies/before-testing/' },
+    { title: 'AWS Certification policies: after testing', url: 'https://aws.amazon.com/certification/policies/after-testing/' },
+  ],
+}
+
+## The format
+
+| | SAA-C03 |
+|---|---|
+| Questions | {EXAM_FORMAT.items}: {EXAM_FORMAT.scoredItems} scored and {EXAM_FORMAT.unscoredItems} unscored |
+| Time | {EXAM_FORMAT.minutes} minutes |
+| Result | pass or fail, with a scaled score from {EXAM_FORMAT.scaleMin} to {EXAM_FORMAT.scaleMax.toLocaleString('en')}; you pass at **{EXAM_FORMAT.passScore}** |
+| Question types | multiple choice (one right answer out of four) and multiple response (two or more right answers out of five or more) |
+| Price | 150 USD (the before-testing policy page lists other currencies) |
+| Where | a Pearson VUE test centre, or online with a proctor |
+| Languages | English, French, Italian, Japanese, Korean, Portuguese (Brazil), Spanish (Latin America and Spain), Simplified and Traditional Chinese; Italian is retired after December 31, 2026 |
+| Valid for | 3 years |
+
+- **The 15 unscored questions are not marked.** AWS uses them to try out future questions. You can't tell which ones they are, so give every question the same effort.
+- **The score is compensatory.** You don't need to pass each domain, only the exam as a whole. Domain 1 (security, 30%) and domain 2 (resilience, 26%) are more than half the exam, so they are the worst ones to be weak in.
+- **Unanswered questions are scored as wrong, and there is no penalty for guessing.** Never leave a question blank.
+- For multiple-response questions, the question says how many answers to pick, for example "(Select TWO.)". Read that before you read the options.
+- Exam guide v{GUIDE.version} lists only the two types above. The extended kinds in this app (ordering, matching and case studies) are optional extra practice, and the [mock exam](/mock) leaves them out unless you switch them on under [progress](/progress).
+- The exam shows short names for some services (for example "Amazon SNS"), with a list behind the **Help** button during the exam.
+
+## Pacing
+
+{EXAM_FORMAT.minutes} minutes for {EXAM_FORMAT.items} questions is **2 minutes per question**. SAA stems are long, often four or five sentences of scenario before the question, so reading takes most of that. Aim for about 1 minute 45 seconds, which leaves around 15 minutes at the end for questions you want to look at again.
+
+| By minute | you should be past question |
+|---|---|
+| 30 | 17 |
+| 60 | 34 |
+| 90 | 51 |
+| 115 | 65, then go back to the ones you flagged |
+
+- **If a question takes more than 3 minutes, pick your best answer, flag it for review and move on.** A hard question is worth no more than an easy one.
+- Answer every question on the first pass, even the flagged ones. If time runs out during the review, nothing is left blank.
+- Take at least two [mock exams](/mock) under exam conditions: the real length and time limit, no lessons, no notes, phone away.
+
+## Reading a scenario question
+
+1. **Read the last sentence first.** It tells you what is being asked, and it almost always holds the **qualifier**: "MOST cost-effective", "LEAST operational overhead", "MOST secure".
+2. **Then read the scenario for constraints.** Underline the facts that rule options out: "cannot change the application code", "must survive the loss of a Region", "within 15 minutes", "data must not travel over the internet", "unpredictable traffic".
+3. **Expect every option to work.** On SAA most wrong options are real designs that would function. They lose because they miss one constraint or lose on the qualifier: they cost more, need more management, or do more than asked.
+4. **Eliminate, then compare the last two on the qualifier.** Cross out what breaks a stated constraint. Of what is left, the qualifier picks the winner.
+5. **Don't add requirements.** If the stem doesn't ask for multi-Region, a multi-Region answer is usually over-built. If it doesn't ask for the lowest latency, the cheaper answer may win.
+
+### Qualifier → pattern
+
+| The question says | Usually points to |
+|---|---|
+| "LEAST operational overhead", "fully managed", "no servers to manage" | the most managed service that meets the need: Lambda, Fargate, SQS, Step Functions, Aurora or DynamoDB, Secrets Manager, Transfer Family, IAM Identity Center |
+| "MOST cost-effective" with steady load | right-size first, then a Savings Plan or Reserved Instances; provisioned capacity for databases |
+| "MOST cost-effective" with spiky, unknown or idle-heavy load | serverless or on-demand: Lambda, DynamoDB on-demand, Aurora Serverless v2, S3 Intelligent-Tiering |
+| "MOST cost-effective" for interruptible or batch work | Spot Instances, diversified across types and zones |
+| "MOST cost-effective" for private access to S3 or DynamoDB | a gateway VPC endpoint, not a NAT gateway or an interface endpoint |
+| "without changing the application code" | wrap it, don't rewrite it: an ALB and Auto Scaling, RDS Multi-AZ, Amazon MQ for an existing broker, DAX for DynamoDB reads, EFS for shared files |
+| "highly available", "survive the failure of an Availability Zone" | at least two AZs: Auto Scaling across zones behind a load balancer, Multi-AZ databases |
+| "survive a Regional outage", "disaster recovery" | a second Region; then the cheapest DR strategy (backup and restore, pilot light, warm standby, active-active) whose RTO and RPO still fit |
+| "decouple", "absorb spikes", "the backend can't keep up" | a queue (SQS) between the tiers; SNS to SQS for fan-out |
+| "in order", "exactly once", "no duplicates" | SQS FIFO (or an SNS FIFO topic to FIFO queues) |
+| "real time", "replay", "several consumers of one stream" | Kinesis Data Streams; "deliver to S3 with no code" is Firehose |
+| "MOST secure", "least privilege" | roles and temporary credentials, the narrowest policy, encryption with a customer managed KMS key, private connectivity |
+| "auditors", "who did what" | CloudTrail; "is the configuration compliant over time" is Config |
+| "rotate credentials automatically" | Secrets Manager |
+| "lowest latency for users worldwide" | CloudFront for cacheable HTTP; Global Accelerator for TCP/UDP or fast Regional failover |
+| "read-heavy", "the same items are read again and again" | a cache (ElastiCache, or DAX for DynamoDB) before read replicas |
+| "too many database connections" | RDS Proxy |
+| "many VPCs and on premises" | Transit Gateway; two or three VPCs at the lowest cost is peering |
+| "consistent, dedicated, private bandwidth" | Direct Connect (add a VPN or MACsec if it must be encrypted); "needed this week" is a Site-to-Site VPN |
+
+The [requirement-cue drills](/explore/drills) train exactly this step: find the phrase in the stem that decides the question, then name the pattern.
+
+### Facts that changed
+
+Older study notes and dumps carry limits that AWS has since raised. If an option looks wrong only because of an old number, check it against the lessons: Lambda's maximum timeout is 30 minutes, an SQS message can be 1 MiB, gp3 goes to 80,000 IOPS, AWS managed KMS keys rotate every year, regional NAT gateways exist, and CloudFront can give static Anycast IPs. The [cheat sheet](/guides/cheat-sheet) lists these domain by domain. The exam tests which design fits, not memorized limits, so these rarely decide a question, but they should never make you reject a right answer.
+
+## What the exam expects
+
+The exam guide says the target candidate has **at least one year of hands-on experience designing cloud solutions that use AWS services**. You won't write code or click through the console, but you will be asked to choose between designs that all work, so the lessons explain the trade-off behind every choice. The [console walkthroughs](/explore/walkthroughs) are optional: they help the designs feel real, but the exam doesn't test console steps.
+
+## Before the day
+
+- **Book early, and know the 24-hour rule.** You can reschedule or cancel up to 24 hours before your appointment, and reschedule each appointment at most twice. Inside those 24 hours you can't, and missing the exam forfeits the fee.
+- **Bring the right ID.** AWS asks for valid government-issued ID, and a second form of ID as well. The rules differ between online and test-centre exams, so read them on the before-testing policy page for your option.
+- **Not a native English speaker?** You can request "ESL +30", 30 extra minutes on exams taken in English. Request it in your AWS Certification account, under Request Exam Accommodations, **before you register**. With it you have about 2 minutes 28 seconds per question.
+- **Planning to take it in Italian?** That language is retired after December 31, 2026.
+- **Taking it online?** You'll need to talk to the proctor during the appointment. Check your computer and room against Pearson VUE's online requirements well before the day.
+- **Results** arrive within 5 business days in your AWS Certification account, under Exam History.
+- **If you don't pass**, you can retake the exam after 14 days, paying the full fee again.
+- **After you pass**, you get a 50% discount on your next AWS Certification exam. To renew after 3 years, pass the latest version of this exam, or earn the Solutions Architect – Professional certification, which renews this one too.
+
+## The day before
+
+- Read the [cheat sheet](/guides/cheat-sheet) once. Don't start new topics.
+- Review your weak tasks on the [progress page](/progress), and do one short [weak-spot practice](/practice?weak=1) set, not a full mock.
+- Sleep. A rested brain reads long scenarios more carefully than a crammed one.

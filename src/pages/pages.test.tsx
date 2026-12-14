@@ -10,6 +10,7 @@ import { TASKS } from '../content/blueprint'
 import { SCENARIOS, SCENARIO_BY_ID } from '../content/builder'
 import { COMPARATORS } from '../content/compare'
 import { SIMS } from '../content/sims'
+import { WALKTHROUGHS } from '../content/walkthroughs'
 import { createDeck, getProgress, resetProgress } from '../progress/store'
 
 /** Renders the real routes at `path` and waits for the lazy page's h1. */
@@ -395,5 +396,39 @@ describe('architecture builder', () => {
     expect(getProgress().builder['multi-az-storefront']?.solvedAt).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Show a reference design' }))
     expect(screen.getByRole('heading', { name: 'Designs that look right but miss' })).toBeInTheDocument()
+  })
+})
+
+describe('guides and walkthroughs', () => {
+  it('renders both guides with the exam facts and their sources', async () => {
+    expect(await renderAt('/guides/exam-day')).toHaveTextContent('Exam day')
+    expect(screen.getByText(/65: 50 scored and 15 unscored/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Qualifier → pattern' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'cheat sheet' })[0]).toHaveAttribute('href', '/guides/cheat-sheet')
+    cleanup()
+    expect(await renderAt('/guides/cheat-sheet')).toHaveTextContent('Cheat sheet')
+    expect(screen.getByRole('heading', { name: 'Sources' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Lesson 3.5' })).toHaveAttribute('href', '/learn/3.5')
+  })
+
+  it('renders every walkthrough with a teardown', async () => {
+    for (const { meta } of WALKTHROUGHS) {
+      expect(await renderAt(`/explore/walkthroughs/${meta.id}`)).toHaveTextContent(meta.title)
+      expect(screen.getByRole('heading', { level: 2, name: 'Teardown' })).toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it('lists the walkthroughs and keeps a ticked checklist step', async () => {
+    const user = userEvent.setup()
+    expect(await renderAt('/explore/walkthroughs')).toHaveTextContent('Console walkthroughs')
+    await user.click(screen.getByRole('link', { name: 'SQS to Lambda with a dead-letter queue' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'SQS to Lambda with a dead-letter queue' })).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: /Delete the function and its logs/ }))
+    expect(getProgress().walkthroughs.decoupling).toEqual([6])
+    expect(screen.getByText('Checklist (1 of 8)')).toBeInTheDocument()
+    cleanup()
+    await renderAt('/learn/2.1')
+    expect(screen.getByRole('link', { name: 'Walkthrough: SQS to Lambda with a dead-letter queue' })).toHaveAttribute('href', '/explore/walkthroughs/decoupling')
   })
 })

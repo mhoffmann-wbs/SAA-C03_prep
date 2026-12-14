@@ -27,6 +27,11 @@ const TOOLS = [
     title: 'Service catalog',
     text: 'Every in-scope AWS service and the features the exam guide names, with what each is for, what it is often confused with, and where it comes up in the lessons, drills and questions.',
   },
+  {
+    to: '/explore/walkthroughs',
+    title: 'Console walkthroughs',
+    text: 'Optional step-by-step checklists for building small versions of the lesson designs in your own AWS account, each with its cost, a way to keep it cheap and a full teardown.',
+  },
 ]
 
 export default function ExplorePage() {
@@ -36,7 +41,7 @@ export default function ExplorePage() {
       <p className="text-slate-600">
         Tools that make the design trade-offs stick: simulators to try designs and break them, comparators to weigh the options side by side, an
         architecture builder to put whole designs together against a brief, drills for picking the right service and reading the requirement that
-        decides it, and a catalog of every service the exam covers.
+        decides it, a catalog of every service the exam covers, and optional console walkthroughs. Only the walkthroughs need an AWS account.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {TOOLS.map((t) => (

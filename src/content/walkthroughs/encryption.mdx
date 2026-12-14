@@ -1,0 +1,85 @@
+export const meta = {
+  id: 'encryption',
+  title: 'S3 encryption with your own KMS key',
+  summary: 'Create a customer managed KMS key, make it a bucket’s default encryption with an S3 Bucket Key, find the KMS calls in CloudTrail, then disable the key and watch the object become unreadable.',
+  updated: '2026-12-14',
+  tasks: ['1.3', '4.1'],
+  minutes: 30,
+  cost: 'A few US cents. A customer managed key costs 1 USD a month, prorated by the hour, so a key that exists for a day costs about 0.03 USD, and a key scheduled for deletion costs nothing. The 20,000 free KMS requests a month cover this walkthrough, and viewing CloudTrail event history is free.',
+  stayCheap: 'Schedule the key for deletion as soon as you finish (keys pending deletion aren’t charged), and keep only one small object in the bucket.',
+  steps: [
+    'Create a customer managed key',
+    'Create a bucket that uses the key',
+    'Upload and open an object',
+    'Find the KMS calls in CloudTrail',
+    'Disable the key',
+    'Delete the bucket',
+    'Schedule the key for deletion',
+  ],
+  links: [
+    { title: 'AWS KMS pricing', url: 'https://aws.amazon.com/kms/pricing/' },
+    { title: 'Deleting an AWS KMS key', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html' },
+    { title: 'Reducing the cost of SSE-KMS with Amazon S3 Bucket Keys', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html' },
+    { title: 'Working with CloudTrail event history', url: 'https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html' },
+    { title: 'Rotating AWS KMS keys', url: 'https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html' },
+  ],
+}
+
+## Before you start
+
+- An AWS account and a sign-in that may manage KMS, S3 and read CloudTrail. Do everything in one Region.
+- Aiko Tanaka, Brightwater's security lead, is preparing for the card-payment audit. The auditors want three things for the bucket that holds payment reports: Brightwater controls the key, every use of the key is logged, and access can be cut off in one move.
+
+## Steps
+
+### Create a customer managed key
+
+Open **Key Management Service** and choose **Create key**:
+
+1. Key type **Symmetric**, usage **Encrypt and decrypt**.
+2. Alias: `bw-payment-reports`.
+3. Key administrators: your own sign-in's role or user. Key users: the same.
+4. Review the **key policy** the wizard wrote. Its first statement lets your account use IAM policies to grant access to the key. Without a statement like that, IAM permissions alone would not be enough: a KMS key's own policy always has the first word.
+
+Create the key. Open it and look at **Key rotation**: automatic rotation is available for a symmetric customer managed key, with a period you choose from 90 to 2,560 days. Rotation changes the key material for new encryptions only; KMS keeps the old material to decrypt older data.
+
+### Create a bucket that uses the key
+
+Open **S3**, choose **Create bucket**, and name it `bw-payment-reports-` plus a few random characters. Under **Default encryption**:
+
+- Encryption type: **SSE-KMS**.
+- Key: choose from your keys, `bw-payment-reports`.
+- **Bucket Key: Enable** (the default).
+
+Create the bucket. With a Bucket Key, S3 asks KMS for a bucket-level key and uses it for many objects, instead of calling KMS for every object. AWS says this can cut KMS request costs by up to 99 percent.
+
+### Upload and open an object
+
+Upload any small text file, for example `report-2026-11.txt`. Open the object: under **Server-side encryption settings** it shows SSE-KMS with your key's ARN and the Bucket Key enabled. Choose **Open** or **Download**. It works, because you are a key user.
+
+### Find the KMS calls in CloudTrail
+
+Open **CloudTrail** and choose **Event history** (it keeps 90 days of management events, free). Set the filter to **Event source** = `kms.amazonaws.com`. After a few minutes you'll see the calls S3 made for you, such as `GenerateDataKey` for the upload and `Decrypt` for the download. With a Bucket Key, their encryption context names the **bucket**, not each object, and there are fewer of them. This is Aiko's audit trail: who used the key, when, and for what.
+
+### Disable the key
+
+In KMS, open `bw-payment-reports`, choose **Key actions**, then **Disable**, and confirm. Go back to the object in S3 and try to open it again. It fails: S3 can't decrypt the data without the key. One action has cut off access to everything the key protects. (You can re-enable a disabled key at any time. Scheduling deletion is the step that can't be undone once it completes.)
+
+## What this shows for the exam
+
+- **Customer managed keys** give you control of the key policy, rotation, disabling and deletion, and they can be shared across accounts. "Control the key", "audit its use" or "revoke access" points to a customer managed key, not SSE-S3 or an AWS managed key.
+- A KMS **key policy** must allow use of the key, directly or by enabling IAM policies. AccessDenied on an SSE-KMS object often means a missing `kms:Decrypt`.
+- **S3 Bucket Keys** cut KMS request costs for SSE-KMS buckets with many objects.
+- **CloudTrail** records every KMS call, which is how you prove who used a key.
+- Rotation doesn't re-encrypt existing data. Deletion has a waiting period of 7 to 30 days, and after it, data encrypted under the key can never be decrypted.
+- See lessons [1.3](/learn/1.3) and [4.1](/learn/4.1).
+
+## Teardown
+
+### Delete the bucket
+
+In S3, select the bucket, choose **Empty** and confirm, then **Delete** and confirm. Emptying needs no access to the key.
+
+### Schedule the key for deletion
+
+In KMS, select `bw-payment-reports`, choose **Key actions**, then **Schedule key deletion**. Set the waiting period to **7** days (the minimum; the default is 30), tick the acknowledgement and confirm. The key's status becomes **Pending deletion**: it can't be used, it isn't charged, and you can still cancel until the waiting period ends.
