@@ -1,0 +1,526 @@
+{
+  "id": "fast-catalog",
+  "title": "A product catalogue that stays fast in a sale",
+  "description": "Cache hot reads, spread the rest over read replicas, serve images and videos from edge locations and give the web tier a shared file system, all with managed services.",
+  "brief": "During sales, Brightwater's product pages are slow. They read the same popular items from the Aurora database again and again, and Rafael Ortiz, the data engineering lead, wants that load taken off the database: hot reads must come from an in-memory cache, and the remaining read-heavy queries must be spread over read replicas. Customers in Europe and Asia-Pacific wait too long for product images and videos, so the media must be served from edge locations. Jonas Feld, the platform lead, adds that customer uploads must sit on a shared file system that the web servers in both Availability Zones can mount. The team is small, so pick the design with the LEAST operational overhead.",
+  "objectives": [
+    "3.3.2",
+    "3.3.9",
+    "3.3.13",
+    "3.1.2",
+    "3.1.3"
+  ],
+  "slots": [
+    {
+      "id": "delivery",
+      "label": "Content delivery",
+      "zone": "edge",
+      "max": 1
+    },
+    {
+      "id": "public-a",
+      "label": "Public subnet, AZ a",
+      "zone": "public",
+      "az": "a"
+    },
+    {
+      "id": "public-b",
+      "label": "Public subnet, AZ b",
+      "zone": "public",
+      "az": "b"
+    },
+    {
+      "id": "app-a",
+      "label": "Private app subnet, AZ a",
+      "zone": "private",
+      "az": "a"
+    },
+    {
+      "id": "app-b",
+      "label": "Private app subnet, AZ b",
+      "zone": "private",
+      "az": "b"
+    },
+    {
+      "id": "db",
+      "label": "Database, private data subnets",
+      "zone": "data",
+      "max": 1
+    },
+    {
+      "id": "cache",
+      "label": "Cache, private data subnets",
+      "zone": "data",
+      "max": 1
+    },
+    {
+      "id": "media",
+      "label": "Product images and videos (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "shared",
+      "label": "Shared web uploads (Regional)",
+      "zone": "regional",
+      "max": 1
+    }
+  ],
+  "palette": [
+    {
+      "id": "cloudfront",
+      "label": "Amazon CloudFront distribution",
+      "service": "cloudfront",
+      "zones": [
+        "edge"
+      ]
+    },
+    {
+      "id": "global-accelerator",
+      "label": "AWS Global Accelerator",
+      "service": "global-accelerator",
+      "zones": [
+        "edge"
+      ],
+      "note": "Static IP addresses in front of Regional endpoints"
+    },
+    {
+      "id": "alb",
+      "label": "Application Load Balancer",
+      "service": "alb",
+      "zones": [
+        "public"
+      ],
+      "note": "Internet-facing"
+    },
+    {
+      "id": "asg-web",
+      "label": "Web servers (Auto Scaling group)",
+      "service": "ec2-auto-scaling",
+      "zones": [
+        "private"
+      ]
+    },
+    {
+      "id": "web-images",
+      "label": "Images and videos kept on the web servers",
+      "service": "ec2",
+      "zones": [
+        "private"
+      ],
+      "note": "Each server serves its own copy"
+    },
+    {
+      "id": "aurora-replicas",
+      "label": "Aurora cluster with Aurora Replicas in both zones",
+      "service": "aurora",
+      "zones": [
+        "data"
+      ],
+      "note": "One writer, reads sent to the reader endpoint"
+    },
+    {
+      "id": "aurora-big",
+      "label": "Aurora cluster, one larger writer instance",
+      "service": "aurora",
+      "zones": [
+        "data"
+      ],
+      "note": "No replicas"
+    },
+    {
+      "id": "elasticache",
+      "label": "Amazon ElastiCache",
+      "service": "elasticache",
+      "zones": [
+        "data"
+      ],
+      "note": "Managed in-memory cache"
+    },
+    {
+      "id": "redis-ec2",
+      "label": "Redis installed on EC2 instances",
+      "service": "ec2",
+      "zones": [
+        "private",
+        "data"
+      ],
+      "note": "You install, patch and fail it over yourself"
+    },
+    {
+      "id": "dax",
+      "label": "DynamoDB Accelerator (DAX) cluster",
+      "service": "dax",
+      "zones": [
+        "data"
+      ]
+    },
+    {
+      "id": "s3-media",
+      "label": "Amazon S3 bucket",
+      "service": "s3",
+      "zones": [
+        "regional"
+      ]
+    },
+    {
+      "id": "efs",
+      "label": "Amazon EFS file system",
+      "service": "efs",
+      "zones": [
+        "regional"
+      ]
+    },
+    {
+      "id": "ebs-uploads",
+      "label": "EBS volume for uploads",
+      "service": "ebs",
+      "zones": [
+        "private"
+      ],
+      "note": "Attached to a web server"
+    },
+    {
+      "id": "instance-uploads",
+      "label": "Instance store for uploads",
+      "service": "instance-store",
+      "zones": [
+        "private"
+      ],
+      "note": "Disks on the host of a web server"
+    },
+    {
+      "id": "nfs-ec2",
+      "label": "NFS server on an EC2 instance",
+      "service": "ec2",
+      "zones": [
+        "private"
+      ],
+      "note": "You run, patch and replace it yourself"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "hot-reads",
+      "text": "Hot reads of the same product items come from an in-memory cache, so the database sees far fewer queries.",
+      "rule": {
+        "has": [
+          "elasticache",
+          "redis-ec2"
+        ],
+        "in": [
+          "cache"
+        ]
+      },
+      "pass": "A cache holds the popular items in memory. Product pages read the same data again and again, so most reads are answered from the cache with low latency, and the database only handles the misses.",
+      "miss": "Nothing in front of the database remembers the hot items, or the cache chosen is not one that works with a relational database. Every product view still reaches Aurora."
+    },
+    {
+      "id": "read-scaling",
+      "text": "The remaining read-heavy queries are spread over read replicas.",
+      "rule": {
+        "has": [
+          "aurora-replicas"
+        ],
+        "in": [
+          "db"
+        ]
+      },
+      "pass": "Aurora Replicas share the cluster volume and answer reads with little lag. The reader endpoint spreads read-only connections across them, so the application does not track replicas, and the writer keeps its capacity for orders.",
+      "miss": "The database has no replicas to take reads. A larger single instance is still one machine, and replicas and caches scale reads, not writes."
+    },
+    {
+      "id": "edge-media",
+      "text": "Images and videos are served from edge locations close to customers in Europe and Asia-Pacific.",
+      "rule": {
+        "all": [
+          {
+            "has": [
+              "cloudfront"
+            ],
+            "zone": "edge"
+          },
+          {
+            "has": [
+              "s3-media"
+            ],
+            "in": [
+              "media"
+            ]
+          },
+          {
+            "none": [
+              "web-images"
+            ]
+          }
+        ]
+      },
+      "pass": "The media sit in S3 and CloudFront caches them at edge locations, so a customer in Singapore is served from a nearby location instead of from the Region, and the origin sees far fewer requests.",
+      "miss": "The media are not cached close to customers. Serving them from the web servers or straight from the Region keeps the distance, and Global Accelerator gives fixed IP addresses but doesn't cache."
+    },
+    {
+      "id": "shared-uploads",
+      "text": "Uploads sit on a shared file system that web servers in both Availability Zones can mount.",
+      "rule": {
+        "all": [
+          {
+            "spansAZs": [
+              "asg-web"
+            ]
+          },
+          {
+            "any": [
+              {
+                "has": [
+                  "efs"
+                ],
+                "in": [
+                  "shared"
+                ]
+              },
+              {
+                "has": [
+                  "nfs-ec2"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "pass": "EFS is a Regional NFS file system that many Linux instances mount at once, across zones, and it grows as customers upload. That fits uploaded content behind a load balancer.",
+      "miss": "The web servers in both zones don't share one file system. An EBS volume lives in one zone and normally attaches to one instance (Multi-Attach is a narrow io1 and io2 case), and instance store data is local to its host and lost when the instance stops."
+    },
+    {
+      "id": "least-ops",
+      "text": "LEAST operational overhead: no cache or file server that the team installs, patches and fails over itself.",
+      "rule": {
+        "none": [
+          "redis-ec2",
+          "nfs-ec2"
+        ]
+      },
+      "pass": "ElastiCache and EFS are managed. AWS runs, patches and scales them, so the team looks after only the web servers.",
+      "miss": "Redis or an NFS server on EC2 works, but the team must install, patch, size and fail it over. The qualifier asks for the managed services."
+    }
+  ],
+  "reference": {
+    "board": {
+      "delivery": [
+        "cloudfront"
+      ],
+      "public-a": [
+        "alb"
+      ],
+      "public-b": [
+        "alb"
+      ],
+      "app-a": [
+        "asg-web"
+      ],
+      "app-b": [
+        "asg-web"
+      ],
+      "db": [
+        "aurora-replicas"
+      ],
+      "cache": [
+        "elasticache"
+      ],
+      "media": [
+        "s3-media"
+      ],
+      "shared": [
+        "efs"
+      ]
+    },
+    "why": "Each requirement uses the managed service built for it. ElastiCache sits in front of Aurora for the hot, repeated reads, and Aurora Replicas take the remaining reads through the reader endpoint. Replicas and caches scale reads, which is the problem here (lesson 3.3). Images and videos live in S3 and CloudFront caches them at edge locations, the pattern for static content and global users (lesson 3.4). Uploaded files go on EFS, which both zones mount (lesson 3.1)."
+  },
+  "alternatives": [],
+  "traps": [
+    {
+      "id": "bigger-db",
+      "label": "Only a larger database instance, no cache and no replicas: it adds headroom, but every read still lands on one writer, and it scales up instead of spreading reads.",
+      "change": {
+        "db": [
+          "aurora-big"
+        ],
+        "cache": []
+      },
+      "fails": [
+        "hot-reads",
+        "read-scaling"
+      ]
+    },
+    {
+      "id": "replicas-no-cache",
+      "label": "Aurora Replicas but no cache: the reads are spread over more instances, but the same hot items are still fetched from the database over and over.",
+      "change": {
+        "cache": []
+      },
+      "fails": [
+        "hot-reads"
+      ]
+    },
+    {
+      "id": "cache-no-replicas",
+      "label": "A cache in front of one larger writer, with no replicas: hot reads are served from memory, but the misses and other read-heavy queries all hit the one instance.",
+      "change": {
+        "db": [
+          "aurora-big"
+        ]
+      },
+      "fails": [
+        "read-scaling"
+      ]
+    },
+    {
+      "id": "dax-for-aurora",
+      "label": "A DAX cluster in front of Aurora: DAX is the in-memory cache for DynamoDB tables, so it does not sit in front of a relational database.",
+      "change": {
+        "cache": [
+          "dax"
+        ]
+      },
+      "fails": [
+        "hot-reads"
+      ]
+    },
+    {
+      "id": "images-on-web",
+      "label": "Images and videos served from the web servers: nothing is cached near customers, and each server holds its own copy.",
+      "change": {
+        "delivery": [],
+        "media": [],
+        "app-a": [
+          "asg-web",
+          "web-images"
+        ],
+        "app-b": [
+          "asg-web",
+          "web-images"
+        ]
+      },
+      "fails": [
+        "edge-media"
+      ]
+    },
+    {
+      "id": "s3-no-cdn",
+      "label": "Images and videos in S3 but with no CloudFront: they are durable and cheap to store, but every request still travels to the Region.",
+      "change": {
+        "delivery": []
+      },
+      "fails": [
+        "edge-media"
+      ]
+    },
+    {
+      "id": "global-accelerator",
+      "label": "Global Accelerator in front of the media: it gives static IP addresses and uses the AWS network, but it does no caching, so every request still reaches the origin.",
+      "change": {
+        "delivery": [
+          "global-accelerator"
+        ]
+      },
+      "fails": [
+        "edge-media"
+      ]
+    },
+    {
+      "id": "ebs-uploads",
+      "label": "An EBS volume for the uploads: it is fast block storage, but a volume lives in one zone and normally attaches to one instance, so the servers in both zones don't share the files.",
+      "change": {
+        "shared": [],
+        "app-a": [
+          "asg-web",
+          "ebs-uploads"
+        ]
+      },
+      "fails": [
+        "shared-uploads"
+      ]
+    },
+    {
+      "id": "instance-store-uploads",
+      "label": "Instance store for the uploads: it is very fast, but each server's files are local to its host and are lost when the instance stops.",
+      "change": {
+        "shared": [],
+        "app-a": [
+          "asg-web",
+          "instance-uploads"
+        ],
+        "app-b": [
+          "asg-web",
+          "instance-uploads"
+        ]
+      },
+      "fails": [
+        "shared-uploads"
+      ]
+    },
+    {
+      "id": "nfs-on-ec2",
+      "label": "An NFS server on EC2 for the uploads: it shares files, but the team patches, sizes and replaces it.",
+      "change": {
+        "shared": [],
+        "app-a": [
+          "asg-web",
+          "nfs-ec2"
+        ]
+      },
+      "fails": [
+        "least-ops"
+      ]
+    },
+    {
+      "id": "redis-on-ec2",
+      "label": "Redis on EC2 as the cache: it serves hot reads, but the team installs, patches and fails it over.",
+      "change": {
+        "cache": [
+          "redis-ec2"
+        ]
+      },
+      "fails": [
+        "least-ops"
+      ]
+    }
+  ],
+  "takeaways": [
+    "Read replicas and caches scale reads, not writes. For \"the same items read again and again\", put an in-memory cache such as ElastiCache in front of the database, and use replicas for the remaining read-heavy queries.",
+    "DAX is a cache for DynamoDB. ElastiCache is the general cache for any database, including Aurora and RDS.",
+    "Aurora's reader endpoint spreads read-only connections across the Aurora Replicas, so the application does not track individual replicas.",
+    "Images and videos for users worldwide point to S3 with CloudFront. Global Accelerator gives static IP addresses and does not cache.",
+    "Several web servers in different zones that need the same files point to EFS. EBS lives in one zone and normally attaches to one instance, and instance store data is lost when the instance stops."
+  ],
+  "tryItems": [
+    "3.1-022",
+    "3.3-037",
+    "3.3-036"
+  ],
+  "links": [
+    {
+      "title": "What is Amazon ElastiCache?",
+      "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+    },
+    {
+      "title": "Replication with Amazon Aurora",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+    },
+    {
+      "title": "Amazon Aurora endpoints",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html"
+    },
+    {
+      "title": "What is Amazon CloudFront?",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+    },
+    {
+      "title": "What is Amazon Elastic File System?",
+      "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+    },
+    {
+      "title": "Instance store temporary block storage for EC2 instances",
+      "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+    }
+  ]
+}

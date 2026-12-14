@@ -1,0 +1,450 @@
+{
+  "id": "pilot-light-dr",
+  "title": "A recovery Region that costs little until it is needed",
+  "description": "Add a second Region to Brightwater's multi-AZ storefront with live data, switched-off servers and automatic DNS failover, at the lowest cost that meets the targets.",
+  "brief": "Brightwater's storefront already runs in two Availability Zones of one Region, with an Application Load Balancer, an Auto Scaling web tier and an Aurora database. Noor Haddad, the CTO, now wants it to survive the loss of the whole Region: the shop must be back within the hour, and at most about a minute of orders may be lost. Customers must be sent to the recovery Region automatically when the primary stops answering health checks, with nobody editing DNS during the outage. Bea Kowalski, the FinOps analyst, asks for the MOST cost-effective design that still meets those targets, so the recovery Region should not run web servers it doesn't need until a failover happens.",
+  "objectives": [
+    "2.2.4",
+    "2.2.18",
+    "2.2.14",
+    "2.2.6"
+  ],
+  "regions": {
+    "primary": "Primary Region",
+    "secondary": "Recovery Region"
+  },
+  "slots": [
+    {
+      "id": "dns",
+      "label": "DNS",
+      "zone": "edge",
+      "max": 1
+    },
+    {
+      "id": "public-a",
+      "label": "Public subnet, AZ a",
+      "zone": "public",
+      "az": "a"
+    },
+    {
+      "id": "public-b",
+      "label": "Public subnet, AZ b",
+      "zone": "public",
+      "az": "b"
+    },
+    {
+      "id": "app-a",
+      "label": "Private app subnet, AZ a",
+      "zone": "private",
+      "az": "a"
+    },
+    {
+      "id": "app-b",
+      "label": "Private app subnet, AZ b",
+      "zone": "private",
+      "az": "b"
+    },
+    {
+      "id": "data",
+      "label": "Private data subnets, AZ a and AZ b",
+      "zone": "data",
+      "max": 2
+    },
+    {
+      "id": "dr-public",
+      "label": "Recovery Region public subnets",
+      "zone": "public",
+      "region": "secondary",
+      "max": 1
+    },
+    {
+      "id": "dr-app",
+      "label": "Recovery Region private app subnets",
+      "zone": "private",
+      "region": "secondary",
+      "max": 3
+    },
+    {
+      "id": "dr-data",
+      "label": "Recovery Region private data subnets",
+      "zone": "data",
+      "region": "secondary",
+      "max": 2
+    },
+    {
+      "id": "dr-regional",
+      "label": "Recovery Region copies (Regional)",
+      "zone": "regional",
+      "region": "secondary",
+      "max": 2
+    }
+  ],
+  "palette": [
+    {
+      "id": "r53-failover",
+      "label": "Route 53 failover records with a health check",
+      "service": "route-53-routing-policies",
+      "zones": [
+        "edge"
+      ],
+      "note": "Primary and secondary records for shop.brightwater.example"
+    },
+    {
+      "id": "r53-simple",
+      "label": "Route 53 simple record",
+      "service": "route-53",
+      "zones": [
+        "edge"
+      ],
+      "note": "One record for shop.brightwater.example"
+    },
+    {
+      "id": "alb",
+      "label": "Application Load Balancer",
+      "service": "alb",
+      "zones": [
+        "public"
+      ],
+      "note": "Internet-facing"
+    },
+    {
+      "id": "asg-full",
+      "label": "Web servers (Auto Scaling group, full size)",
+      "service": "ec2-auto-scaling",
+      "zones": [
+        "private"
+      ],
+      "note": "Running and serving traffic"
+    },
+    {
+      "id": "asg-min",
+      "label": "Web servers (Auto Scaling group, minimum size, running)",
+      "service": "ec2-auto-scaling",
+      "zones": [
+        "private"
+      ],
+      "note": "A small fleet that serves traffic now"
+    },
+    {
+      "id": "asg-off",
+      "label": "Web servers (Auto Scaling group, switched off)",
+      "service": "ec2-auto-scaling",
+      "zones": [
+        "private"
+      ],
+      "note": "Defined, with no instances running"
+    },
+    {
+      "id": "ami-copy",
+      "label": "Launch template and AMI copied to this Region",
+      "service": "ec2",
+      "zones": [
+        "private"
+      ],
+      "note": "The tested software stack, ready to launch"
+    },
+    {
+      "id": "aurora",
+      "label": "Aurora cluster, one Region",
+      "service": "aurora",
+      "zones": [
+        "data"
+      ],
+      "note": "Writer and replicas in different zones"
+    },
+    {
+      "id": "aurora-global",
+      "label": "Aurora Global Database cluster",
+      "service": "aurora-global-database",
+      "zones": [
+        "data"
+      ],
+      "note": "Primary cluster in one Region, read-only secondary cluster in another"
+    },
+    {
+      "id": "replica-same",
+      "label": "Read replica in the same Region",
+      "service": "read-replicas",
+      "zones": [
+        "data"
+      ]
+    },
+    {
+      "id": "backup-copies",
+      "label": "AWS Backup cross-Region copies",
+      "service": "backup",
+      "zones": [
+        "regional"
+      ],
+      "note": "Scheduled recovery points copied to a vault"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "region-loss",
+      "text": "A copy of the order data lives outside the primary Region, so losing that Region does not lose the data.",
+      "rule": {
+        "has": [
+          "aurora-global",
+          "backup-copies"
+        ],
+        "region": "secondary"
+      },
+      "pass": "The recovery Region holds Brightwater's data. A Region is a separate failure boundary, so a copy kept in another Region survives the loss of the first, which Multi-AZ alone cannot do.",
+      "miss": "Nothing in the recovery Region holds the data. Multi-AZ and same-Region replicas live in one Region and fail with it, so the data needs a copy in another Region."
+    },
+    {
+      "id": "rpo",
+      "text": "The data is replicated continuously, so at most about a minute of orders is lost.",
+      "rule": {
+        "has": [
+          "aurora-global"
+        ],
+        "region": "secondary"
+      },
+      "pass": "Aurora Global Database replicates at the storage level, typically with under a second of lag, so the recovery Region's cluster is nearly current. That meets an RPO of about a minute, where periodic backups give an RPO equal to the backup interval.",
+      "miss": "The recovery Region's data is not kept continuously current. Backups copied on a schedule give an RPO equal to the schedule, and a replica in the same Region does not help after a Region loss."
+    },
+    {
+      "id": "dns-failover",
+      "text": "DNS sends customers to the recovery Region automatically when the primary fails its health check.",
+      "rule": {
+        "has": [
+          "r53-failover"
+        ]
+      },
+      "pass": "Failover routing keeps a primary and a secondary record. When the primary's health check fails, Route 53 answers with the secondary on its own. Route 53 is global, so the decision does not depend on the failed Region.",
+      "miss": "DNS will not move customers by itself. A simple record returns the same answer whether or not the Region is healthy; automatic failover needs a failover policy with a health check."
+    },
+    {
+      "id": "launch-ready",
+      "text": "The recovery Region has a copied server image and a defined web tier, so it can be brought up within the hour.",
+      "rule": {
+        "all": [
+          {
+            "has": [
+              "ami-copy"
+            ],
+            "region": "secondary"
+          },
+          {
+            "has": [
+              "asg-full",
+              "asg-min",
+              "asg-off"
+            ],
+            "region": "secondary"
+          }
+        ]
+      },
+      "pass": "The recovery Region already has the tested image and a defined Auto Scaling group. After a failover someone (or a runbook) switches the group on and scales it, which fits an RTO within the hour. The reference also keeps a load balancer ready there, so the failover record has a target.",
+      "miss": "The recovery Region is not ready to launch the web tier. A server image lives in one Region until it is copied, and the Auto Scaling group and its launch template must exist there before they can launch anything."
+    },
+    {
+      "id": "least-cost",
+      "text": "MOST cost-effective: no web servers run in the recovery Region until a failover happens.",
+      "rule": {
+        "none": [
+          "asg-full",
+          "asg-min"
+        ],
+        "region": "secondary"
+      },
+      "pass": "The data is live in the recovery Region but the application servers are switched off, so the standing cost is the replicated database plus a little configuration. That is the pilot light model: the cheapest strategy that still meets the stated RTO and RPO.",
+      "miss": "Servers are running in the recovery Region all the time. That speeds recovery, but the targets don't need it, and the brief asks for the cheapest design that meets them."
+    }
+  ],
+  "reference": {
+    "board": {
+      "dns": [
+        "r53-failover"
+      ],
+      "public-a": [
+        "alb"
+      ],
+      "public-b": [
+        "alb"
+      ],
+      "app-a": [
+        "asg-full"
+      ],
+      "app-b": [
+        "asg-full"
+      ],
+      "data": [
+        "aurora-global"
+      ],
+      "dr-public": [
+        "alb"
+      ],
+      "dr-app": [
+        "asg-off",
+        "ami-copy"
+      ],
+      "dr-data": [
+        "aurora-global"
+      ]
+    },
+    "why": "This is a pilot light design. The data layer is live in the recovery Region through Aurora Global Database, so the RPO is small. The application servers exist only as configuration: a copied AMI and an Auto Scaling group with nothing running, which are switched on and scaled when the Region fails. Route 53 failover records with a health check move customers over without anyone editing DNS. Keeping the web tier off is what makes it cheaper than warm standby, which runs a scaled-down fleet, and active-active, which runs full capacity in both Regions (see lesson 2.2 and lesson 4.3)."
+  },
+  "alternatives": [
+    {
+      "id": "plus-backups",
+      "label": "The same design with AWS Backup cross-Region copies added as a second layer. Replication would also copy a deletion, so recovery points protect against that.",
+      "change": {
+        "dr-regional": [
+          "backup-copies"
+        ]
+      }
+    }
+  ],
+  "traps": [
+    {
+      "id": "multi-az-only",
+      "label": "Only the primary Region, with Multi-AZ: it handles an Availability Zone failure, but a Region loss takes the whole design with it.",
+      "change": {
+        "dr-public": [],
+        "dr-app": [],
+        "dr-data": [],
+        "data": [
+          "aurora"
+        ]
+      },
+      "fails": [
+        "region-loss",
+        "rpo",
+        "launch-ready"
+      ]
+    },
+    {
+      "id": "backup-restore",
+      "label": "Backup and restore: cross-Region backup copies and a copied AMI, with nothing else in the recovery Region. It is cheapest, but the RPO is the backup interval and the rebuild takes too long for an hour.",
+      "change": {
+        "dr-public": [],
+        "dr-app": [
+          "ami-copy"
+        ],
+        "dr-data": [],
+        "dr-regional": [
+          "backup-copies"
+        ]
+      },
+      "fails": [
+        "rpo",
+        "launch-ready"
+      ]
+    },
+    {
+      "id": "backups-with-pilot",
+      "label": "Pilot light servers, but the data reaches the recovery Region only as cross-Region backup copies: recovery points are only as fresh as the last copy, so more than a minute of orders can be lost.",
+      "change": {
+        "dr-data": [],
+        "dr-regional": [
+          "backup-copies"
+        ]
+      },
+      "fails": [
+        "rpo"
+      ]
+    },
+    {
+      "id": "warm-standby",
+      "label": "Warm standby: a scaled-down web fleet always running in the recovery Region. It recovers faster, but the targets don't need that and it costs more.",
+      "change": {
+        "dr-app": [
+          "asg-min",
+          "ami-copy"
+        ]
+      },
+      "fails": [
+        "least-cost"
+      ]
+    },
+    {
+      "id": "active-active",
+      "label": "Active-active: full-size web fleets in both Regions. It has the lowest RTO, but it pays for full capacity twice.",
+      "change": {
+        "dr-app": [
+          "asg-full",
+          "ami-copy"
+        ]
+      },
+      "fails": [
+        "least-cost"
+      ]
+    },
+    {
+      "id": "simple-dns",
+      "label": "A Route 53 simple record: it is easy to run, but it keeps answering with the primary's address, so someone must change the DNS by hand during the outage.",
+      "change": {
+        "dns": [
+          "r53-simple"
+        ]
+      },
+      "fails": [
+        "dns-failover"
+      ]
+    },
+    {
+      "id": "same-region-replica",
+      "label": "A read replica in the primary Region as the DR plan: it takes reads and can be promoted, but it fails together with the Region.",
+      "change": {
+        "data": [
+          "aurora",
+          "replica-same"
+        ],
+        "dr-data": []
+      },
+      "fails": [
+        "region-loss",
+        "rpo"
+      ]
+    },
+    {
+      "id": "no-ami-copy",
+      "label": "An Auto Scaling group defined in the recovery Region but no copied AMI: the group has no image there to launch from.",
+      "change": {
+        "dr-app": [
+          "asg-off"
+        ]
+      },
+      "fails": [
+        "launch-ready"
+      ]
+    }
+  ],
+  "takeaways": [
+    "Multi-AZ protects against the loss of a zone. When the stem says the whole Region is lost, the data and a way to run the application must exist in a second Region.",
+    "Choose the cheapest strategy that meets the RTO and RPO: backup and restore, then pilot light (data live, compute off), then warm standby (small working copy), then active-active.",
+    "Pilot light or warm standby? If the recovery Region can handle a request now with no action, it is warm standby. If someone must first switch things on, it is pilot light.",
+    "Continuous replication such as Aurora Global Database gives an RPO of seconds or less. Scheduled backup copies give an RPO equal to the schedule.",
+    "Automatic DNS failover is the Route 53 failover policy with a health check. A simple record never fails over."
+  ],
+  "tryItems": [
+    "2.2-044",
+    "2.2-097",
+    "2.2-065"
+  ],
+  "links": [
+    {
+      "title": "Disaster recovery options in the cloud (backup and restore, pilot light, warm standby, multi-site active/active)",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+    },
+    {
+      "title": "Route 53 active-active and active-passive failover",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html"
+    },
+    {
+      "title": "Choosing a Route 53 routing policy",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+    },
+    {
+      "title": "Using Amazon Aurora Global Database",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+    },
+    {
+      "title": "Creating backup copies across AWS Regions (AWS Backup)",
+      "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html"
+    }
+  ]
+}

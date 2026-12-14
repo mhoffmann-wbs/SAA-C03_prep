@@ -1,0 +1,475 @@
+{
+  "id": "clickstream-lake",
+  "title": "A governed clickstream data lake",
+  "description": "Ingest app and website clickstream events in real time, land them in S3 as Parquet, catalogue and query them without servers, and control access by table and column.",
+  "brief": "Rafael Ortiz, the data engineering lead, wants the mobile app's and website's clickstream events, tens of thousands per second during sales, ingested in real time. The events must land in an S3 data lake in a columnar format, be catalogued, and be queried with SQL without anyone managing servers. Analysts should see only the tables and columns their team is allowed to use, and one team also needs a real-time view of the last few minutes of activity. The data team is small, so the design should have the LEAST operational overhead.",
+  "objectives": [
+    "3.5.7",
+    "3.5.9",
+    "3.5.8",
+    "3.5.14",
+    "3.5.1"
+  ],
+  "slots": [
+    {
+      "id": "ingest",
+      "label": "Ingest the events (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "process",
+      "label": "Real-time view of the last minutes (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "deliver",
+      "label": "Deliver to the lake (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "lake",
+      "label": "Lake storage (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "catalogue",
+      "label": "Catalogue (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "query",
+      "label": "Query with SQL (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "govern",
+      "label": "Access control for the lake",
+      "zone": "controls",
+      "max": 1
+    }
+  ],
+  "palette": [
+    {
+      "id": "kds",
+      "label": "Kinesis Data Streams (on-demand)",
+      "service": "kinesis",
+      "zones": [
+        "regional"
+      ],
+      "note": "Several consumers can read the same stream and replay it"
+    },
+    {
+      "id": "msk",
+      "label": "Amazon MSK Provisioned cluster",
+      "service": "msk",
+      "zones": [
+        "regional"
+      ],
+      "note": "Managed Apache Kafka; you choose the brokers in each zone"
+    },
+    {
+      "id": "sqs",
+      "label": "SQS queue",
+      "service": "sqs",
+      "zones": [
+        "regional"
+      ]
+    },
+    {
+      "id": "flink",
+      "label": "Managed Service for Apache Flink",
+      "service": "managed-flink",
+      "zones": [
+        "regional"
+      ],
+      "note": "Continuous, stateful stream processing"
+    },
+    {
+      "id": "emr",
+      "label": "EMR cluster on EC2 instances",
+      "service": "emr",
+      "zones": [
+        "regional"
+      ],
+      "note": "Spark and Hadoop on a cluster you size"
+    },
+    {
+      "id": "firehose-parquet",
+      "label": "Firehose, converting records to Parquet",
+      "service": "firehose",
+      "zones": [
+        "regional"
+      ],
+      "note": "Delivers to S3 in batches"
+    },
+    {
+      "id": "firehose-raw",
+      "label": "Firehose, delivering JSON unchanged",
+      "service": "firehose",
+      "zones": [
+        "regional"
+      ],
+      "note": "Delivers to S3 in batches"
+    },
+    {
+      "id": "s3",
+      "label": "S3 bucket",
+      "service": "s3",
+      "zones": [
+        "regional"
+      ]
+    },
+    {
+      "id": "rds",
+      "label": "RDS database",
+      "service": "rds",
+      "zones": [
+        "regional"
+      ]
+    },
+    {
+      "id": "glue",
+      "label": "Glue Data Catalog with a crawler",
+      "service": "glue",
+      "zones": [
+        "regional"
+      ],
+      "note": "Table definitions for the files in S3"
+    },
+    {
+      "id": "athena",
+      "label": "Athena",
+      "service": "athena",
+      "zones": [
+        "regional"
+      ],
+      "note": "SQL over files in S3"
+    },
+    {
+      "id": "redshift",
+      "label": "Redshift provisioned cluster",
+      "service": "redshift",
+      "zones": [
+        "regional"
+      ],
+      "note": "A data warehouse on nodes you choose and size"
+    },
+    {
+      "id": "lake-formation",
+      "label": "Lake Formation permissions",
+      "service": "lake-formation",
+      "zones": [
+        "controls"
+      ],
+      "note": "Grant and revoke on databases, tables and columns"
+    },
+    {
+      "id": "iam-policies",
+      "label": "S3 bucket policies and IAM policies per team",
+      "service": "iam",
+      "zones": [
+        "controls"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "ingest",
+      "text": "Events are ingested in real time at the sale-time rate, and more than one application can read them.",
+      "rule": {
+        "has": [
+          "kds",
+          "msk"
+        ],
+        "in": [
+          "ingest"
+        ]
+      },
+      "pass": "A Kinesis data stream collects the events. In on-demand mode it manages the shards and scales with a sale's spike, and several consumers (the real-time view and the delivery to S3) can read the same stream and replay it within the retention period.",
+      "miss": "The events don't enter a stream that several consumers can read. A queue hands each message to one consumer, and the message is gone once it has been processed, so it can't feed both a real-time view and the lake."
+    },
+    {
+      "id": "realtime",
+      "text": "One team gets a real-time view of the last few minutes of activity.",
+      "rule": {
+        "has": [
+          "flink"
+        ],
+        "in": [
+          "process"
+        ]
+      },
+      "pass": "Managed Service for Apache Flink reads the stream and computes continuously, for example events per minute. It is the stream-processing step in the pairing Data Streams collects, Flink computes, Firehose delivers.",
+      "miss": "Nothing computes over the stream as it flows. Batch delivery to S3 and later SQL queries are not a real-time view, and a cluster you size yourself is more to run than a managed stream processor."
+    },
+    {
+      "id": "lake",
+      "text": "The events land in an S3 data lake in a columnar format.",
+      "rule": {
+        "all": [
+          {
+            "has": [
+              "s3"
+            ],
+            "in": [
+              "lake"
+            ]
+          },
+          {
+            "has": [
+              "firehose-parquet"
+            ],
+            "in": [
+              "deliver"
+            ]
+          }
+        ]
+      },
+      "pass": "Firehose reads from the stream, converts the JSON events to Parquet using the schema from the Glue Data Catalog, and delivers them to S3. Parquet stores data by column, so queries read less data and cost less, and no consumer code is needed.",
+      "miss": "The events don't reach S3 as columnar files. Raw JSON is easy to write but every query reads whole records, and a relational database is not a data lake that Athena and other engines can read in place."
+    },
+    {
+      "id": "query",
+      "text": "The files are catalogued and queried with SQL, with no servers to manage.",
+      "rule": {
+        "all": [
+          {
+            "has": [
+              "glue"
+            ],
+            "in": [
+              "catalogue"
+            ]
+          },
+          {
+            "has": [
+              "athena"
+            ],
+            "in": [
+              "query"
+            ]
+          }
+        ]
+      },
+      "pass": "The Glue Data Catalog holds the table definitions, and a crawler can discover and update them. Athena is serverless SQL over the files in S3 and reads the catalog, so analysts run queries with nothing to load or size.",
+      "miss": "Either the files have no table definitions or the SQL engine isn't serverless over S3. Athena reads the Data Catalog and queries the files where they are. A provisioned warehouse or a cluster means nodes to size and run."
+    },
+    {
+      "id": "govern",
+      "text": "Analysts see only the tables and columns their team is allowed to use.",
+      "rule": {
+        "has": [
+          "lake-formation"
+        ],
+        "in": [
+          "govern"
+        ]
+      },
+      "pass": "Lake Formation grants and revokes access at database, table and column level, as in a relational database, and integrated engines such as Athena enforce it. Users don't need direct access to the S3 locations.",
+      "miss": "Nothing gives column-level control over the lake. Bucket and IAM policies decide who reaches the bucket, not which table or column a person sees, and keeping them in step for every team is a pile of complex policies."
+    },
+    {
+      "id": "least-ops",
+      "text": "LEAST operational overhead: the team runs no clusters or brokers.",
+      "rule": {
+        "none": [
+          "msk",
+          "emr"
+        ]
+      },
+      "pass": "Kinesis on-demand, Firehose, Managed Service for Apache Flink, Glue and Athena are managed or serverless. The team sizes no cluster and chooses no brokers.",
+      "miss": "A cluster or broker fleet is in the design. MSK Provisioned has brokers to choose in each zone, and EMR on EC2 is a cluster you size. They work, but the qualifier asks for the serverless option."
+    }
+  ],
+  "reference": {
+    "board": {
+      "ingest": [
+        "kds"
+      ],
+      "process": [
+        "flink"
+      ],
+      "deliver": [
+        "firehose-parquet"
+      ],
+      "lake": [
+        "s3"
+      ],
+      "catalogue": [
+        "glue"
+      ],
+      "query": [
+        "athena"
+      ],
+      "govern": [
+        "lake-formation"
+      ]
+    },
+    "why": "Kinesis Data Streams collects the events and lets two consumers read them: Managed Service for Apache Flink for the real-time view, and Firehose for the lake. Firehose converts the JSON to Parquet with the schema from the Glue Data Catalog and delivers it to S3, so the same catalog lets Athena query the files with serverless SQL. Lake Formation puts table- and column-level permissions on top. Every piece is managed or serverless, which is the answer when the stem asks for the least operational overhead (lesson 3.5)."
+  },
+  "alternatives": [],
+  "traps": [
+    {
+      "id": "sqs-ingest",
+      "label": "An SQS queue as the clickstream ingest: it absorbs the load, but a message goes to one consumer and is gone once processed, so it can't feed the real-time view and the lake from the same events.",
+      "change": {
+        "ingest": [
+          "sqs"
+        ]
+      },
+      "fails": [
+        "ingest"
+      ]
+    },
+    {
+      "id": "msk-ingest",
+      "label": "An MSK Provisioned cluster for ingest: it carries the stream, but the team has no Kafka requirement, and brokers per zone are more to run than Kinesis.",
+      "change": {
+        "ingest": [
+          "msk"
+        ]
+      },
+      "fails": [
+        "least-ops"
+      ]
+    },
+    {
+      "id": "raw-json",
+      "label": "Firehose delivering the JSON unchanged: it lands in S3, but every Athena query reads whole records, which is slower and costs more.",
+      "change": {
+        "deliver": [
+          "firehose-raw"
+        ]
+      },
+      "fails": [
+        "lake"
+      ]
+    },
+    {
+      "id": "rds-lake",
+      "label": "Events stored in an RDS database: it can be queried with SQL, but it is not a lake that Athena and other engines read in place, and nothing here lands in S3.",
+      "change": {
+        "lake": [
+          "rds"
+        ]
+      },
+      "fails": [
+        "lake"
+      ]
+    },
+    {
+      "id": "no-catalogue",
+      "label": "No Data Catalog: the Parquet files are in S3, but Athena has no table definitions to query them, and nothing discovers new data.",
+      "change": {
+        "catalogue": []
+      },
+      "fails": [
+        "query"
+      ]
+    },
+    {
+      "id": "redshift-query",
+      "label": "A provisioned Redshift cluster for the ad-hoc queries: it handles SQL well, but the team chooses, sizes and pays for nodes, where Athena queries the files in place with nothing to run.",
+      "change": {
+        "query": [
+          "redshift"
+        ]
+      },
+      "fails": [
+        "query"
+      ]
+    },
+    {
+      "id": "emr-query",
+      "label": "An EMR cluster on EC2 for the queries: it can run SQL, but the team sizes and runs a cluster for what serverless Athena does.",
+      "change": {
+        "query": [
+          "emr"
+        ]
+      },
+      "fails": [
+        "query",
+        "least-ops"
+      ]
+    },
+    {
+      "id": "iam-only",
+      "label": "Bucket policies and IAM policies per team: they control who reaches the bucket, not which table or column an analyst sees.",
+      "change": {
+        "govern": [
+          "iam-policies"
+        ]
+      },
+      "fails": [
+        "govern"
+      ]
+    },
+    {
+      "id": "no-flink",
+      "label": "No stream processor: the lake is complete, but the team that needs the last few minutes has to wait for batch delivery and queries.",
+      "change": {
+        "process": []
+      },
+      "fails": [
+        "realtime"
+      ]
+    },
+    {
+      "id": "emr-realtime",
+      "label": "An EMR cluster on EC2 for the real-time view: it can process data, but the team sizes a cluster for what Managed Service for Apache Flink runs for them.",
+      "change": {
+        "process": [
+          "emr"
+        ]
+      },
+      "fails": [
+        "realtime",
+        "least-ops"
+      ]
+    }
+  ],
+  "takeaways": [
+    "Data Streams collects, Flink computes, Firehose delivers. When one stream must feed a real-time view and the lake, Data Streams is the source and Firehose is one of its consumers.",
+    "Firehose converts JSON to Parquet or ORC before delivering to S3, and it takes the schema from the Glue Data Catalog. Columnar files make Athena read less data, so queries are faster and cheaper.",
+    "A Glue crawler infers the schema and creates or updates table definitions in the Data Catalog. Athena, EMR and Redshift read the same catalog.",
+    "Lake Formation gives database, table and column permissions on a lake. IAM and bucket policies control who reaches the bucket, not which column a user sees.",
+    "\"Kafka\" in the stem means MSK. \"Least operational overhead\" with no Kafka mention means Kinesis, Firehose, Glue and Athena, not clusters."
+  ],
+  "tryItems": [
+    "3.5-001",
+    "3.5-034",
+    "3.5-040"
+  ],
+  "links": [
+    {
+      "title": "What is Amazon Kinesis Data Streams?",
+      "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+    },
+    {
+      "title": "What is Amazon Data Firehose?",
+      "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+    },
+    {
+      "title": "Convert input data format in Amazon Data Firehose",
+      "url": "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html"
+    },
+    {
+      "title": "What is Amazon Managed Service for Apache Flink?",
+      "url": "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
+    },
+    {
+      "title": "Use columnar storage formats (Parquet and ORC) in Athena",
+      "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+    },
+    {
+      "title": "What is AWS Lake Formation?",
+      "url": "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html"
+    }
+  ]
+}

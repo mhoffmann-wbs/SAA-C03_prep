@@ -1,0 +1,454 @@
+{
+  "id": "network-cost",
+  "title": "Cutting the network bill without breaking the network",
+  "description": "Take S3 and DynamoDB traffic off the NAT gateways, keep outbound access alive through an AZ loss, and join three VPCs and the warehouse network without a mesh or an expensive link.",
+  "brief": "Bea Kowalski, the FinOps analyst, finds that NAT gateway data processing is one of the largest network charges. Brightwater's private app servers pull product images from S3 and write orders to DynamoDB through NAT gateways, and they call a few other AWS service APIs at low volume. Jonas Feld, the platform lead, adds that the servers have no public IP addresses but still need OS patches, and that this must survive the loss of one Availability Zone. Brightwater also now has three VPCs (shop, data and shared services) that must all reach each other and the on-premises warehouse network, which sends modest volumes of stock events and needs a private link soon. Noor Haddad, the CTO, wants the MOST cost-effective design that meets all of this.",
+  "objectives": [
+    "4.4.10",
+    "4.4.8",
+    "4.4.6",
+    "4.4.9",
+    "3.4.5"
+  ],
+  "slots": [
+    {
+      "id": "vpc-parts",
+      "label": "VPC-wide parts (endpoints, NAT, links to other VPCs)",
+      "zone": "vpc",
+      "max": 4
+    },
+    {
+      "id": "public-a",
+      "label": "Public subnet, AZ a",
+      "zone": "public",
+      "az": "a"
+    },
+    {
+      "id": "public-b",
+      "label": "Public subnet, AZ b",
+      "zone": "public",
+      "az": "b"
+    },
+    {
+      "id": "app-a",
+      "label": "Private app subnet, AZ a",
+      "zone": "private",
+      "az": "a"
+    },
+    {
+      "id": "app-b",
+      "label": "Private app subnet, AZ b",
+      "zone": "private",
+      "az": "b"
+    },
+    {
+      "id": "hub",
+      "label": "Hub for the VPCs and the warehouse link (Regional)",
+      "zone": "regional",
+      "max": 1
+    },
+    {
+      "id": "warehouse",
+      "label": "Link to the warehouse network",
+      "zone": "onprem",
+      "max": 1
+    }
+  ],
+  "palette": [
+    {
+      "id": "s3gw",
+      "label": "S3 gateway endpoint",
+      "service": "vpc-endpoints",
+      "zones": [
+        "vpc"
+      ],
+      "note": "A target in the route tables for Amazon S3 traffic"
+    },
+    {
+      "id": "ddbgw",
+      "label": "DynamoDB gateway endpoint",
+      "service": "vpc-endpoints",
+      "zones": [
+        "vpc"
+      ],
+      "note": "A target in the route tables for DynamoDB traffic"
+    },
+    {
+      "id": "ifc",
+      "label": "Interface endpoints (PrivateLink)",
+      "service": "privatelink",
+      "zones": [
+        "private"
+      ],
+      "note": "A network interface with a private IP in each subnet you place it in"
+    },
+    {
+      "id": "nat",
+      "label": "NAT gateway (zonal)",
+      "service": "nat-gateway",
+      "zones": [
+        "public",
+        "private"
+      ],
+      "note": "Lives in one Availability Zone"
+    },
+    {
+      "id": "regional-nat",
+      "label": "Regional NAT gateway",
+      "service": "nat-gateway",
+      "zones": [
+        "vpc"
+      ],
+      "note": "One gateway for the VPC that expands across zones by itself"
+    },
+    {
+      "id": "asg-app",
+      "label": "App servers (Auto Scaling group)",
+      "service": "ec2-auto-scaling",
+      "zones": [
+        "public",
+        "private"
+      ],
+      "note": "Place it in each zone it should span"
+    },
+    {
+      "id": "tgw",
+      "label": "Transit Gateway",
+      "service": "transit-gateway",
+      "zones": [
+        "regional"
+      ],
+      "note": "A hub that VPCs and VPN connections attach to"
+    },
+    {
+      "id": "peering-mesh",
+      "label": "VPC peering between every pair of VPCs",
+      "service": "vpc-peering",
+      "zones": [
+        "vpc"
+      ],
+      "note": "One peering connection per pair"
+    },
+    {
+      "id": "vpn",
+      "label": "Site-to-Site VPN",
+      "service": "site-to-site-vpn",
+      "zones": [
+        "onprem"
+      ],
+      "note": "Two tunnels over the existing internet link"
+    },
+    {
+      "id": "dx",
+      "label": "Direct Connect",
+      "service": "direct-connect",
+      "zones": [
+        "onprem"
+      ],
+      "note": "A dedicated line from the warehouse network to AWS"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "endpoints",
+      "text": "S3 and DynamoDB traffic from the private servers stays off the NAT gateways and off the internet, with no charge for the endpoints themselves.",
+      "rule": {
+        "all": [
+          {
+            "has": [
+              "s3gw"
+            ],
+            "zone": "vpc"
+          },
+          {
+            "has": [
+              "ddbgw"
+            ],
+            "zone": "vpc"
+          }
+        ]
+      },
+      "pass": "Gateway endpoints for S3 and DynamoDB add routes to the route tables, so that traffic goes straight to the service over the AWS network and never reaches a NAT gateway. They have no additional charge, so the NAT processing fee on every gigabyte of images and orders disappears.",
+      "miss": "S3 or DynamoDB traffic still has a path through a NAT gateway or the internet, or it goes through something that bills. Only S3 and DynamoDB have gateway endpoints, and a gateway endpoint is the one that costs nothing extra."
+    },
+    {
+      "id": "egress",
+      "text": "The private servers, which have no public IP addresses, can still download patches from the internet, and that path survives the loss of one Availability Zone.",
+      "rule": {
+        "all": [
+          {
+            "any": [
+              {
+                "spansAZs": [
+                  "nat"
+                ],
+                "zone": "public"
+              },
+              {
+                "has": [
+                  "regional-nat"
+                ]
+              }
+            ]
+          },
+          {
+            "none": [
+              "asg-app"
+            ],
+            "zone": "public"
+          }
+        ]
+      },
+      "pass": "Each zone has its own NAT gateway in a public subnet, with each zone's route table pointing at it, or one regional NAT gateway expands across the zones where the servers run. Traffic stays in its zone, and losing one zone leaves the other with outbound access.",
+      "miss": "Outbound access fails when a zone is lost, or doesn't work, or the servers carry public addresses. A zonal NAT gateway serves one AZ and must sit in a public subnet, so a zone-independent design needs one per zone or a regional NAT gateway."
+    },
+    {
+      "id": "hub",
+      "text": "The shop, data and shared-services VPCs reach each other and the warehouse network through one hub, without a connection per pair.",
+      "rule": {
+        "all": [
+          {
+            "has": [
+              "tgw"
+            ]
+          },
+          {
+            "none": [
+              "peering-mesh"
+            ]
+          }
+        ]
+      },
+      "pass": "Each VPC and the VPN attach once to a Transit Gateway, and its route tables send traffic between them. Peering is not transitive, so it can't share the VPN with the VPCs; a hub can. Adding a fourth VPC later is one more attachment.",
+      "miss": "The VPCs and the warehouse don't share a hub. VPC peering is a one-to-one link and is not transitive, so reaching every VPC and the on-premises network needs a connection per pair, and the count grows with every VPC you add."
+    },
+    {
+      "id": "warehouse-link",
+      "text": "The warehouse network gets a private link soon, and its stock-event traffic is modest.",
+      "rule": {
+        "has": [
+          "vpn"
+        ],
+        "zone": "onprem"
+      },
+      "pass": "A Site-to-Site VPN is the cheapest private option and quick to set up: a configuration on both ends, over the internet link the warehouse already has. Attached to the Transit Gateway, it reaches all three VPCs. If sustained volume grows, large bandwidth tunnels or a hosted Direct Connect connection are the next steps.",
+      "miss": "There is no quick private link to the warehouse network. Direct Connect needs a physical circuit at a Direct Connect location, so it is slower to start, and a link that is only the public internet is not a private connection."
+    },
+    {
+      "id": "cost",
+      "text": "MOST cost-effective: no component that bills by the hour or the gigabyte for capacity this traffic doesn't need.",
+      "rule": {
+        "none": [
+          "ifc",
+          "dx"
+        ]
+      },
+      "pass": "The design uses free gateway endpoints for the heavy S3 and DynamoDB flows, leaves the low-volume API calls on the NAT gateways already needed, and starts the warehouse link on a VPN. Nothing bills hourly for volume that isn't there.",
+      "miss": "Something bills for capacity the traffic doesn't need. Interface endpoints bill per hour in each AZ and per gigabyte, and a Direct Connect port bills port-hours whether or not the warehouse sends much data."
+    }
+  ],
+  "reference": {
+    "board": {
+      "vpc-parts": [
+        "s3gw",
+        "ddbgw"
+      ],
+      "public-a": [
+        "nat"
+      ],
+      "public-b": [
+        "nat"
+      ],
+      "app-a": [
+        "asg-app"
+      ],
+      "app-b": [
+        "asg-app"
+      ],
+      "hub": [
+        "tgw"
+      ],
+      "warehouse": [
+        "vpn"
+      ]
+    },
+    "why": "The heavy flows go to S3 and DynamoDB, so free gateway endpoints remove most of the NAT processing charge and leave the NAT gateways with only patches and a few API calls. Production keeps one NAT gateway per AZ, each zone's route table pointing at its own, so a zone failure doesn't cut the other zone off and traffic doesn't cross AZs. A Transit Gateway joins the three VPCs and the warehouse network with one attachment each, where a peering mesh would need one link per pair and could not share the VPN. A Site-to-Site VPN is the cheapest private link for modest volume, with Direct Connect for later if it grows (lesson 4.4)."
+  },
+  "alternatives": [
+    {
+      "id": "regional-nat",
+      "label": "A regional NAT gateway instead of one per zone: one gateway and one route, expanding across the zones where the servers run. It bills hours in each zone it operates in, so it automates the per-AZ design without making it cheaper.",
+      "change": {
+        "vpc-parts": [
+          "s3gw",
+          "ddbgw",
+          "regional-nat"
+        ],
+        "public-a": [],
+        "public-b": []
+      }
+    }
+  ],
+  "traps": [
+    {
+      "id": "no-endpoints",
+      "label": "Everything through the NAT gateways: it works, but every gigabyte of images and orders pays the NAT processing fee.",
+      "change": {
+        "vpc-parts": []
+      },
+      "fails": [
+        "endpoints"
+      ]
+    },
+    {
+      "id": "interface-endpoints",
+      "label": "Interface endpoints in place of the gateway endpoints: they bill per hour in each AZ and per gigabyte, where gateway endpoints for S3 and DynamoDB add no charge.",
+      "change": {
+        "vpc-parts": [],
+        "app-a": [
+          "asg-app",
+          "ifc"
+        ],
+        "app-b": [
+          "asg-app",
+          "ifc"
+        ]
+      },
+      "fails": [
+        "endpoints",
+        "cost"
+      ]
+    },
+    {
+      "id": "extra-interface",
+      "label": "Interface endpoints added for the few other AWS APIs: the traffic is low, so the hourly charge in each AZ costs more than it saves.",
+      "change": {
+        "app-a": [
+          "asg-app",
+          "ifc"
+        ],
+        "app-b": [
+          "asg-app",
+          "ifc"
+        ]
+      },
+      "fails": [
+        "cost"
+      ]
+    },
+    {
+      "id": "one-nat",
+      "label": "One NAT gateway shared by both zones: it is the cheapest in hours, but traffic from the other zone crosses AZs, and when its zone fails the other loses outbound access.",
+      "change": {
+        "public-b": []
+      },
+      "fails": [
+        "egress"
+      ]
+    },
+    {
+      "id": "nat-private",
+      "label": "NAT gateways in the private subnets: a public NAT gateway has to sit in a public subnet to reach the internet gateway.",
+      "change": {
+        "public-a": [],
+        "public-b": [],
+        "app-a": [
+          "asg-app",
+          "nat"
+        ],
+        "app-b": [
+          "asg-app",
+          "nat"
+        ]
+      },
+      "fails": [
+        "egress"
+      ]
+    },
+    {
+      "id": "public-servers",
+      "label": "App servers in public subnets with public IP addresses: it skips NAT, but the servers are now exposed to the internet.",
+      "change": {
+        "public-a": [
+          "nat",
+          "asg-app"
+        ],
+        "public-b": [
+          "nat",
+          "asg-app"
+        ],
+        "app-a": [],
+        "app-b": []
+      },
+      "fails": [
+        "egress"
+      ]
+    },
+    {
+      "id": "peering-mesh",
+      "label": "VPC peering between every pair: it has no hourly or processing fee, but it is not transitive, so the warehouse VPN can't be shared, and the number of links grows with every VPC.",
+      "change": {
+        "vpc-parts": [
+          "s3gw",
+          "ddbgw",
+          "peering-mesh"
+        ],
+        "hub": []
+      },
+      "fails": [
+        "hub"
+      ]
+    },
+    {
+      "id": "direct-connect",
+      "label": "Direct Connect for the warehouse: it takes a physical circuit to set up, and it bills port-hours whatever the volume, which is more than modest stock events need.",
+      "change": {
+        "warehouse": [
+          "dx"
+        ]
+      },
+      "fails": [
+        "warehouse-link",
+        "cost"
+      ]
+    }
+  ],
+  "takeaways": [
+    "Private subnets reading or writing S3 or DynamoDB through a NAT gateway pay the processing fee on every gigabyte. A gateway endpoint for each has no additional charge, and only those two services have one.",
+    "Interface endpoints bill per hour in each AZ and per gigabyte. They can pay off for heavy traffic to a service without a gateway endpoint, not for low volume.",
+    "One shared NAT gateway is cheapest but adds cross-AZ charges and is a single point of failure. Production uses one per AZ, or a regional NAT gateway, which automates that design but bills each zone it operates in.",
+    "Peering is cheap but one-to-one and not transitive. Many VPCs plus on-premises means a Transit Gateway: you pay attachment-hours and per-gigabyte processing for much simpler operations.",
+    "A VPN is the cheapest private link and quick to start. Direct Connect is worth its port charges only for steady, large volume."
+  ],
+  "tryItems": [
+    "4.4-001",
+    "4.4-003",
+    "3.4-017"
+  ],
+  "links": [
+    {
+      "title": "Gateway endpoints",
+      "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+    },
+    {
+      "title": "Amazon VPC pricing (NAT gateway, regional NAT gateway)",
+      "url": "https://aws.amazon.com/vpc/pricing/"
+    },
+    {
+      "title": "Regional NAT gateways for automatic multi-AZ expansion",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
+    },
+    {
+      "title": "What is AWS Transit Gateway?",
+      "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+    },
+    {
+      "title": "VPC peering connection basics and limitations",
+      "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+    },
+    {
+      "title": "AWS Site-to-Site VPN pricing",
+      "url": "https://aws.amazon.com/vpn/pricing/"
+    }
+  ]
+}
