@@ -182,7 +182,7 @@
       {
         "text": "Consolidated billing adds a fee that offsets the shared discounts",
         "correct": false,
-        "rationale": "Consolidated billing costs nothing extra."
+        "rationale": "Consolidated billing costs nothing extra, so the shared discounts are a pure saving."
       },
       {
         "text": "A Savings Plan bought in one account can apply to matching usage in other accounts of the organization",
@@ -558,7 +558,7 @@
       {
         "text": "Run the job database primary on the same Spot Instances",
         "correct": false,
-        "rationale": "A database primary cannot tolerate interruption."
+        "rationale": "A database primary cannot tolerate a Spot interruption, so it belongs on capacity that won't be reclaimed."
       },
       {
         "text": "Request a single instance type in one Availability Zone and set a low maximum price",
@@ -1295,7 +1295,7 @@
       {
         "text": "Data on instance store volumes is preserved across hibernation",
         "correct": false,
-        "rationale": "Instance store data is lost."
+        "rationale": "Instance store data is lost when an instance hibernates; only the RAM contents saved to the EBS root volume survive."
       },
       {
         "text": "A hibernated instance can stay hibernated for as long as needed, with no limit",
@@ -1827,17 +1827,17 @@
       {
         "text": "Lambda charges only for the memory configured, and the run time of the function is not billed at all",
         "correct": false,
-        "rationale": "Lambda charges for requests and duration."
+        "rationale": "Lambda bills for requests and duration, so run time is exactly what a faster function saves."
       },
       {
         "text": "Lambda memory settings change the number of Regions the function runs in",
         "correct": false,
-        "rationale": "Memory has no effect on Regions."
+        "rationale": "Memory changes the CPU and the rate per second, not the Regions where the function runs."
       },
       {
         "text": "More memory moves the function to a Spot-based tier with lower prices",
         "correct": false,
-        "rationale": "Lambda has no Spot option."
+        "rationale": "Lambda has no Spot tier; more memory only adds CPU at a higher per-second rate."
       },
       {
         "text": "Lambda gives CPU in proportion to memory, so a shorter run can offset the higher per-second rate",

@@ -2832,7 +2832,7 @@
       {
         "text": "Add a DAX cluster in front of the database",
         "correct": false,
-        "rationale": "DAX works with DynamoDB, not RDS."
+        "rationale": "DAX is an in-memory cache for DynamoDB only, so it can't serve reads for an RDS database."
       },
       {
         "text": "Rely on read replicas alone for automatic failover",
@@ -3038,7 +3038,7 @@
       {
         "text": "Express workflows run for up to one year for audited work",
         "correct": false,
-        "rationale": "Express is limited to five minutes."
+        "rationale": "Express workflows are limited to five minutes, so they can't wait a week for an approval."
       },
       {
         "text": "Standard workflows support the callback pattern with a task token",
@@ -5199,7 +5199,7 @@
       {
         "text": "Authorization with IAM",
         "correct": false,
-        "rationale": "Both API types support IAM authorization."
+        "rationale": "Both REST and HTTP APIs support IAM authorization, so it does not separate them."
       },
       {
         "text": "API keys tied to usage plans for per-client throttling",
@@ -5296,7 +5296,7 @@
       {
         "text": "Shard-based ordered records that several readers can replay",
         "correct": false,
-        "rationale": "That describes Kinesis Data Streams."
+        "rationale": "Ordered records in shards that several readers can replay describe Kinesis Data Streams, not EventBridge."
       },
       {
         "text": "Scheduled and one-time invocations through EventBridge Scheduler",
@@ -5306,7 +5306,7 @@
       {
         "text": "Hosting a JMS broker for existing applications",
         "correct": false,
-        "rationale": "Hosting broker protocols is Amazon MQ."
+        "rationale": "Hosting a broker for existing JMS applications is Amazon MQ's job, not EventBridge's."
       }
     ]
   },
@@ -5380,7 +5380,7 @@
       {
         "text": "Caching SQL query results in memory inside the VPC",
         "correct": false,
-        "rationale": "That is ElastiCache's role."
+        "rationale": "Caching query results in memory inside the VPC is ElastiCache's role; CloudFront caches HTTP content at the edge."
       },
       {
         "text": "Caching content at edge locations to cut latency and load on the origin",
@@ -5430,7 +5430,7 @@
       {
         "text": "Requests must be routed by URL path to different services",
         "correct": false,
-        "rationale": "Path routing is an ALB feature."
+        "rationale": "Routing requests by URL path is a layer 7 Application Load Balancer feature, so it favors the ALB."
       },
       {
         "text": "Users must sign in through Cognito at the listener",
@@ -5556,7 +5556,7 @@
       {
         "text": "Running containers without servers",
         "correct": false,
-        "rationale": "That is AWS Fargate."
+        "rationale": "Running containers without managing servers is AWS Fargate; ECR only stores the images."
       },
       {
         "text": "Scheduling and restarting containers on a cluster",

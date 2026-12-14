@@ -715,7 +715,7 @@
       {
         "text": "Existing data is re-encrypted under the new key material",
         "correct": false,
-        "rationale": "Rotation never re-encrypts existing data."
+        "rationale": "Rotation only adds new key material for future encryption; it never re-encrypts data that already exists."
       },
       {
         "text": "It also rotates the plaintext data keys that services cached",
@@ -730,7 +730,7 @@
       {
         "text": "It works the same way for asymmetric keys and keys in custom key stores",
         "correct": false,
-        "rationale": "Those key types are rotated manually."
+        "rationale": "Automatic rotation covers symmetric keys only; asymmetric keys and keys in custom key stores are rotated manually."
       },
       {
         "text": "Ciphertext created under earlier key material can still be decrypted",
@@ -1271,7 +1271,7 @@
       {
         "text": "In any Region, because ACM certificates are global resources",
         "correct": false,
-        "rationale": "ACM certificates are Regional, not global."
+        "rationale": "ACM certificates are Regional, not global, and CloudFront reads them only from us-east-1."
       },
       {
         "text": "Installed on the origin instances only, since CloudFront passes TLS through unchanged in each Region",
@@ -1403,7 +1403,7 @@
       {
         "text": "Enable cross-Region certificate sharing in the ACM settings",
         "correct": false,
-        "rationale": "There is no such ACM setting."
+        "rationale": "ACM has no cross-Region sharing setting, so each Region needs its own certificate."
       }
     ],
     "explanation": "ACM certificates cannot be copied between Regions. A load balancer in each Region needs a certificate requested or imported there.",
@@ -1602,12 +1602,12 @@
       {
         "text": "The same certificate can be copied to any Region from the console",
         "correct": false,
-        "rationale": "ACM offers no cross-Region copy."
+        "rationale": "ACM offers no cross-Region copy, so a certificate has to be requested or imported in each Region."
       },
       {
         "text": "A certificate is a Regional resource, so each Region needs its own certificate",
         "correct": true,
-        "rationale": "Certificates cannot be copied across Regions."
+        "rationale": "Certificates are Regional and cannot be copied across Regions, so each Region where one is used needs its own."
       },
       {
         "text": "Imported certificates are renewed by ACM like issued ones",
@@ -1652,12 +1652,12 @@
       {
         "text": "It applies to every Region of the account automatically",
         "correct": false,
-        "rationale": "The setting is Regional."
+        "rationale": "Encryption by default is a Regional setting, so it must be turned on in each Region the account uses."
       },
       {
         "text": "It does not change volumes that already exist",
         "correct": true,
-        "rationale": "Existing unencrypted volumes keep their state."
+        "rationale": "The setting applies only to new volumes, so existing unencrypted volumes stay unencrypted."
       },
       {
         "text": "It lets individual volumes be created unencrypted when needed",
@@ -1667,7 +1667,7 @@
       {
         "text": "It encrypts all existing volumes during the next snapshot",
         "correct": false,
-        "rationale": "Existing volumes are not changed."
+        "rationale": "The setting is prospective and never converts existing volumes, at a snapshot or at any other time."
       }
     ],
     "explanation": "Encryption by default is Regional and prospective: new volumes and copied snapshots are encrypted, existing volumes are untouched, and you can't opt single volumes out.",
@@ -1697,12 +1697,12 @@
       {
         "text": "DSSE-KMS lets you supply the key on every request",
         "correct": false,
-        "rationale": "That describes SSE-C, not DSSE-KMS."
+        "rationale": "Supplying your own key on every request describes SSE-C, not DSSE-KMS, which uses a KMS key."
       },
       {
         "text": "S3 Bucket Keys can reduce KMS requests for SSE-KMS but are not supported for DSSE-KMS",
         "correct": true,
-        "rationale": "Bucket Keys work with SSE-KMS only."
+        "rationale": "Bucket Keys cut KMS request costs for SSE-KMS, but DSSE-KMS does not support them."
       },
       {
         "text": "SSE-KMS gives no audit trail of key use",
@@ -1738,7 +1738,7 @@
       {
         "text": "Modify the existing volume with ModifyVolume to encrypt it in place",
         "correct": false,
-        "rationale": "ModifyVolume cannot add encryption."
+        "rationale": "ModifyVolume changes size and performance but cannot add encryption to an existing volume."
       },
       {
         "text": "Copy a snapshot of the volume with encryption turned on and a KMS key",
@@ -1748,12 +1748,12 @@
       {
         "text": "Turn on encryption by default and wait for the volume to convert",
         "correct": false,
-        "rationale": "The default affects new volumes only."
+        "rationale": "Encryption by default affects only volumes created afterwards; an existing volume never converts."
       },
       {
         "text": "Re-attach the same volume with a KMS key on the attachment",
         "correct": false,
-        "rationale": "Attachment has no key option."
+        "rationale": "Attaching a volume has no KMS key option; encryption is fixed when the volume is created."
       },
       {
         "text": "Create a new volume from the encrypted snapshot copy and attach it in place of the old volume",
@@ -1960,7 +1960,7 @@
           {
             "text": "Wait for ACM to start managed renewal 45 days before expiry",
             "correct": false,
-            "rationale": "ACM does not renew imported certificates."
+            "rationale": "ACM renews only certificates it issued; an imported certificate never gets managed renewal."
           },
           {
             "text": "Add a DNS validation CNAME record for the portal domain in Route 53",
@@ -2131,7 +2131,7 @@
       {
         "text": "Move the destination bucket into the same Region as the source and recreate the rule",
         "correct": false,
-        "rationale": "Cross-Region replication exists for different Regions."
+        "rationale": "Cross-Region replication is meant for buckets in different Regions, and the error is about versioning, not location."
       },
       {
         "text": "Enable versioning on the destination bucket, as both buckets must have it",
@@ -2610,7 +2610,7 @@
       {
         "text": "Versioning is enabled on both buckets",
         "correct": true,
-        "rationale": "Replication is built on object versions."
+        "rationale": "Replication is built on object versions, so versioning must be on in both the source and the destination."
       },
       {
         "text": "The buckets belong to the same AWS account",
@@ -2655,17 +2655,17 @@
       {
         "text": "It copies new and updated objects, and S3 Batch Replication is used for existing objects",
         "correct": true,
-        "rationale": "Existing objects need Batch Replication."
+        "rationale": "Live replication handles only new and updated objects, so existing objects need S3 Batch Replication."
       },
       {
         "text": "Delete markers are always replicated to the destination",
         "correct": false,
-        "rationale": "Delete markers aren't replicated by default."
+        "rationale": "Delete markers aren't replicated by default; replicating them is an option you turn on."
       },
       {
         "text": "Objects replicated into a second bucket are replicated again into a third bucket by the same rule chain",
         "correct": false,
-        "rationale": "Replicas of replicas are not re-replicated."
+        "rationale": "Replicas of replicas are not re-replicated, so a chain of rules does not pass objects on to a third bucket."
       },
       {
         "text": "Replication is asynchronous",
@@ -2707,7 +2707,7 @@
       {
         "text": "In governance mode nobody can ever delete the object",
         "correct": false,
-        "rationale": "Users with the bypass permission can."
+        "rationale": "Governance mode lets users with the bypass permission delete versions; only compliance mode blocks everyone."
       },
       {
         "text": "In compliance mode, no user including root can delete a protected version before retention ends",
@@ -2717,7 +2717,7 @@
       {
         "text": "It can be used on buckets that do not have versioning",
         "correct": false,
-        "rationale": "Versioning is required."
+        "rationale": "Object Lock protects individual versions, so versioning must be enabled on the bucket."
       }
     ],
     "explanation": "Object Lock is per version and needs versioning. Compliance mode has no bypass, governance mode does, and new versions can still be written.",
@@ -2763,7 +2763,7 @@
       {
         "text": "Vault Lock must be on in the source vault",
         "correct": false,
-        "rationale": "Vault Lock is optional."
+        "rationale": "Vault Lock is optional for cross-account copies; the organization and the destination vault's policy are what count."
       }
     ],
     "explanation": "Cross-account backup copy needs an organization and a destination vault that accepts the copy. A customer managed key, not an AWS managed key, is needed for shared encrypted data.",
@@ -2854,7 +2854,7 @@
       {
         "text": "Object Lock, which prevents protected versions from being deleted during retention",
         "correct": true,
-        "rationale": "Locked versions survive even permitted deletes."
+        "rationale": "During retention a locked version can't be deleted, even by a principal whose permissions allow deletes."
       },
       {
         "text": "S3 Intelligent-Tiering",
@@ -2887,7 +2887,7 @@
       {
         "text": "The account's root user can still edit a locked policy",
         "correct": false,
-        "rationale": "Nobody can change it once locked."
+        "rationale": "Once locked, the policy can't be changed or deleted by anyone, the root user included."
       },
       {
         "text": "Once the Vault Lock policy is locked, it can no longer be changed or deleted",
@@ -2897,7 +2897,7 @@
       {
         "text": "It applies to objects in S3 Standard buckets",
         "correct": false,
-        "rationale": "It applies to original Glacier vaults."
+        "rationale": "Vault Lock applies to the original Glacier vault service, not to objects in S3 buckets."
       },
       {
         "text": "Locking takes two steps: initiate the lock, then complete it within 24 hours after testing the policy",
@@ -3473,7 +3473,7 @@
       {
         "text": "S3 Object Lock retention modes per application",
         "correct": false,
-        "rationale": "Object Lock concerns retention, not access."
+        "rationale": "Object Lock controls how long versions are retained, not which application may access which prefix."
       },
       {
         "text": "S3 access points, each with its own access point policy",
@@ -3528,7 +3528,7 @@
       {
         "text": "Default encryption with SSE-KMS",
         "correct": false,
-        "rationale": "Encryption doesn't limit where requests originate."
+        "rationale": "Encryption protects data at rest but doesn't limit where requests come from, so internet access stays open."
       }
     ],
     "explanation": "A resource-side deny on requests outside the VPC endpoint limits the network path for everyone. IAM allows and Block Public Access don't restrict authenticated requests from elsewhere.",
@@ -3609,7 +3609,7 @@
       {
         "text": "Automatic key rotation on all keys",
         "correct": false,
-        "rationale": "Rotation doesn't affect deletion."
+        "rationale": "Rotation changes key material but doesn't stop anyone from scheduling the key's deletion."
       }
     ],
     "explanation": "Limits no member-account administrator can override are an SCP's role. IAM and key policies can be changed from inside the account.",
@@ -3644,7 +3644,7 @@
       {
         "text": "Nothing more is needed; auditors accept Artifact reports for customer controls",
         "correct": false,
-        "rationale": "Artifact reports concern AWS's controls only."
+        "rationale": "Artifact reports cover AWS's own controls only, so they say nothing about how Brightwater configured its buckets."
       },
       {
         "text": "Add an AWS Artifact agreement for each bucket",
@@ -3676,7 +3676,7 @@
       {
         "text": "Have an engineer review the Macie console each morning",
         "correct": false,
-        "rationale": "This is manual and slow."
+        "rationale": "A daily manual review is slow and relies on a person, which is the polling the requirement rules out."
       },
       {
         "text": "Run a scheduled Lambda that scans S3 for personal data itself and tags the buckets",
@@ -3761,17 +3761,17 @@
       {
         "text": "Scan EBS volumes for credit card numbers",
         "correct": false,
-        "rationale": "Macie works with S3 data only."
+        "rationale": "Macie discovers sensitive data in S3 only, so it cannot scan EBS volumes."
       },
       {
         "text": "Discover sensitive data in S3 objects using managed or custom identifiers",
         "correct": true,
-        "rationale": "This is Macie's sensitive data discovery."
+        "rationale": "Finding sensitive data in S3 objects with managed or custom identifiers is Macie's sensitive data discovery."
       },
       {
         "text": "Record every API call made in the account",
         "correct": false,
-        "rationale": "API recording is CloudTrail."
+        "rationale": "Recording every API call in an account is AWS CloudTrail's job, not Macie's."
       },
       {
         "text": "Evaluate S3 bucket security such as public access, encryption and sharing",
@@ -3781,7 +3781,7 @@
       {
         "text": "Download AWS's SOC reports for an auditor",
         "correct": false,
-        "rationale": "That is AWS Artifact."
+        "rationale": "Downloading AWS's SOC reports is done in AWS Artifact, not Macie."
       }
     ],
     "explanation": "Macie inventories S3 buckets, assesses their security and finds sensitive data. It does not cover EBS, API logging or AWS audit reports.",
@@ -3807,17 +3807,17 @@
       {
         "text": "It finds credit card numbers inside objects stored in S3",
         "correct": false,
-        "rationale": "That is Macie."
+        "rationale": "Finding credit card numbers inside S3 objects is Amazon Macie's job, not Config's."
       },
       {
         "text": "It records the configuration of resources and how it changed over time",
         "correct": true,
-        "rationale": "Configuration history is Config's core record."
+        "rationale": "Config records each resource's configuration and its changes over time, which is its core record."
       },
       {
         "text": "It provides AWS's SOC and ISO reports for download",
         "correct": false,
-        "rationale": "That is Artifact."
+        "rationale": "AWS's SOC and ISO reports are downloaded from AWS Artifact, not Config."
       },
       {
         "text": "It evaluates resources against rules, and conformance packs bundle rules and remediation",
@@ -3852,27 +3852,27 @@
       {
         "text": "Download AWS audit reports such as SOC and PCI on demand",
         "correct": true,
-        "rationale": "This is Artifact's main use."
+        "rationale": "Downloading AWS audit reports such as SOC and PCI on demand is Artifact's main use."
       },
       {
         "text": "Check whether the company's S3 buckets are encrypted",
         "correct": false,
-        "rationale": "Config and Macie assess your resources."
+        "rationale": "Artifact holds AWS's documents; checking your own buckets is done by Config and Macie."
       },
       {
         "text": "Review and accept agreements for the accounts",
         "correct": true,
-        "rationale": "Agreements are tracked in Artifact."
+        "rationale": "Artifact is where account administrators review, accept and track agreements with AWS."
       },
       {
         "text": "Automatically remediate non-compliant security groups",
         "correct": false,
-        "rationale": "Remediation is a Config capability."
+        "rationale": "Remediating non-compliant resources is an AWS Config capability; Artifact evaluates nothing in your account."
       },
       {
         "text": "Find personal data in object contents",
         "correct": false,
-        "rationale": "This is Macie."
+        "rationale": "Finding personal data in object contents is what Amazon Macie does, not Artifact."
       }
     ],
     "explanation": "Artifact is for AWS's documents and agreements. It doesn't evaluate or remediate your own resources.",
@@ -3902,12 +3902,12 @@
       {
         "text": "Turn on versioning on every bucket",
         "correct": false,
-        "rationale": "Versioning doesn't control public access."
+        "rationale": "Versioning keeps older object versions but doesn't control whether data is public."
       },
       {
         "text": "Attach an SCP that denies changing the Block Public Access settings",
         "correct": true,
-        "rationale": "Teams can't switch off the safeguard."
+        "rationale": "Denying changes to the setting in an SCP means no team can switch the safeguard off."
       },
       {
         "text": "Set SSE-KMS as default encryption",
@@ -3917,7 +3917,7 @@
       {
         "text": "Add a lifecycle rule to expire public objects",
         "correct": false,
-        "rationale": "Lifecycle doesn't make objects private."
+        "rationale": "Expiring objects deletes them on a schedule but doesn't stop a policy from making data public."
       }
     ],
     "explanation": "Block Public Access closes exposure and an SCP stops teams removing it. Versioning, encryption and lifecycle do not govern public access.",
@@ -3995,17 +3995,17 @@
       {
         "text": "Expire noncurrent versions after a set time",
         "correct": true,
-        "rationale": "Old versions are removed automatically."
+        "rationale": "Expiring noncurrent versions after a set time removes old versions automatically, so they stop adding to the bill."
       },
       {
         "text": "Turn on Block Public Access",
         "correct": false,
-        "rationale": "This controls exposure, not cost."
+        "rationale": "Block Public Access controls exposure, not how many old versions are stored or what they cost."
       },
       {
         "text": "Enable cross-Region replication of the bucket",
         "correct": false,
-        "rationale": "Replication adds more stored copies."
+        "rationale": "Replication creates more stored copies in another bucket, so it adds cost instead of reducing it."
       },
       {
         "text": "Transition noncurrent versions to a colder storage class",
@@ -4037,12 +4037,12 @@
       {
         "text": "AWS provides audit reports and compliant infrastructure through Artifact",
         "correct": true,
-        "rationale": "This is security of the cloud."
+        "rationale": "Audit reports and compliant infrastructure are AWS's side: security of the cloud."
       },
       {
         "text": "Using an AWS-certified service makes Brightwater's workload compliant by itself",
         "correct": false,
-        "rationale": "The customer's configuration still decides compliance."
+        "rationale": "A certified service covers AWS's part only; the customer's own configuration still decides compliance."
       },
       {
         "text": "AWS manages the bucket policies and key policies of customer accounts",
@@ -4052,7 +4052,7 @@
       {
         "text": "Brightwater must configure its own encryption, access policies and retention",
         "correct": true,
-        "rationale": "This is security in the cloud."
+        "rationale": "Configuring encryption, access policies and retention is the customer's side: security in the cloud."
       },
       {
         "text": "An Artifact report proves each of Brightwater's buckets is encrypted",

@@ -183,7 +183,7 @@
       {
         "text": "One IAM user for each instance with its keys in a configuration file",
         "correct": false,
-        "rationale": "This multiplies long-term credentials."
+        "rationale": "Keys in a configuration file are long-term credentials, and one user per instance multiplies them."
       },
       {
         "text": "Access keys stored in environment variables in the launch template",
@@ -198,7 +198,7 @@
       {
         "text": "The root user's access keys stored in a secret",
         "correct": false,
-        "rationale": "Root access keys are never recommended."
+        "rationale": "Root access keys are long-term credentials with unlimited power, and AWS never recommends creating them."
       }
     ],
     "explanation": "Workloads should use roles through the compute service's own mechanism: an instance profile for EC2 and an execution role for Lambda. Stored keys of any kind are long-term credentials.",
@@ -442,7 +442,7 @@
       {
         "text": "Store the users' passwords in a shared spreadsheet for recovery",
         "correct": false,
-        "rationale": "A shared spreadsheet exposes every password."
+        "rationale": "A shared spreadsheet exposes every password to anyone who opens it, which raises the risk."
       },
       {
         "text": "Let the users share a single set of access keys to reduce the number of keys",
@@ -457,7 +457,7 @@
       {
         "text": "Give the users the AdministratorAccess policy so that they never need to ask for permissions",
         "correct": false,
-        "rationale": "Broad permissions violate least privilege."
+        "rationale": "Full administrator access for every user violates least privilege and widens the damage a stolen credential can do."
       },
       {
         "text": "Rotate or delete their access keys and remove credentials that are unused",
@@ -538,7 +538,7 @@
       {
         "text": "Attach an SCP that allows billing actions to the 12 accounts",
         "correct": false,
-        "rationale": "SCPs never grant permissions."
+        "rationale": "SCPs only set a ceiling on permissions and never grant them, so the finance team would still have no billing access."
       },
       {
         "text": "Create an IAM user for each finance team member in the management account and share the credentials through a password manager",
@@ -583,7 +583,7 @@
       {
         "text": "An SCP in account B that allows sts:AssumeRole for account A",
         "correct": false,
-        "rationale": "SCPs never grant permissions."
+        "rationale": "SCPs only set a ceiling and never grant permissions, so they are not one of the two sides that must allow."
       },
       {
         "text": "A trust policy on the role in account B that names account A or its principal",
@@ -618,7 +618,7 @@
       {
         "text": "An SCP in account A that names the key in account B",
         "correct": false,
-        "rationale": "SCPs never grant permission."
+        "rationale": "SCPs only limit what principals may do and never grant, so the role still lacks an allow in account A."
       },
       {
         "text": "A trust policy on the key that names the role",
@@ -659,7 +659,7 @@
       {
         "text": "Add a bucket policy statement that allows s3:GetObject with a condition that aws:PrincipalOrgID equals the organization ID",
         "correct": true,
-        "rationale": "The condition follows new accounts automatically."
+        "rationale": "The aws:PrincipalOrgID condition matches every account in the organization, so new accounts get access without edits."
       },
       {
         "text": "Make the bucket public and rely on the object keys being hard to guess",
@@ -735,7 +735,7 @@
       {
         "text": "It redirects directory requests to the on-premises Active Directory and caches no identity information in the cloud",
         "correct": true,
-        "rationale": "AD Connector is a directory gateway."
+        "rationale": "AD Connector is a directory gateway that forwards requests to the on-premises AD and stores no identities in AWS."
       },
       {
         "text": "It can be shared with other AWS accounts so that all of them use one connector",
@@ -750,7 +750,7 @@
       {
         "text": "It runs a highly available pair of domain controllers in two Availability Zones",
         "correct": false,
-        "rationale": "That describes AWS Managed Microsoft AD."
+        "rationale": "Domain controllers run by AWS in two zones describe AWS Managed Microsoft AD, not the AD Connector proxy."
       },
       {
         "text": "It needs a connection such as a VPN or Direct Connect to the on-premises AD",
@@ -779,7 +779,7 @@
       {
         "text": "It only proxies requests to the on-premises directory and stores nothing in AWS",
         "correct": false,
-        "rationale": "That describes AD Connector."
+        "rationale": "Proxying to the on-premises directory with nothing stored in AWS describes AD Connector, not a real managed directory."
       },
       {
         "text": "It can establish a trust with an on-premises Active Directory",
@@ -908,12 +908,12 @@
       {
         "text": "Service-linked roles",
         "correct": true,
-        "rationale": "SCPs do not affect service-linked roles."
+        "rationale": "Service-linked roles are not restricted by SCPs, so they keep the permissions their service needs."
       },
       {
         "text": "Users and roles in the organization's management account",
         "correct": true,
-        "rationale": "SCPs never restrict the management account."
+        "rationale": "SCPs never restrict users or roles in the management account, which is one reason to keep workloads out of it."
       }
     ],
     "explanation": "SCPs cover every IAM user and role in member accounts, including their root users. They do not cover the management account, service-linked roles or principals outside the organization.",
@@ -939,7 +939,7 @@
       {
         "text": "An SCP blocks service-linked roles from performing their service's actions",
         "correct": false,
-        "rationale": "SCPs do not affect service-linked roles."
+        "rationale": "Service-linked roles are exempt from SCPs, so a service can still perform its own actions in the account."
       },
       {
         "text": "An SCP restricts the users and roles of the management account",
@@ -1325,7 +1325,7 @@
       {
         "text": "Maintaining the network hardware inside Availability Zones",
         "correct": false,
-        "rationale": "AWS operates the underlying network hardware."
+        "rationale": "AWS operates the network hardware inside its Availability Zones as part of the security of the cloud."
       }
     ],
     "explanation": "AWS owns facilities, hardware, networking and the software that runs the services. Customers decide who can access data, configure encryption and patch what they operate, such as a guest operating system.",
@@ -1479,12 +1479,12 @@
       {
         "text": "Yes, because IAM roles belong to the Region where they were created and cannot be used in any other Region",
         "correct": false,
-        "rationale": "IAM roles are not Regional resources."
+        "rationale": "IAM is global in scope, so a role is not tied to the Region where it was created."
       },
       {
         "text": "Yes, but only for roles that are used by AWS Lambda functions",
         "correct": false,
-        "rationale": "Lambda execution roles are also global."
+        "rationale": "Lambda execution roles are IAM roles like any other and are just as global, so none must be re-created."
       },
       {
         "text": "No, but the role must be copied by using AWS Backup for each Region",
@@ -1777,7 +1777,7 @@
       {
         "text": "The company wants the simplest proxy to its existing on-premises directory",
         "correct": false,
-        "rationale": "This describes AD Connector."
+        "rationale": "A simple proxy to an existing on-premises directory, with nothing stored in AWS, is what AD Connector offers."
       }
     ],
     "explanation": "Needs that require a real directory in AWS, such as Group Policy, LDAP and independence from the on-premises link, point to Managed Microsoft AD. AD Connector suits proxying to an existing directory with nothing stored in AWS.",
@@ -2079,7 +2079,7 @@
           {
             "text": "Share the root password with the platform team in the team chat",
             "correct": false,
-            "rationale": "Shared secrets in chat remove accountability."
+            "rationale": "A root password shared in chat is exposed to everyone in the channel and removes accountability for its use."
           },
           {
             "text": "Enable MFA and register more than one device",
@@ -2089,12 +2089,12 @@
           {
             "text": "Create root access keys so that pipelines can sign in",
             "correct": false,
-            "rationale": "Root access keys are never recommended."
+            "rationale": "Root access keys are long-term credentials with full power, and pipelines should use roles instead."
           },
           {
             "text": "Use the root user for daily administration to avoid creating roles",
             "correct": false,
-            "rationale": "Day-to-day work should use other identities."
+            "rationale": "Daily use of the root user raises exposure; day-to-day work should use roles or other identities."
           }
         ],
         "explanation": "Protect the root user with MFA on several devices, a group mailbox and use only for tasks that need it. Root keys, shared passwords and daily use all raise risk."
@@ -2202,7 +2202,7 @@
       {
         "text": "A group can contain other groups so that permissions can be nested",
         "correct": false,
-        "rationale": "IAM groups cannot be nested."
+        "rationale": "IAM groups cannot be nested, so a group can contain only users, not other groups."
       },
       {
         "text": "A group can be named as the principal in an S3 bucket policy",
@@ -2451,7 +2451,7 @@
           {
             "text": "Attach an SCP to the data account that allows s3:GetObject on the bucket",
             "correct": false,
-            "rationale": "SCPs never grant permissions."
+            "rationale": "SCPs only set a ceiling and never grant permissions, so the cross-account read would still be denied."
           }
         ],
         "explanation": "For cross-account access without switching roles, the bucket's resource policy must name the principal and the caller's identity policy must allow the action. One side alone is denied, and SCPs cannot grant."
@@ -2648,7 +2648,7 @@
       {
         "text": "Require a longer password that changes every 60 days",
         "correct": false,
-        "rationale": "This remains a single factor."
+        "rationale": "A longer, rotated password is still a single factor, so it is neither MFA nor phishing-resistant."
       },
       {
         "text": "Send a one-time code by email to each administrator at sign-in",
@@ -2685,7 +2685,7 @@
       {
         "text": "An inline policy on an IAM group",
         "correct": false,
-        "rationale": "This is an identity-based policy."
+        "rationale": "A policy attached to a group applies to its members, so it is an identity-based policy, not a resource-based one."
       },
       {
         "text": "A KMS key policy",
@@ -3137,7 +3137,7 @@
       {
         "text": "An SCP in account B that allows s3:GetObject for account A",
         "correct": false,
-        "rationale": "SCPs never grant permissions."
+        "rationale": "SCPs only set a ceiling and never grant permissions, so neither account's allow can come from one."
       },
       {
         "text": "A bucket policy in account B that names the role in account A as a principal and allows s3:GetObject",
@@ -3589,7 +3589,7 @@
       {
         "text": "Attach an SCP that allows kms:Decrypt to the account",
         "correct": false,
-        "rationale": "SCPs do not grant permissions."
+        "rationale": "SCPs only limit and never grant, and the key policy still doesn't allow the role or IAM policies."
       },
       {
         "text": "Edit the key policy to name the role, or to enable IAM policies by allowing the account root as a principal",
@@ -3634,12 +3634,12 @@
       {
         "text": "Credentials from a Regional STS endpoint work only in the Region of that endpoint",
         "correct": false,
-        "rationale": "They work in every Region."
+        "rationale": "Credentials from any STS endpoint, global or Regional, are valid in every Region."
       },
       {
         "text": "A role created in one Region cannot be used from other Regions",
         "correct": false,
-        "rationale": "Roles are global in scope."
+        "rationale": "IAM roles are global in scope, so a role created once can be used from every Region."
       },
       {
         "text": "Every AWS service is global, so no resource belongs to a single Region",

@@ -1891,7 +1891,7 @@
       {
         "text": "A rule can transition an object from Glacier Flexible Retrieval back to S3 Standard",
         "correct": false,
-        "rationale": "Transitions go only downward."
+        "rationale": "Lifecycle transitions move objects only down to colder classes, never back up to S3 Standard."
       },
       {
         "text": "A new rule applies to existing objects as well as new ones",
@@ -2513,7 +2513,7 @@
       {
         "text": "Consolidated billing carries an extra monthly fee per member account",
         "correct": false,
-        "rationale": "It costs nothing extra."
+        "rationale": "Consolidated billing costs nothing extra, however many member accounts the organization has."
       },
       {
         "text": "The management account pays the charges of all member accounts and receives one bill",
@@ -2580,7 +2580,7 @@
       {
         "text": "A Windows SMB share: Amazon EFS with lifecycle management",
         "correct": false,
-        "rationale": "EFS does not support Windows clients."
+        "rationale": "EFS does not support Windows clients, so it can't serve an SMB share at any price."
       }
     ],
     "explanation": "Match the hard requirement first: SMB on Windows needs FSx for Windows, and objects read over HTTPS belong in S3. The other pairings either cannot do the job or cost more.",

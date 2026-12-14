@@ -1364,7 +1364,7 @@
       {
         "text": "DAX works only with tables in provisioned capacity mode",
         "correct": false,
-        "rationale": "DAX works with either capacity mode."
+        "rationale": "DAX works with both on-demand and provisioned capacity modes, so the capacity mode is not the cause."
       },
       {
         "text": "DAX passes strongly consistent reads through to DynamoDB and does not cache them",
@@ -1546,7 +1546,7 @@
       {
         "text": "Move the database to magnetic storage to reduce cost",
         "correct": false,
-        "rationale": "Magnetic storage is deprecated and slower."
+        "rationale": "Magnetic storage is deprecated, so new instances can't use it, and it would be slower than the current disks anyway."
       },
       {
         "text": "Disable automated backups to free disk bandwidth",
@@ -1727,7 +1727,7 @@
       {
         "text": "DAX can cache a relational database through the SQL API",
         "correct": false,
-        "rationale": "DAX works only with DynamoDB."
+        "rationale": "DAX is API-compatible with DynamoDB only and cannot cache a relational database."
       },
       {
         "text": "DAX is DynamoDB-compatible and needs only the DAX client in place of the DynamoDB client",
@@ -1779,12 +1779,12 @@
       {
         "text": "An existing Cassandra application with Amazon Keyspaces",
         "correct": true,
-        "rationale": "Keyspaces is Cassandra-compatible and serverless."
+        "rationale": "Keyspaces is serverless and Cassandra-compatible, so an existing Cassandra application can move to it."
       },
       {
         "text": "JSON documents used through the MongoDB API with Amazon DocumentDB",
         "correct": true,
-        "rationale": "DocumentDB is MongoDB-compatible."
+        "rationale": "DocumentDB is MongoDB-compatible, so JSON documents used through the MongoDB API fit it."
       },
       {
         "text": "A durable primary key-value store with microsecond writes using Amazon Keyspaces",
@@ -1880,7 +1880,7 @@
       {
         "text": "A replica accepts writes and sends them to the primary",
         "correct": false,
-        "rationale": "RDS read replicas are read-only."
+        "rationale": "RDS read replicas are read-only; all writes go to the primary instance."
       },
       {
         "text": "Replication is asynchronous, so a replica can lag slightly behind the primary",
@@ -1931,12 +1931,12 @@
       {
         "text": "Add read replicas to take the basket writes",
         "correct": false,
-        "rationale": "Replicas never accept writes."
+        "rationale": "Read replicas never accept writes, so they can't absorb the constant basket writes."
       },
       {
         "text": "Add Aurora Replicas and use the reader endpoint for product page reads",
         "correct": true,
-        "rationale": "Replicas scale the read-heavy product pages."
+        "rationale": "Aurora Replicas behind the reader endpoint scale the read-heavy product pages without loading the writer."
       }
     ],
     "explanation": "Each tier has its own bottleneck: reads need replicas, connections need a proxy, and constant writes need a database that spreads them. The wrong options keep a write bottleneck or a hot key.",
@@ -2064,7 +2064,7 @@
       {
         "text": "Switch the replica to synchronous replication",
         "correct": false,
-        "rationale": "RDS read replicas replicate asynchronously only."
+        "rationale": "RDS read replicas replicate asynchronously only, so there is no synchronous setting to switch on."
       },
       {
         "text": "Send reads that must see the latest write to the primary endpoint",
@@ -2109,12 +2109,12 @@
       {
         "text": "Memcached supports automatic failover with replicas",
         "correct": false,
-        "rationale": "Memcached has no replication."
+        "rationale": "Memcached has no replication or automatic failover, so sessions would be lost when a node fails."
       },
       {
         "text": "Valkey cannot store sorted sets or lists",
         "correct": false,
-        "rationale": "Valkey supports rich data types."
+        "rationale": "Valkey supports rich data types, including sorted sets and lists."
       },
       {
         "text": "ElastiCache requires a relational database as its backing store",
@@ -2430,7 +2430,7 @@
           {
             "text": "Add DAX in front of Aurora",
             "correct": false,
-            "rationale": "DAX works only with DynamoDB."
+            "rationale": "DAX is a cache for DynamoDB only, and it would not pool the functions' connections to Aurora."
           },
           {
             "text": "Switch Lambda to a smaller memory size",
@@ -2555,7 +2555,7 @@
           {
             "text": "Place CloudFront in front of the Aurora cluster",
             "correct": false,
-            "rationale": "CloudFront cannot serve database queries."
+            "rationale": "CloudFront caches HTTP content at the edge and cannot serve database queries or provide DR for the cluster."
           }
         ],
         "explanation": "Reads near users plus a second Region for DR are what Aurora Global Database provides. Same-Region replicas, snapshots and a CDN do not."
@@ -2635,7 +2635,7 @@
       {
         "text": "Both features copy data synchronously to guarantee zero lag",
         "correct": false,
-        "rationale": "Replicas copy asynchronously."
+        "rationale": "Only the Multi-AZ standby is copied synchronously; read replicas copy asynchronously and can lag."
       },
       {
         "text": "The Multi-AZ standby is copied synchronously and exists for failover, not for reads",

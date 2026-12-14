@@ -1122,7 +1122,7 @@
       {
         "text": "Share the dashboard publicly and trust viewers to filter",
         "correct": false,
-        "rationale": "This exposes all rows to everyone."
+        "rationale": "Public sharing exposes every region's rows to anyone, and trusting viewers to filter enforces nothing."
       }
     ],
     "explanation": "Different viewers seeing different rows of one dashboard is row-level security on the dataset. Separate dashboards, hidden columns and public sharing do not meet the need.",
@@ -1151,7 +1151,7 @@
       {
         "text": "Switch the destination to a Lambda function that writes each record separately",
         "correct": false,
-        "rationale": "This makes the small-object problem worse."
+        "rationale": "Writing each record separately creates even more tiny objects, which makes the small-object problem worse."
       },
       {
         "text": "Increase the buffer size and interval so Firehose writes fewer, larger objects",
@@ -1442,7 +1442,7 @@
       {
         "text": "Reduce the retention period of the stream",
         "correct": false,
-        "rationale": "Retention does not change read throughput."
+        "rationale": "Retention sets how long records stay in the stream, not how much read throughput each consumer gets."
       }
     ],
     "explanation": "Enhanced fan-out gives every registered consumer dedicated per-shard read throughput. Other changes do not remove the shared limit.",
@@ -1560,7 +1560,7 @@
       {
         "text": "Parquet removes the need for a table definition in the catalog",
         "correct": false,
-        "rationale": "Athena still needs a table definition."
+        "rationale": "Athena still needs a table definition in the catalog whatever the file format."
       },
       {
         "text": "A query reads only the columns it needs, because Parquet stores data by column",
@@ -1649,7 +1649,7 @@
       {
         "text": "A public S3 bucket protected only by obscure object names",
         "correct": false,
-        "rationale": "Obscurity is not access control."
+        "rationale": "Obscure object names are not access control, and a public bucket exposes the lake to anyone who finds them."
       },
       {
         "text": "Disabling CloudTrail to reduce log volume",
@@ -1674,7 +1674,7 @@
       {
         "text": "One shared IAM user with administrator access for all analysts",
         "correct": false,
-        "rationale": "This breaks least privilege and auditability."
+        "rationale": "One shared administrator user breaks least privilege and makes it impossible to tell which analyst did what."
       }
     ],
     "explanation": "A secure lake layers fine-grained permissions, encryption with public access blocked, and private network paths. The other choices weaken control.",
@@ -1701,7 +1701,7 @@
       {
         "text": "Give producers administrator access so they never face permission errors",
         "correct": false,
-        "rationale": "This violates least privilege."
+        "rationale": "Administrator access violates least privilege and lets a compromised producer do far more than write records."
       },
       {
         "text": "Disable encryption to improve throughput",
@@ -1842,7 +1842,7 @@
       {
         "text": "EMR is a serverless SQL service that charges only per query",
         "correct": false,
-        "rationale": "That describes Athena."
+        "rationale": "Serverless SQL that charges per query describes Athena; EMR runs big data frameworks such as Spark."
       },
       {
         "text": "EMR can run only on dedicated hardware in a data center",
@@ -1883,7 +1883,7 @@
       {
         "text": "Glue requires a cluster that you size and patch",
         "correct": false,
-        "rationale": "Glue is serverless."
+        "rationale": "Glue is serverless, so there is no cluster to size or patch."
       },
       {
         "text": "The Data Catalog stores metadata such as schemas and locations, not the data itself",
@@ -1893,12 +1893,12 @@
       {
         "text": "A crawler infers format and schema and creates or updates tables in the catalog",
         "correct": true,
-        "rationale": "It automates catalogue maintenance."
+        "rationale": "A crawler infers formats and schemas, so tables in the catalog are created and updated without manual work."
       },
       {
         "text": "The Data Catalog stores a full copy of each table",
         "correct": false,
-        "rationale": "It holds metadata only."
+        "rationale": "The Data Catalog holds metadata such as schemas and locations only; the data stays in S3."
       },
       {
         "text": "A job bookmark deletes processed files from S3",
@@ -1930,7 +1930,7 @@
       {
         "text": "Serverless SQL on S3 with nothing to run: Amazon EMR on EC2",
         "correct": false,
-        "rationale": "EMR on EC2 needs a cluster."
+        "rationale": "EMR on EC2 runs on a cluster you manage, so it isn't serverless SQL with nothing to run."
       },
       {
         "text": "Dashboards that store and index logs: AWS Glue",
@@ -1940,17 +1940,17 @@
       {
         "text": "Ad hoc SQL on S3 files with nothing to provision: Amazon Athena",
         "correct": true,
-        "rationale": "Athena is serverless SQL on S3."
+        "rationale": "Athena is serverless SQL over files in S3, so ad hoc queries need nothing provisioned."
       },
       {
         "text": "A warehouse for many concurrent BI users and repeated complex queries: Amazon Redshift",
         "correct": true,
-        "rationale": "Redshift suits repeated complex analytics."
+        "rationale": "Redshift is a data warehouse built for many concurrent BI users and repeated complex queries."
       },
       {
         "text": "Full-text search and log analytics: Amazon OpenSearch Service",
         "correct": true,
-        "rationale": "OpenSearch indexes data for search."
+        "rationale": "OpenSearch indexes data for full-text search and log analytics, which Athena and Redshift are not built for."
       },
       {
         "text": "Interactive search over logs: Amazon Redshift",
@@ -1985,7 +1985,7 @@
       {
         "text": "Transfer Family offers SFTP, FTPS and FTP endpoints that store uploads in S3 or EFS",
         "correct": true,
-        "rationale": "It replaces self-run file transfer servers."
+        "rationale": "Transfer Family gives managed SFTP, FTPS and FTP endpoints, replacing self-run file transfer servers."
       },
       {
         "text": "DataSync copies file and object data on a schedule and verifies the transfer",
@@ -2033,7 +2033,7 @@
       {
         "text": "Run Kafka on self-managed EC2 brokers",
         "correct": false,
-        "rationale": "This adds operations the stem avoids."
+        "rationale": "Self-managed brokers add patching, scaling and operations that the minimal-effort requirement avoids."
       },
       {
         "text": "Use SQS standard queues instead of topics",
@@ -2043,7 +2043,7 @@
       {
         "text": "Use Amazon MSK so existing Kafka producers run unchanged",
         "correct": true,
-        "rationale": "MSK keeps the Kafka API."
+        "rationale": "MSK keeps the Kafka API, so the existing producers run unchanged against managed brokers."
       },
       {
         "text": "Use MSK Connect with an S3 sink to deliver topic data to S3",
@@ -2079,7 +2079,7 @@
       {
         "text": "Results needed in the morning from nightly files: batch ingestion with a scheduled job",
         "correct": true,
-        "rationale": "Batch avoids paying for streaming."
+        "rationale": "A scheduled batch job meets a next-morning deadline without paying for always-on streaming."
       },
       {
         "text": "Sub-second processing with several consumers: Firehose alone",
@@ -2094,12 +2094,12 @@
       {
         "text": "Continuous database changes: a nightly full copy",
         "correct": false,
-        "rationale": "It cannot deliver continuous changes."
+        "rationale": "A nightly full copy delivers changes once a day, so it cannot capture continuous changes as they happen."
       },
       {
         "text": "Results needed within a minute or two and no code: Firehose",
         "correct": true,
-        "rationale": "Buffered delivery gives near real time."
+        "rationale": "Firehose buffers and delivers within about a minute or two without code, which is near real time."
       }
     ],
     "explanation": "Match the speed the business needs to the simplest pattern: near real time to Firehose, nightly to batch.",
@@ -2126,7 +2126,7 @@
       {
         "text": "Extend the retention period to 365 days",
         "correct": false,
-        "rationale": "Retention does not change write throughput."
+        "rationale": "Retention sets how long records are kept, not how much each shard can take in writes."
       },
       {
         "text": "Choose a partition key with many distinct values, such as device ID",
@@ -2136,7 +2136,7 @@
       {
         "text": "Switch the stream to on-demand mode if the traffic pattern is unpredictable",
         "correct": true,
-        "rationale": "On-demand adjusts capacity for the pattern."
+        "rationale": "On-demand mode adjusts capacity to the traffic, so unpredictable bursts don't need manual shard planning."
       },
       {
         "text": "Use one fixed partition key for all records",
@@ -2146,7 +2146,7 @@
       {
         "text": "Reduce the number of shards to concentrate the traffic",
         "correct": false,
-        "rationale": "Fewer shards lower total capacity."
+        "rationale": "Fewer shards lower the stream's total write capacity, so throttling gets worse, not better."
       }
     ],
     "explanation": "A hot shard comes from an uneven key. Spread keys and, where traffic is unpredictable, use on-demand mode.",
@@ -2182,7 +2182,7 @@
       {
         "text": "Delete the raw data after the first transformation",
         "correct": false,
-        "rationale": "Raw data is needed for reprocessing."
+        "rationale": "Raw data as it arrived is needed to reprocess when a transformation turns out to be wrong."
       },
       {
         "text": "Store everything in one bucket prefix in CSV with public read access",
@@ -2192,7 +2192,7 @@
       {
         "text": "Grant every analyst direct write access to all buckets",
         "correct": false,
-        "rationale": "This breaks least privilege."
+        "rationale": "Write access to every bucket for every analyst breaks least privilege and puts curated data at risk."
       },
       {
         "text": "Keep raw data as it arrived and organize zones such as raw, cleaned and curated",
@@ -2226,12 +2226,12 @@
       {
         "text": "MSK Serverless runs Kafka without managing or scaling cluster capacity",
         "correct": true,
-        "rationale": "It provisions and scales automatically."
+        "rationale": "MSK Serverless provisions and scales capacity automatically, so there is no cluster capacity to manage."
       },
       {
         "text": "MSK supports IAM and mutual TLS client authentication",
         "correct": true,
-        "rationale": "Authentication options include IAM and certificates."
+        "rationale": "MSK clients can authenticate with IAM or with certificates through mutual TLS."
       },
       {
         "text": "MSK is Kinesis Data Streams with a different name",
@@ -2241,12 +2241,12 @@
       {
         "text": "MSK requires clients to be rewritten with a proprietary API",
         "correct": false,
-        "rationale": "MSK keeps the Kafka API."
+        "rationale": "MSK keeps the standard Kafka API, so existing Kafka clients work without a rewrite."
       },
       {
         "text": "MSK clusters are always public on the internet",
         "correct": false,
-        "rationale": "Clusters run in your VPC."
+        "rationale": "MSK clusters run in your VPC, so they are not public on the internet by default."
       }
     ],
     "explanation": "MSK is managed Kafka with a serverless option and authentication choices. It keeps the Kafka API.",
@@ -2323,7 +2323,7 @@
       {
         "text": "SPICE data is stored without encryption",
         "correct": false,
-        "rationale": "SPICE is encrypted at rest."
+        "rationale": "SPICE data is encrypted at rest, so this statement is untrue."
       },
       {
         "text": "Quick Sight can only connect to data in S3",
@@ -2338,7 +2338,7 @@
       {
         "text": "SPICE imports data into an in-memory engine for fast dashboards and less load on the source",
         "correct": true,
-        "rationale": "It is chosen per dataset."
+        "rationale": "SPICE serves visuals from an in-memory copy, so dashboards load fast without querying the source each time."
       }
     ],
     "explanation": "Quick Sight gives a choice of SPICE or direct query. The other statements are untrue.",
@@ -2363,7 +2363,7 @@
       {
         "text": "Round down to 3 shards",
         "correct": false,
-        "rationale": "Sizing rounds up."
+        "rationale": "Rounding down leaves less capacity than the 4 MB per second needed, so shard counts always round up."
       },
       {
         "text": "Each shard accepts 1 MB per second of writes, so at least 4 shards are needed",
@@ -2373,7 +2373,7 @@
       {
         "text": "The record-count limit of 1,000 per shard must also be checked, and the larger shard count used",
         "correct": true,
-        "rationale": "Both limits apply."
+        "rationale": "Both the 1 MB and the 1,000-record write limits apply per shard, so the larger shard count wins."
       },
       {
         "text": "A single shard carries 4 MB per second",
@@ -2383,7 +2383,7 @@
       {
         "text": "Only the read limit of 2 MB per shard matters for writes",
         "correct": false,
-        "rationale": "The read limit applies to consumers."
+        "rationale": "The 2 MB read limit applies to consumers; writes are sized by the 1 MB per shard write limit."
       }
     ],
     "explanation": "Compute shards from the write data rate and record count, and take the larger, rounding up.",
@@ -2696,7 +2696,7 @@
           {
             "text": "A Kinesis data stream with an EC2 consumer fleet",
             "correct": false,
-            "rationale": "It adds consumer code and instances."
+            "rationale": "A stream with an EC2 consumer fleet adds consumer code and instances, which the no-code requirement rules out."
           },
           {
             "text": "Amazon Data Firehose with S3 as the destination",
@@ -2726,7 +2726,7 @@
           {
             "text": "Store compressed JSON in a single prefix",
             "correct": false,
-            "rationale": "Queries would still scan every file."
+            "rationale": "A single unpartitioned prefix means a query for one day still scans every file."
           },
           {
             "text": "Store CSV files named by date but in one folder",
@@ -2741,7 +2741,7 @@
           {
             "text": "Store one large Parquet file per month in a Glacier class",
             "correct": false,
-            "rationale": "Archived objects cannot be queried directly."
+            "rationale": "Objects in a Glacier archive class can't be queried directly by Athena without a restore first."
           }
         ],
         "explanation": "Parquet plus date partitions minimizes scanned data. Firehose can convert and partition on delivery."
@@ -2761,7 +2761,7 @@
           {
             "text": "Use an S3 bucket policy that hides some columns",
             "correct": false,
-            "rationale": "Bucket policies cannot see columns."
+            "rationale": "Bucket policies control access to objects and cannot see or hide columns inside them."
           },
           {
             "text": "Copy the table to a second bucket by hand for marketing",
@@ -2771,7 +2771,7 @@
           {
             "text": "Give marketing a shared administrator role",
             "correct": false,
-            "rationale": "This grants more than needed."
+            "rationale": "A shared administrator role gives marketing every column and much more, the opposite of least privilege."
           }
         ],
         "explanation": "Column-level access to lake tables is a Lake Formation grant."
@@ -2843,7 +2843,7 @@
           {
             "text": "Amazon Data Firehose",
             "correct": false,
-            "rationale": "It delivers streaming records, not files."
+            "rationale": "Firehose delivers streaming records, so it can't copy files from an NFS archive."
           },
           {
             "text": "AWS DataSync with a scheduled task",
@@ -2870,17 +2870,17 @@
           {
             "text": "Ask the team to write Athena SQL",
             "correct": false,
-            "rationale": "They lack SQL skills."
+            "rationale": "The buying team has no SQL skills, so asking them to write Athena queries misses the requirement."
           },
           {
             "text": "Query raw CSV on every dashboard load",
             "correct": false,
-            "rationale": "It is slow and costly."
+            "rationale": "Querying raw CSV on every load scans whole files each time, which is slow and costly."
           },
           {
             "text": "Email weekly exports",
             "correct": false,
-            "rationale": "This is manual and loses interactivity."
+            "rationale": "Weekly email exports are manual and lose the interactive dashboards the team asked for."
           },
           {
             "text": "Build Quick Sight dashboards on Athena over curated Parquet",
@@ -2890,7 +2890,7 @@
           {
             "text": "Import the datasets into SPICE",
             "correct": true,
-            "rationale": "SPICE gives fast in-memory dashboards."
+            "rationale": "SPICE keeps the datasets in memory, so dashboards are fast and don't query the source on every load."
           }
         ],
         "explanation": "Dashboards on a query engine over columnar data with SPICE meet the need."

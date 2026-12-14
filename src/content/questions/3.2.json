@@ -1536,7 +1536,7 @@
       {
         "text": "Two existing placement groups can be merged into one larger group to raise the number of instances that it allows.",
         "correct": false,
-        "rationale": "Placement groups cannot be merged."
+        "rationale": "Placement groups cannot be merged, so two groups can't be combined to raise the instance limit."
       },
       {
         "text": "A cluster placement group packs its instances into a single Availability Zone, which is a single point of failure for the group.",

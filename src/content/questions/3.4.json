@@ -896,7 +896,7 @@
       {
         "text": "Global Accelerator caches static files at edge locations to reduce the load on the origin.",
         "correct": false,
-        "rationale": "Global Accelerator does not cache content."
+        "rationale": "Global Accelerator routes traffic to Regional endpoints but does not cache content; caching is CloudFront's job."
       },
       {
         "text": "Both services require the origin to be an Amazon S3 bucket in the same Region as the users.",
@@ -995,7 +995,7 @@
       {
         "text": "It provides one static IP address per Availability Zone for TCP and UDP listeners that partners can allow-list.",
         "correct": false,
-        "rationale": "That describes a Network Load Balancer."
+        "rationale": "One static IP address per zone for TCP and UDP listeners describes a Network Load Balancer."
       },
       {
         "text": "Traffic from other VPCs reaches the appliances through Gateway Load Balancer endpoints that are targeted by route table entries.",
@@ -1557,7 +1557,7 @@
           {
             "text": "AWS Global Accelerator for the images and videos, because it caches content at edge locations.",
             "correct": false,
-            "rationale": "Global Accelerator does not cache content."
+            "rationale": "Global Accelerator does not cache content, so cacheable images and videos belong on CloudFront."
           }
         ],
         "select": 2

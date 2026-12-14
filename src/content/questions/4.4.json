@@ -905,7 +905,7 @@
       {
         "text": "A peering connection can route traffic from one VPC through another peer to a third VPC",
         "correct": false,
-        "rationale": "Peering is not transitive."
+        "rationale": "Peering is not transitive, so a VPC cannot reach a third VPC through a peer."
       },
       {
         "text": "A peering connection has no charge to create, and a Transit Gateway bills per attachment-hour and per gigabyte sent to it",
@@ -1152,7 +1152,7 @@
       {
         "text": "The connections use static routes for predictability",
         "correct": false,
-        "rationale": "Static routing does not support ECMP."
+        "rationale": "ECMP needs dynamic routing with BGP; static routing does not support it."
       },
       {
         "text": "Each connection is configured as an accelerated VPN",

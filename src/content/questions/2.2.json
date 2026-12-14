@@ -2916,7 +2916,7 @@
       {
         "text": "The number of IAM users created each day",
         "correct": false,
-        "rationale": "This is unrelated to storefront availability."
+        "rationale": "A count of new IAM users says nothing about whether customers can reach the storefront."
       }
     ],
     "explanation": "Good availability metrics reflect symptoms users feel, such as request success rate and latency, and capacity signals such as healthy hosts per zone. CPU on one instance, unrelated counts and backup totals do not indicate customer impact."
@@ -3215,7 +3215,7 @@
       {
         "text": "Replace the application's database calls with calls to an SQS queue",
         "correct": false,
-        "rationale": "This needs substantial code changes."
+        "rationale": "Replacing database calls with queue calls is a code change, which the vendor forbids."
       }
     ],
     "explanation": "The least-change route keeps the same engine on a managed, highly available service. RDS Multi-AZ gives automatic failover behind a stable endpoint. DynamoDB or a rewrite changes the application, and a second instance in the same zone does not fix the zone risk."
@@ -4019,7 +4019,7 @@
       {
         "text": "Amazon DynamoDB point-in-time recovery for the database server",
         "correct": false,
-        "rationale": "That feature covers DynamoDB tables only."
+        "rationale": "Point-in-time recovery covers DynamoDB tables only, not a database engine running on EC2."
       },
       {
         "text": "S3 versioning on a bucket that holds the server's configuration files and exported reports",
@@ -4320,7 +4320,7 @@
       {
         "text": "Ask clients to retry immediately and as fast as possible after an error",
         "correct": false,
-        "rationale": "Immediate retries make the burst worse."
+        "rationale": "Immediate, rapid retries add more requests to the burst and make the throttling worse."
       },
       {
         "text": "Put requests into an SQS queue and let workers write at a controlled rate",
@@ -4364,7 +4364,7 @@
       {
         "text": "Amazon CloudWatch records which IAM user called each API",
         "correct": false,
-        "rationale": "That is CloudTrail's job."
+        "rationale": "Recording which IAM user called each API is CloudTrail's job; CloudWatch handles metrics and alarms."
       },
       {
         "text": "AWS X-Ray traces a request across services and provides a service map",
@@ -4452,7 +4452,7 @@
       {
         "text": "Increase Lambda concurrency to open more connections",
         "correct": false,
-        "rationale": "More connections add to the exhaustion."
+        "rationale": "More concurrent functions open more connections, which adds to the exhaustion instead of fixing it."
       },
       {
         "text": "Add Aurora Replicas and send reads to the reader endpoint",
@@ -4830,7 +4830,7 @@
           {
             "text": "Rewrite the reporting server as a set of Lambda functions",
             "correct": false,
-            "rationale": "The vendor forbids code changes."
+            "rationale": "Rewriting the server as Lambda functions is a code change, which the vendor forbids."
           }
         ],
         "explanation": "An Auto Scaling group of one provides self-healing for an application that cannot scale out. The stem forbids rewrites, and alarms alone do not repair anything."
@@ -4888,7 +4888,7 @@
           {
             "text": "Rewrite the application so it can run active-active in both Regions",
             "correct": false,
-            "rationale": "Rewrites are forbidden and costly."
+            "rationale": "An active-active rewrite is forbidden by the vendor and costs far more than the need justifies."
           },
           {
             "text": "Place the second server in another Availability Zone of the same Region",

@@ -285,7 +285,7 @@
       {
         "text": "Parameter Store standard parameters rotate RDS passwords automatically",
         "correct": false,
-        "rationale": "Parameter Store has no automatic rotation."
+        "rationale": "Parameter Store has no automatic rotation for any parameter tier; rotating RDS passwords is a Secrets Manager feature."
       }
     ],
     "explanation": "Rotation and encryption are the two distinguishing facts. Secrets Manager rotates and always encrypts, while Parameter Store encrypts only SecureString parameters and never rotates.",
@@ -1101,7 +1101,7 @@
       {
         "text": "A security group can contain explicit deny rules",
         "correct": false,
-        "rationale": "Security groups have allow rules only."
+        "rationale": "Security groups contain allow rules only; explicit deny rules are a network ACL feature."
       }
     ],
     "explanation": "Two defining traits: security groups can reference other groups and are stateful and allow-only, while network ACLs are numbered, stateless, and subnet-wide.",
@@ -2471,7 +2471,7 @@
       {
         "text": "It can analyze VPC flow logs for malicious destinations",
         "correct": false,
-        "rationale": "That is a GuardDuty function."
+        "rationale": "Analyzing flow logs for malicious destinations is a GuardDuty function, not something a WAF web ACL does."
       },
       {
         "text": "It can match requests on the IP address, headers, query string or body",
@@ -2807,7 +2807,7 @@
       {
         "text": "It must be placed in a public subnet and needs an Elastic IP address",
         "correct": false,
-        "rationale": "That describes a public NAT gateway."
+        "rationale": "A public subnet and an Elastic IP address describe a public NAT gateway; the private type has neither."
       },
       {
         "text": "It automatically spans all Availability Zones in the Region",
@@ -3631,7 +3631,7 @@
       {
         "text": "It connects an individual user's laptop to the VPC with an OpenVPN client",
         "correct": false,
-        "rationale": "That is AWS Client VPN."
+        "rationale": "Connecting a single user's laptop with an OpenVPN client is AWS Client VPN, not Site-to-Site VPN."
       },
       {
         "text": "Traffic travels over the internet and is encrypted with IPsec",
@@ -3646,7 +3646,7 @@
       {
         "text": "The traffic travels over a dedicated physical fibre that never touches the internet",
         "correct": false,
-        "rationale": "That describes Direct Connect."
+        "rationale": "A dedicated physical link that never touches the internet describes Direct Connect; a VPN runs over the internet."
       }
     ],
     "explanation": "Site-to-Site VPN is internet-based, IPsec-encrypted and built with two tunnels. A dedicated fibre link is Direct Connect, and per-user access is Client VPN.",
@@ -3788,7 +3788,7 @@
       {
         "text": "A transit virtual interface",
         "correct": true,
-        "rationale": "It carries traffic to transit gateways."
+        "rationale": "A transit virtual interface carries the private traffic from the Direct Connect connection to transit gateways."
       }
     ],
     "explanation": "The transit virtual interface, Direct Connect gateway and transit gateway reach several VPCs privately. Public interfaces and internet gateways use public paths.",
