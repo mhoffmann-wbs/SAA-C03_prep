@@ -1,0 +1,255 @@
+{
+  "id": "edge-protection",
+  "title": "Edge protection",
+  "description": "Switch Brightwater's edge defences on and off to see which attacks each one stops, then match ten incidents to the control that fits.",
+  "intro": "Start with only the instances' security group on and read the ten attacks: most get through. Then add defences one at a time. Try CloudFront with a WAF web ACL, turn on one WAF rule at a time, and see why a leaked load balancer address needs the origin locked to CloudFront. Then load Brightwater's design and place the incidents.",
+  "objectives": ["1.2.3", "1.2.6", "1.2.9"],
+  "takeaways": [
+    "AWS WAF filters HTTP and HTTPS requests with a web ACL: managed rule groups for SQL injection and cross-site scripting, rate-based rules for floods of valid requests, and geo and IP matches. It attaches to CloudFront, an Application Load Balancer, API Gateway and a few others, never to an EC2 instance or a Network Load Balancer.",
+    "Shield Standard is on for every customer at no extra charge and stops common layer 3 and layer 4 floods. It helps most on CloudFront, Route 53 and Global Accelerator.",
+    "Shield Advanced is a paid subscription for the resources you protect. It adds cost protection for DDoS bill spikes, layer 7 mitigation and the Shield Response Team, which also needs Business or Enterprise Support.",
+    "Put CloudFront in front, and keep the origin private so only CloudFront can reach the load balancer. Otherwise an attacker who learns the load balancer's address skips the edge and its WAF.",
+    "Security groups only allow, so they can't deny one address. To block a range for all traffic, use a network ACL deny rule, or a WAF rule for web traffic.",
+    "Firewall Manager applies the same WAF, Shield Advanced and firewall rules in every account of an organization. Network Firewall inspects traffic inside the VPC."
+  ],
+  "tryItems": ["1.2-051", "1.2-053", "1.2-080"],
+  "links": [
+    { "title": "AWS Shield Standard overview", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-standard-summary.html" },
+    { "title": "AWS Shield Advanced overview", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary.html" },
+    { "title": "AWS Shield Advanced capabilities and options", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-capabilities.html" },
+    { "title": "List of AWS resources that AWS Shield Advanced protects", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-protected-resources.html" },
+    { "title": "AWS WAF", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html" },
+    { "title": "AWS Firewall Manager", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html" },
+    { "title": "What is AWS Network Firewall?", "url": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html" },
+    { "title": "Security groups", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html" },
+    { "title": "Network ACLs", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html" }
+  ],
+  "params": {
+    "groups": [
+      { "id": "edge", "label": "1. The edge", "note": "Where traffic from the internet arrives first. Shield Standard is always on here." },
+      { "id": "rules", "label": "WAF rules", "note": "A web ACL does nothing until it has rules. These apply to every web ACL you attach." },
+      { "id": "alb", "label": "2. The load balancer", "note": "Brightwater's Application Load Balancer in the public subnets." },
+      { "id": "subnet", "label": "3. The subnet border", "note": "Network ACLs are stateless and sit on the subnet." },
+      { "id": "instances", "label": "4. The instances", "note": "Web and app servers in private subnets." }
+    ],
+    "defences": [
+      { "id": "cloudfront", "group": "edge", "label": "CloudFront in front of the shop", "hint": "Customers use the distribution. Attacks are absorbed at the edge, away from the origin." },
+      { "id": "waf-edge", "group": "edge", "label": "WAF web ACL on CloudFront", "hint": "Needs CloudFront. Add rules below." },
+      { "id": "shield-advanced", "group": "edge", "label": "Shield Advanced subscription", "hint": "Paid. Protects the distribution and the load balancer." },
+      { "id": "support", "group": "edge", "label": "Business or Enterprise Support plan", "hint": "Needed to reach the Shield Response Team." },
+      { "id": "rule-managed", "group": "rules", "label": "AWS managed rules for SQL injection and cross-site scripting", "hint": "A rule group AWS keeps up to date." },
+      { "id": "rule-rate", "group": "rules", "label": "Rate-based rule", "hint": "Blocks a source that sends too many requests in a short window." },
+      { "id": "rule-bots", "group": "rules", "label": "Rules against bad bots", "hint": "Blocks scrapers and other automated clients." },
+      { "id": "rule-geo", "group": "rules", "label": "Geo match: block countries Brightwater doesn't sell to", "hint": "Matches on the country of the request." },
+      { "id": "rule-ip", "group": "rules", "label": "Block a known bad address range", "hint": "An IP match for web traffic." },
+      { "id": "waf-alb", "group": "alb", "label": "WAF web ACL on the load balancer", "hint": "Works without CloudFront. Uses the same rules." },
+      { "id": "origin-lock", "group": "alb", "label": "Load balancer accepts traffic from CloudFront only", "hint": "Needs CloudFront. Closes the back door." },
+      { "id": "nacl", "group": "subnet", "label": "Network ACL deny rule for the bad address range", "hint": "An explicit deny. Works for any port, not just web traffic." },
+      { "id": "sg", "group": "instances", "label": "Security group allows only the load balancer", "hint": "Allow rules only. Everything else is dropped." }
+    ],
+    "layers": [
+      { "id": "shield-standard", "label": "Shield Standard" },
+      { "id": "shield-advanced", "label": "Shield Advanced" },
+      { "id": "cloudfront", "label": "CloudFront" },
+      { "id": "waf-edge", "label": "WAF on CloudFront" },
+      { "id": "waf-alb", "label": "WAF on the load balancer" },
+      { "id": "origin-lock", "label": "Locked origin" },
+      { "id": "nacl", "label": "Network ACL" },
+      { "id": "sg", "label": "Security group" },
+      { "id": "support", "label": "Shield Response Team" }
+    ],
+    "attacks": [
+      {
+        "id": "sqli",
+        "label": "SQL injection",
+        "text": "Injection strings arrive in the checkout form, hidden inside valid HTTPS requests.",
+        "reasons": {
+          "stopped": "A web ACL with the managed SQL injection rules reads the request and blocks it.",
+          "through": "Nothing reads the request content. Shield Standard, security groups and network ACLs all see valid HTTPS. Attach a web ACL with the managed rules."
+        }
+      },
+      {
+        "id": "flood7",
+        "label": "Layer 7 flood",
+        "text": "One client hammers the checkout API with a flood of valid HTTPS requests.",
+        "reasons": {
+          "stopped": "A rate-based rule counts requests per source and blocks the one that goes over the limit.",
+          "shield": "Shield Advanced adds layer 7 mitigation, but a rate-based rule in a web ACL is the direct fix.",
+          "reduced": "CloudFront absorbs and caches part of the load, but nothing limits the rate from one source yet. Add a rate-based rule.",
+          "through": "Every request is valid and reaches the origin. Add CloudFront to absorb load and a rate-based rule to limit the source."
+        }
+      },
+      {
+        "id": "volumetric",
+        "label": "Volumetric DDoS (layer 3 and 4)",
+        "text": "A flood of network packets, such as a SYN flood, tries to saturate the storefront.",
+        "reasons": {
+          "stopped": "Shield Standard is automatic, and with CloudFront in front and the origin locked, the flood is absorbed at the edge.",
+          "advanced": "Shield Advanced gives expanded detection and mitigation for the resources it protects.",
+          "reduced": "Shield Standard is always on, but it helps most on CloudFront, Route 53 and Global Accelerator. Put CloudFront in front.",
+          "reduced-open": "CloudFront absorbs traffic at the edge, but the load balancer can still be reached directly. Lock the origin so the flood can't skip the edge."
+        }
+      },
+      {
+        "id": "bots",
+        "label": "Bad bots",
+        "text": "Scrapers copy the whole product catalogue and hammer the search page.",
+        "reasons": {
+          "stopped": "WAF rules against bad bots block the automated clients.",
+          "through": "The requests look like web traffic, so only a web ACL with bot rules can tell them apart."
+        }
+      },
+      {
+        "id": "geo",
+        "label": "Traffic from countries Brightwater doesn't serve",
+        "text": "Noor Haddad wants requests from countries where the shop doesn't sell to be refused.",
+        "reasons": {
+          "stopped": "A geo match rule in the web ACL blocks by the request's country.",
+          "through": "Security groups and network ACLs match address ranges, not countries. Use a geo match rule in WAF."
+        }
+      },
+      {
+        "id": "badip",
+        "label": "A known bad address range",
+        "text": "One address range keeps probing the shop and its servers.",
+        "reasons": {
+          "stopped": "A WAF IP match blocks the range for web requests at the edge.",
+          "nacl": "A network ACL deny rule blocks the range on any port. Security groups can't do this, because they only allow.",
+          "through": "Nothing denies this range. Use a network ACL deny rule, or a WAF IP match for web traffic."
+        }
+      },
+      {
+        "id": "origin",
+        "label": "Leaked origin address",
+        "text": "The load balancer's DNS name leaks. Attackers call it directly and skip the edge.",
+        "reasons": {
+          "stopped": "The load balancer accepts traffic from CloudFront only, so a direct call is refused.",
+          "reduced": "A web ACL on the load balancer still filters exploits, but the edge protections are skipped. Lock the origin to CloudFront.",
+          "through": "The load balancer accepts traffic from anywhere, so the edge and its WAF can be bypassed."
+        }
+      },
+      {
+        "id": "probe",
+        "label": "Probing the instances",
+        "text": "Someone from the internet tries to open SSH and other ports on the web servers.",
+        "reasons": {
+          "stopped": "The security group allows only the load balancer, so every other source is dropped.",
+          "through": "Without an allow-only security group the instances accept traffic from anywhere."
+        }
+      },
+      {
+        "id": "bill",
+        "label": "DDoS bill spike",
+        "text": "After an attack, the bill for scaling and data transfer jumps.",
+        "reasons": {
+          "stopped": "Shield Advanced includes cost protection for DDoS-related spikes in the resources it protects.",
+          "through": "Shield Standard has no cost protection. That comes with Shield Advanced."
+        }
+      },
+      {
+        "id": "expert",
+        "label": "Expert help during an attack",
+        "text": "Jonas Feld wants a specialist team on call during a flash-sale attack.",
+        "reasons": {
+          "stopped": "Shield Advanced gives access to the Shield Response Team, and a Business or Enterprise Support plan makes that access available.",
+          "needs-support": "You have Shield Advanced, but reaching the Shield Response Team needs a Business or Enterprise Support plan.",
+          "through": "The Shield Response Team is part of Shield Advanced, which needs a subscription."
+        }
+      }
+    ],
+    "options": [
+      { "id": "waf", "label": "AWS WAF" },
+      { "id": "shield-standard", "label": "Shield Standard" },
+      { "id": "shield-advanced", "label": "Shield Advanced" },
+      { "id": "origin-lock", "label": "Origin open to CloudFront only" },
+      { "id": "security-group", "label": "Security group" },
+      { "id": "nacl", "label": "Network ACL" },
+      { "id": "firewall-manager", "label": "Firewall Manager" },
+      { "id": "network-firewall", "label": "Network Firewall" }
+    ],
+    "traits": [
+      { "id": "web-exploit", "label": "Exploit strings hidden inside valid web requests" },
+      { "id": "http-flood", "label": "Too many valid web requests from one source" },
+      { "id": "bots", "label": "Automated clients that scrape or abuse the site" },
+      { "id": "network-flood", "label": "A packet flood at layer 3 or 4, with no extra budget" },
+      { "id": "expert-help", "label": "Needs 24/7 experts and protection from DDoS bill spikes" },
+      { "id": "origin-bypass", "label": "Attackers skip the edge and call the origin directly" },
+      { "id": "block-range", "label": "Needs an explicit deny for an address range, on any port" },
+      { "id": "allow-from-tier", "label": "Only another tier or the load balancer may connect" },
+      { "id": "all-accounts", "label": "The same rules must apply in every account, including new ones" },
+      { "id": "vpc-inspection", "label": "Intrusion prevention for traffic going in and out of the VPC" }
+    ],
+    "incidents": [
+      {
+        "id": "checkout-injection",
+        "text": "Aiko Tanaka's logs show SQL injection strings in the checkout form. The shop sits behind CloudFront, and Aiko wants managed patterns, not hand-written ones.",
+        "traits": ["web-exploit"],
+        "answer": "waf",
+        "why": "The attack hides inside valid HTTPS requests, so only a web ACL can read it. AWS managed rule groups cover SQL injection."
+      },
+      {
+        "id": "api-hammer",
+        "text": "One client sends thousands of valid requests a minute to the checkout API behind CloudFront. Jonas Feld wants to slow any source that does this.",
+        "traits": ["http-flood"],
+        "answer": "waf",
+        "why": "A rate-based rule in the web ACL counts requests per source and blocks the ones over the limit."
+      },
+      {
+        "id": "scrapers",
+        "text": "Scrapers copy the whole catalogue every night and slow the search page for real customers.",
+        "traits": ["bots"],
+        "answer": "waf",
+        "why": "Bad bots look like web traffic. WAF rules against bots are the control that targets them."
+      },
+      {
+        "id": "syn-flood",
+        "text": "A small Brightwater microsite is hit by a SYN flood. It has no budget for a subscription and only needs the basics.",
+        "traits": ["network-flood"],
+        "answer": "shield-standard",
+        "why": "Shield Standard is on for every customer at no extra charge and stops common layer 3 and layer 4 attacks."
+      },
+      {
+        "id": "flash-sale-attack",
+        "text": "Noor Haddad fears an attack during the flash sale. Noor wants a specialist team on call and the bill spike covered.",
+        "traits": ["expert-help"],
+        "answer": "shield-advanced",
+        "why": "The Shield Response Team and cost protection come with Shield Advanced. Shield Standard and WAF offer neither."
+      },
+      {
+        "id": "leaked-alb",
+        "text": "The load balancer's DNS name appears in a public paste. Attackers now call it directly and avoid the CloudFront distribution and its WAF.",
+        "traits": ["origin-bypass"],
+        "answer": "origin-lock",
+        "why": "The fix is to make the load balancer accept traffic only from CloudFront, so a direct call is refused."
+      },
+      {
+        "id": "probing-range",
+        "text": "One address range probes every port on the public subnets. Aiko wants it denied outright, not only for web requests.",
+        "traits": ["block-range"],
+        "answer": "nacl",
+        "why": "A network ACL has explicit deny rules for any port. A security group only allows, so it can't deny one range."
+      },
+      {
+        "id": "db-tier",
+        "text": "The database must accept connections only from the app tier, whose instances are replaced all day.",
+        "traits": ["allow-from-tier"],
+        "answer": "security-group",
+        "why": "A security group allows another security group as its source, so it follows the app instances as they change."
+      },
+      {
+        "id": "new-accounts",
+        "text": "Every account in the organization, including those created next month, must get the same WAF web ACL on its load balancers, managed from the security account.",
+        "traits": ["all-accounts"],
+        "answer": "firewall-manager",
+        "why": "Firewall Manager applies WAF, Shield Advanced and firewall policies across accounts in an organization, including new ones."
+      },
+      {
+        "id": "igw-inspection",
+        "text": "Aiko wants all traffic entering and leaving the VPC through the internet gateway checked by intrusion prevention rules, with a managed service.",
+        "traits": ["vpc-inspection"],
+        "answer": "network-firewall",
+        "why": "Network Firewall is a managed, stateful firewall with intrusion prevention for the VPC's traffic. WAF only handles HTTP requests."
+      }
+    ]
+  }
+}

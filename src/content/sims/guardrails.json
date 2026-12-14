@@ -1,0 +1,373 @@
+{
+  "id": "guardrails",
+  "title": "Multi-account guardrails",
+  "description": "Attach SCPs to Brightwater's organization tree, then send requests through the SCP, permissions boundary, identity policy and resource policy to see which layer allows or denies each one.",
+  "intro": "Start with the default tree, where every node has only FullAWSAccess, and send the platform admin's request to launch EC2 in an unapproved Region: it is allowed. Then select the Organization root and attach \"Deny actions outside approved Regions\". Watch the trace change, then switch to the management account's admin role. After that, try Aiko's guardrails and place the 16 requests below.",
+  "objectives": ["1.1.1", "1.1.7", "1.1.9", "1.1.10"],
+  "takeaways": [
+    "An SCP never grants permissions. It only sets the maximum. A principal still needs an identity-based or resource-based policy that allows the action.",
+    "A deny at any level of the tree wins, and an SCP on a parent applies to every OU and account below it. Deny-list SCPs, with FullAWSAccess left attached, are the easy pattern to maintain.",
+    "For an action to be allowed, every level from the root through each OU to the account needs an SCP allow. Remove FullAWSAccess without a replacement and everything below fails. An allow-list SCP only works when each level allows what is needed.",
+    "SCPs limit member accounts, including their root users. They don't limit the management account, service-linked roles, or principals outside the organization.",
+    "Inside one account, an allow in either the identity policy or the resource policy is enough. Across accounts, both sides must allow. The permissions boundary and the SCP must also allow, so the result is the overlap of all of them.",
+    "A permissions boundary limits one user or role and is set by an IAM admin. An SCP limits every principal in the member accounts below it and is set in Organizations."
+  ],
+  "tryItems": ["1.1-081", "1.1-087", "1.1-102"],
+  "links": [
+    { "title": "Service control policies (SCPs)", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html" },
+    { "title": "SCP evaluation", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html" },
+    { "title": "Policy evaluation logic", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html" },
+    { "title": "Cross-account policy evaluation logic", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html" },
+    { "title": "Permissions boundaries for IAM entities", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html" },
+    { "title": "Resource control policies (RCPs)", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html" }
+  ],
+  "params": {
+    "regions": [
+      { "id": "eu-west-1", "label": "eu-west-1 (approved)" },
+      { "id": "ap-southeast-2", "label": "ap-southeast-2 (approved)" },
+      { "id": "sa-east-1", "label": "sa-east-1 (not approved)" }
+    ],
+    "nodes": [
+      { "id": "root", "label": "Organization root", "kind": "root" },
+      { "id": "mgmt", "label": "Management account", "kind": "account", "parent": "root", "management": true },
+      { "id": "security", "label": "Security OU", "kind": "ou", "parent": "root" },
+      { "id": "log-archive", "label": "Log archive account", "kind": "account", "parent": "security" },
+      { "id": "workloads", "label": "Workloads OU", "kind": "ou", "parent": "root" },
+      { "id": "prod", "label": "Prod OU", "kind": "ou", "parent": "workloads" },
+      { "id": "card-payments", "label": "Card payments account", "kind": "account", "parent": "prod" },
+      { "id": "data-lake", "label": "Data lake account", "kind": "account", "parent": "prod" },
+      { "id": "dev", "label": "Dev OU", "kind": "ou", "parent": "workloads" },
+      { "id": "storefront-dev", "label": "Storefront dev account", "kind": "account", "parent": "dev" },
+      { "id": "sandbox-ou", "label": "Sandbox OU", "kind": "ou", "parent": "root" },
+      { "id": "sandbox", "label": "Sandbox account", "kind": "account", "parent": "sandbox-ou" }
+    ],
+    "scps": [
+      {
+        "id": "full-access",
+        "label": "FullAWSAccess",
+        "plain": "Allows every action. AWS attaches it to every root, OU and account. It grants nothing by itself.",
+        "statements": [{ "effect": "allow", "actions": ["*"] }]
+      },
+      {
+        "id": "deny-leave",
+        "label": "Deny leaving the organization",
+        "plain": "Blocks an account from leaving the organization.",
+        "statements": [{ "effect": "deny", "actions": ["organizations:LeaveOrganization"] }]
+      },
+      {
+        "id": "deny-regions",
+        "label": "Deny actions outside approved Regions",
+        "plain": "Blocks almost everything outside eu-west-1, ap-southeast-2 and us-east-1. Global services such as IAM, Organizations, STS and Support are left out of the block.",
+        "statements": [
+          {
+            "effect": "deny",
+            "actions": ["*"],
+            "exceptActions": ["iam:*", "organizations:*", "sts:*", "support:*"],
+            "whenRegionNotIn": ["eu-west-1", "ap-southeast-2", "us-east-1"]
+          }
+        ]
+      },
+      {
+        "id": "deny-cloudtrail-off",
+        "label": "Deny turning off CloudTrail",
+        "plain": "Stops anyone in the accounts below from switching off CloudTrail logging.",
+        "statements": [{ "effect": "deny", "actions": ["cloudtrail:StopLogging"] }]
+      },
+      {
+        "id": "deny-bucket-delete",
+        "label": "Deny deleting S3 buckets",
+        "plain": "Blocks deleting S3 buckets.",
+        "statements": [{ "effect": "deny", "actions": ["s3:DeleteBucket"] }]
+      },
+      {
+        "id": "sandbox-list",
+        "label": "Allow only EC2 and S3",
+        "plain": "An allow list. It only has an effect where FullAWSAccess is detached, because then it is the only allow at that level.",
+        "statements": [{ "effect": "allow", "actions": ["ec2:*", "s3:*"] }]
+      }
+    ],
+    "defaultScp": "full-access",
+    "baseline": {
+      "root": ["full-access", "deny-leave", "deny-regions", "deny-cloudtrail-off"],
+      "card-payments": ["full-access", "deny-bucket-delete"],
+      "sandbox-ou": ["sandbox-list"]
+    },
+    "outsideAccounts": [{ "id": "vendor-finops", "label": "The FinOps vendor's account (outside the organization)" }],
+    "principals": [
+      {
+        "id": "platform-admin",
+        "label": "Admin role in the storefront dev account",
+        "account": "storefront-dev",
+        "identity": [{ "effect": "allow", "actions": ["*"] }]
+      },
+      {
+        "id": "mgmt-admin",
+        "label": "Admin role in the management account",
+        "account": "mgmt",
+        "identity": [{ "effect": "allow", "actions": ["*"] }]
+      },
+      {
+        "id": "dev-engineer",
+        "label": "Developer role in the storefront dev account",
+        "account": "storefront-dev",
+        "identity": [{ "effect": "allow", "actions": ["ec2:*", "s3:*", "dynamodb:*"] }],
+        "boundary": [{ "effect": "allow", "actions": ["ec2:*", "s3:*"] }]
+      },
+      {
+        "id": "autoscaling-slr",
+        "label": "Service-linked role used by Auto Scaling in the storefront dev account",
+        "account": "storefront-dev",
+        "serviceLinked": true,
+        "identity": [{ "effect": "allow", "actions": ["ec2:RunInstances"] }]
+      },
+      {
+        "id": "sandbox-user",
+        "label": "Experiment role in the sandbox account",
+        "account": "sandbox",
+        "identity": [{ "effect": "allow", "actions": ["*"] }]
+      },
+      {
+        "id": "payments-deployer",
+        "label": "Deploy role in the card payments account",
+        "account": "card-payments",
+        "identity": [{ "effect": "allow", "actions": ["ec2:*", "s3:*"] }]
+      },
+      {
+        "id": "data-engineer",
+        "label": "Data engineer role in the data lake account",
+        "account": "data-lake",
+        "identity": [{ "effect": "allow", "actions": ["s3:GetObject"] }]
+      },
+      {
+        "id": "analyst",
+        "label": "Analyst role in the data lake account",
+        "account": "data-lake",
+        "identity": [
+          { "effect": "allow", "actions": ["s3:*"] },
+          { "effect": "deny", "actions": ["s3:DeleteBucket"] }
+        ]
+      },
+      {
+        "id": "log-admin",
+        "label": "Admin role in the log archive account",
+        "account": "log-archive",
+        "identity": [{ "effect": "allow", "actions": ["s3:*"] }]
+      },
+      {
+        "id": "vendor-tool",
+        "label": "The vendor's role (outside the organization)",
+        "account": "vendor-finops",
+        "identity": [{ "effect": "allow", "actions": ["s3:GetObject"] }]
+      }
+    ],
+    "resources": [
+      { "id": "compute", "label": "EC2 in the caller's own account", "account": "self" },
+      { "id": "own-org", "label": "The caller's own account's membership in the organization", "account": "self" },
+      { "id": "trail", "label": "A CloudTrail trail in the caller's own account", "account": "self" },
+      { "id": "table", "label": "A DynamoDB table in the caller's own account", "account": "self" },
+      {
+        "id": "exports",
+        "label": "Exports bucket (card payments account)",
+        "account": "card-payments",
+        "policy": [
+          { "effect": "allow", "actions": ["s3:GetObject"], "who": ["org"] },
+          { "effect": "allow", "actions": ["s3:GetObject"], "who": ["vendor-finops"] }
+        ]
+      },
+      {
+        "id": "logs",
+        "label": "Audit-log bucket (log archive account)",
+        "account": "log-archive",
+        "policy": [{ "effect": "deny", "actions": ["s3:DeleteBucket"], "who": ["any"] }]
+      },
+      { "id": "lake", "label": "Lake bucket (data lake account)", "account": "data-lake" }
+    ],
+    "actions": [
+      { "id": "ec2:RunInstances", "say": "Launch EC2 instances", "on": ["compute"] },
+      { "id": "organizations:LeaveOrganization", "say": "Take the account out of the organization", "on": ["own-org"] },
+      { "id": "cloudtrail:StopLogging", "say": "Turn off a CloudTrail trail", "on": ["trail"] },
+      { "id": "dynamodb:GetItem", "say": "Read an item from a DynamoDB table", "on": ["table"] },
+      { "id": "s3:GetObject", "say": "Read an object from a bucket", "on": ["exports", "logs", "lake"] },
+      { "id": "s3:DeleteBucket", "say": "Delete a bucket", "on": ["exports", "logs", "lake"] }
+    ],
+    "scenarios": [
+      {
+        "id": "mgmt-anywhere",
+        "text": "With Aiko's guardrails attached, the admin role in the management account launches EC2 instances in sa-east-1, a Region that is not approved.",
+        "principal": "mgmt-admin",
+        "action": "ec2:RunInstances",
+        "resource": "compute",
+        "region": "sa-east-1",
+        "allowed": true,
+        "layer": null,
+        "why": "SCPs don't limit the management account, so the Region guardrail never applies and the admin role's own policy is enough. This is why workloads stay out of the management account."
+      },
+      {
+        "id": "admin-region",
+        "text": "With Aiko's guardrails attached, the admin role in the storefront dev account launches EC2 instances in sa-east-1. Its identity policy allows everything.",
+        "principal": "platform-admin",
+        "action": "ec2:RunInstances",
+        "resource": "compute",
+        "region": "sa-east-1",
+        "allowed": false,
+        "layer": "scp",
+        "why": "The Region guardrail sits on the root and applies to every account below it. It is an explicit deny, and an admin's allow-everything policy can't override it."
+      },
+      {
+        "id": "admin-leave",
+        "text": "With Aiko's guardrails attached, the admin role in the storefront dev account tries to take its account out of the organization, in an approved Region.",
+        "principal": "platform-admin",
+        "action": "organizations:LeaveOrganization",
+        "resource": "own-org",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "scp",
+        "why": "\"Deny leaving the organization\" is attached to the root, so it covers the Dev OU and the account below it, whatever the account's own policies say."
+      },
+      {
+        "id": "sandbox-ec2",
+        "text": "With Aiko's guardrails attached (the Sandbox OU has FullAWSAccess detached and \"Allow only EC2 and S3\" attached), the experiment role launches EC2 instances in eu-west-1.",
+        "principal": "sandbox-user",
+        "action": "ec2:RunInstances",
+        "resource": "compute",
+        "region": "eu-west-1",
+        "allowed": true,
+        "layer": null,
+        "why": "Every level has an allow: FullAWSAccess at the root and account, and the allow list at the Sandbox OU. Nothing denies it, and the role's identity policy grants it."
+      },
+      {
+        "id": "sandbox-ddb",
+        "text": "With Aiko's guardrails attached (the Sandbox OU allows only EC2 and S3), the experiment role reads an item from a DynamoDB table in eu-west-1. Its identity policy allows everything.",
+        "principal": "sandbox-user",
+        "action": "dynamodb:GetItem",
+        "resource": "table",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "scp",
+        "why": "There is no explicit deny, but the Sandbox OU's only SCP doesn't allow DynamoDB. Every level needs an allow, so the missing one is an implicit deny that the identity policy can't fix."
+      },
+      {
+        "id": "dev-boundary",
+        "text": "With Aiko's guardrails attached, the developer role in the storefront dev account reads a DynamoDB item in eu-west-1. Its identity policy allows EC2, S3 and DynamoDB, and its permissions boundary allows only EC2 and S3.",
+        "principal": "dev-engineer",
+        "action": "dynamodb:GetItem",
+        "resource": "table",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "boundary",
+        "why": "The SCPs allow it and the identity policy grants it, but the permissions boundary sets a lower maximum that leaves out DynamoDB. The result is the overlap of the two."
+      },
+      {
+        "id": "dev-ec2",
+        "text": "With Aiko's guardrails attached, the same developer role launches EC2 instances in eu-west-1.",
+        "principal": "dev-engineer",
+        "action": "ec2:RunInstances",
+        "resource": "compute",
+        "region": "eu-west-1",
+        "allowed": true,
+        "layer": null,
+        "why": "The identity policy grants it, and the SCPs and the permissions boundary both allow it. Every layer agrees."
+      },
+      {
+        "id": "engineer-logs",
+        "text": "With Aiko's guardrails attached, the data engineer role in the data lake account reads an object from the audit-log bucket in the log archive account. The role's identity policy allows s3:GetObject. The bucket policy only denies deleting the bucket.",
+        "principal": "data-engineer",
+        "action": "s3:GetObject",
+        "resource": "logs",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "resource",
+        "why": "Across accounts both sides must allow. The caller's side does, but the bucket's policy has no allow for this caller, so it stays an implicit deny."
+      },
+      {
+        "id": "engineer-exports",
+        "text": "With Aiko's guardrails attached, the data engineer role in the data lake account reads an object from the exports bucket in the card payments account. The bucket policy allows every principal in the organization to read.",
+        "principal": "data-engineer",
+        "action": "s3:GetObject",
+        "resource": "exports",
+        "region": "eu-west-1",
+        "allowed": true,
+        "layer": null,
+        "why": "Both sides allow: the identity policy in the caller's account and the bucket policy in the resource's account. The SCPs and the missing boundary don't object."
+      },
+      {
+        "id": "vendor-exports",
+        "text": "With Aiko's guardrails attached, the FinOps vendor's role, in an account outside the organization, reads an object from the exports bucket. The bucket policy names the vendor's account, and the vendor's own policy allows s3:GetObject. The request comes from sa-east-1.",
+        "principal": "vendor-tool",
+        "action": "s3:GetObject",
+        "resource": "exports",
+        "region": "sa-east-1",
+        "allowed": true,
+        "layer": null,
+        "why": "SCPs only limit principals in your member accounts, so the Region guardrail doesn't apply to an outsider. A bucket policy that allows the outsider, plus the outsider's own allow, is enough."
+      },
+      {
+        "id": "slr-region",
+        "text": "With Aiko's guardrails attached, the service-linked role used by Auto Scaling launches an EC2 instance in sa-east-1 for the storefront dev account.",
+        "principal": "autoscaling-slr",
+        "action": "ec2:RunInstances",
+        "resource": "compute",
+        "region": "sa-east-1",
+        "allowed": true,
+        "layer": null,
+        "why": "SCPs don't apply to service-linked roles, so the Region guardrail doesn't block the service doing its job for the account."
+      },
+      {
+        "id": "payments-delete",
+        "text": "With Aiko's guardrails attached (\"Deny deleting S3 buckets\" is attached to the card payments account), the deploy role in that account deletes its exports bucket. The role's identity policy allows s3:*.",
+        "principal": "payments-deployer",
+        "action": "s3:DeleteBucket",
+        "resource": "exports",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "scp",
+        "why": "An SCP attached straight to an account is an explicit deny for every principal in it, and an allow in the identity policy can't override that."
+      },
+      {
+        "id": "workloads-empty",
+        "text": "Jonas Feld detaches FullAWSAccess from the Workloads OU and attaches nothing in its place. The deploy role in the card payments account, with allow-all EC2 and S3 permissions, launches EC2 instances in eu-west-1.",
+        "principal": "payments-deployer",
+        "action": "ec2:RunInstances",
+        "resource": "compute",
+        "region": "eu-west-1",
+        "attachments": { "workloads": [] },
+        "allowed": false,
+        "layer": "scp",
+        "why": "No SCP is attached to the Workloads OU, so no allow exists at that level. Everything in the OUs and accounts below it fails, even though the account's own SCPs and the identity policy allow it."
+      },
+      {
+        "id": "analyst-delete",
+        "text": "With Aiko's guardrails attached, the analyst role in the data lake account deletes the lake bucket in its own account. The role's policies allow s3:* but also deny s3:DeleteBucket.",
+        "principal": "analyst",
+        "action": "s3:DeleteBucket",
+        "resource": "lake",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "identity",
+        "why": "The SCPs allow it, but the role's own policy has an explicit deny, and an explicit deny beats the allow in the same policy."
+      },
+      {
+        "id": "engineer-delete",
+        "text": "With Aiko's guardrails attached, the data engineer role in the data lake account tries to delete the lake bucket in its own account. Its identity policy only allows s3:GetObject, and the bucket has no policy.",
+        "principal": "data-engineer",
+        "action": "s3:DeleteBucket",
+        "resource": "lake",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "identity",
+        "why": "The SCPs allow the action, but SCPs never grant. Nothing grants it, because neither the identity policy nor a resource policy has an allow, so it stays an implicit deny."
+      },
+      {
+        "id": "log-admin-delete",
+        "text": "With Aiko's guardrails attached, the admin role in the log archive account deletes the audit-log bucket. The role's identity policy allows s3:*, but the bucket policy denies s3:DeleteBucket for everyone.",
+        "principal": "log-admin",
+        "action": "s3:DeleteBucket",
+        "resource": "logs",
+        "region": "eu-west-1",
+        "allowed": false,
+        "layer": "resource",
+        "why": "A bucket policy can hold an explicit deny too, and it beats the identity policy's allow in the same account."
+      }
+    ]
+  }
+}
