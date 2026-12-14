@@ -1,0 +1,223 @@
+{
+  "id": "dr-strategy",
+  "title": "DR strategy picker",
+  "description": "Set an RTO, an RPO and a monthly budget, compare backup and restore, pilot light, warm standby and active-active, then play a Regional disaster and place nine Brightwater workloads.",
+  "intro": "Start with Noor Haddad's targets for the storefront: back within 30 minutes, at most 5 minutes of orders lost. Warm standby is the cheapest strategy that meets both. Now tighten the RTO to 15 minutes and watch the pick move up, then relax the RPO to a day and the RTO to a day and watch it fall to backup and restore. Lower the budget below the pick and see that the targets still win. Press the disaster button for each strategy to see where recovery time and data loss come from, then place the 9 workloads below.",
+  "objectives": ["2.2.6", "2.2.10", "2.2.14", "2.2.18", "4.3.10"],
+  "takeaways": [
+    "Pick the cheapest strategy whose RTO and RPO still meet the business need, not the fastest. From cheapest and slowest to dearest and fastest: backup and restore, pilot light, warm standby, multi-site active-active.",
+    "RTO is how long the workload may be down. RPO is how much recent data may be lost, measured as time. Backups give an RPO equal to the backup interval. Continuous replication (S3 replication, Aurora Global Database, DynamoDB global tables) gives an RPO of seconds or less.",
+    "Pilot light has the data live but the application servers switched off, so someone must turn them on. Warm standby is a scaled-down working copy that can take traffic now. Ask: can the recovery Region handle a request right now with no action? If yes, it is warm standby.",
+    "Active-active has full capacity serving users in several Regions, so there is no failover event and the RTO is near zero. The data layer must accept writes in each Region, for example DynamoDB global tables, because Aurora's secondary Regions are read-only.",
+    "AWS Elastic Disaster Recovery replicates whole servers into a low-cost staging area and follows the pilot light model. It fits lift-and-shift DR for servers you do not want to re-architect.",
+    "A standby Region starts with default quotas. Raise them ahead of time, and pre-provision or reserve capacity, because you cannot rely on control-plane calls during a Regional event."
+  ],
+  "tryItems": ["2.2-108", "2.2-072", "2.2-008"],
+  "links": [
+    { "title": "Disaster recovery options in the cloud (backup and restore, pilot light, warm standby, multi-site active/active)", "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html" },
+    { "title": "Creating backup copies across AWS Regions (AWS Backup)", "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html" },
+    { "title": "Using Amazon Aurora Global Database", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html" },
+    { "title": "DynamoDB global tables", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html" },
+    { "title": "Replicating objects within and across Regions (S3 CRR and SRR)", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html" },
+    { "title": "What is AWS Elastic Disaster Recovery?", "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html" },
+    { "title": "Route 53 active-active and active-passive failover", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html" },
+    { "title": "What is Service Quotas?", "url": "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html" }
+  ],
+  "params": {
+    "rtoSteps": [1, 5, 15, 30, 60, 120, 240, 1440, 4320],
+    "rpoSteps": [1, 5, 15, 60, 360, 1440, 4320],
+    "budget": { "min": 0, "max": 25000, "step": 250, "initial": 6000 },
+    "backupIntervals": [
+      { "minutes": 60, "label": "Every hour", "extraCost": 200 },
+      { "minutes": 360, "label": "Every 6 hours", "extraCost": 80 },
+      { "minutes": 1440, "label": "Nightly", "extraCost": 0 }
+    ],
+    "defaultBackupInterval": 1440,
+    "strategies": [
+      {
+        "id": "backup-restore",
+        "label": "Backup and restore",
+        "runs": "Nothing runs in the recovery Region. Only backups are kept there, with the infrastructure code ready to deploy.",
+        "dataPath": "AWS Backup copies recovery points to the recovery Region on a schedule.",
+        "recover": "Redeploy everything from templates, then restore the data from the latest copy.",
+        "lossSource": "Everything written since the last backup copy. The RPO equals the backup interval.",
+        "rto": { "best": 240, "worst": 1440 },
+        "rpo": { "best": 60, "worst": 1440 },
+        "usesBackupInterval": true,
+        "monthlyCost": 120,
+        "services": [
+          { "id": "backup", "label": "AWS Backup cross-Region copies" },
+          { "id": "cloudformation", "label": "CloudFormation templates, ready to deploy" },
+          { "id": "route-53", "label": "Route 53 to point users at the rebuilt stack" }
+        ],
+        "steps": [
+          { "at": 0, "text": "The primary Region is lost. Orders written since the last backup copy are gone." },
+          { "at": 20, "text": "The team declares a disaster and starts the runbook." },
+          { "at": 60, "text": "CloudFormation deploys the network, load balancers and servers in the recovery Region." },
+          { "at": 180, "text": "The databases are restored from the latest cross-Region backup copy." },
+          { "at": 300, "text": "Files are restored and the team tests the storefront." },
+          { "at": 360, "text": "Route 53 is changed to send users to the recovered stack." }
+        ]
+      },
+      {
+        "id": "pilot-light",
+        "label": "Pilot light",
+        "runs": "The data is replicated and live. The application servers exist only as configuration and are switched off.",
+        "dataPath": "Continuous replication: Aurora Global Database or an RDS cross-Region read replica, S3 replication, or Elastic Disaster Recovery for servers.",
+        "recover": "Promote the database, turn on and scale the compute, then switch traffic.",
+        "lossSource": "Replication lag: the writes that had not yet reached the recovery Region.",
+        "rto": { "best": 45, "worst": 120 },
+        "rpo": { "best": 0.1, "worst": 5 },
+        "usesBackupInterval": false,
+        "monthlyCost": 1200,
+        "services": [
+          { "id": "aurora-global-database", "label": "Aurora Global Database (or an RDS cross-Region read replica)" },
+          { "id": "s3-replication", "label": "S3 Replication" },
+          { "id": "elastic-disaster-recovery", "label": "AWS Elastic Disaster Recovery for whole servers" },
+          { "id": "route-53", "label": "Route 53 failover records" }
+        ],
+        "steps": [
+          { "at": 0, "text": "The primary Region is lost. Only the writes still in flight are lost." },
+          { "at": 5, "text": "A person approves the failover and the automation starts." },
+          { "at": 10, "text": "The replicated database is promoted to take writes." },
+          { "at": 30, "text": "The application servers are switched on from their saved images and configuration." },
+          { "at": 50, "text": "Auto Scaling grows the compute to the size the load needs." },
+          { "at": 60, "text": "Route 53 sends users to the recovery Region." }
+        ]
+      },
+      {
+        "id": "warm-standby",
+        "label": "Warm standby",
+        "runs": "A scaled-down but fully working copy of the whole stack, always on. It can take traffic now, at reduced capacity.",
+        "dataPath": "Continuous replication: Aurora Global Database, S3 replication and EFS replication.",
+        "recover": "Scale up, then switch traffic.",
+        "lossSource": "Replication lag: the writes that had not yet reached the recovery Region.",
+        "rto": { "best": 5, "worst": 30 },
+        "rpo": { "best": 0.1, "worst": 5 },
+        "usesBackupInterval": false,
+        "monthlyCost": 4500,
+        "services": [
+          { "id": "aurora-global-database", "label": "Aurora Global Database" },
+          { "id": "s3-replication", "label": "S3 Replication with Replication Time Control" },
+          { "id": "efs", "label": "EFS replication" },
+          { "id": "ec2-auto-scaling", "label": "EC2 Auto Scaling to scale the standby up" },
+          { "id": "capacity-reservations", "label": "On-Demand Capacity Reservations for the scale-up" },
+          { "id": "service-quotas", "label": "Service Quotas raised in the standby Region" },
+          { "id": "route-53", "label": "Route 53 failover records" }
+        ],
+        "steps": [
+          { "at": 0, "text": "The primary Region is lost. Only the writes still in flight are lost." },
+          { "at": 1, "text": "The Route 53 health check fails and answers move to the standby Region's load balancer." },
+          { "at": 3, "text": "The standby serves users at reduced capacity straight away." },
+          { "at": 5, "text": "The Aurora secondary Region is promoted to take writes." },
+          { "at": 15, "text": "Auto Scaling grows the standby to full production size." }
+        ]
+      },
+      {
+        "id": "active-active",
+        "label": "Multi-site active-active",
+        "runs": "A full workload serving users in several Regions at the same time.",
+        "dataPath": "Multi-active replication, for example DynamoDB global tables, which accept writes in every Region.",
+        "recover": "Nothing to recover: traffic simply stops going to the failed Region.",
+        "lossSource": "Replication lag between the Regions. It is near zero, but it is not nothing.",
+        "rto": { "best": 0, "worst": 1 },
+        "rpo": { "best": 0, "worst": 1 },
+        "usesBackupInterval": false,
+        "monthlyCost": 18000,
+        "services": [
+          { "id": "dynamodb", "label": "DynamoDB global tables" },
+          { "id": "route-53-routing-policies", "label": "Route 53 routing with health checks" },
+          { "id": "alb", "label": "A load balancer in each Region" }
+        ],
+        "steps": [
+          { "at": 0, "text": "The primary Region is lost. Users in the other Regions notice nothing." },
+          { "at": 0.5, "text": "Route 53 health checks drop the failed Region's records from the answers." },
+          { "at": 1, "text": "The surviving Regions carry the whole load. There was no failover event." }
+        ]
+      }
+    ],
+    "workloads": [
+      {
+        "id": "photo-archive",
+        "text": "Product photo archive. Noor Haddad says it can be offline for a day and the team can re-upload up to a day of photos. Bea Kowalski's budget is 500 dollars a month for it.",
+        "rtoMinutes": 1440,
+        "rpoMinutes": 1440,
+        "budget": 500,
+        "answer": "backup-restore",
+        "why": "A day of downtime and a day of lost data are both acceptable, so nightly backup copies meet the targets at the lowest cost."
+      },
+      {
+        "id": "data-lake-reports",
+        "text": "Rafael Ortiz's monthly data lake reports. They can be down for up to 3 days, rebuilt from the previous night's data (an RPO of a day), and the budget is 300 dollars a month.",
+        "rtoMinutes": 4320,
+        "rpoMinutes": 1440,
+        "budget": 300,
+        "answer": "backup-restore",
+        "why": "Days of downtime are fine and the data can be a day old, so backups and templates are enough. Anything dearer buys speed nobody asked for."
+      },
+      {
+        "id": "marketing-email",
+        "text": "The marketing email tool. It may be down for 3 days and lose up to a day of data. The budget is a generous 10,000 dollars a month.",
+        "rtoMinutes": 4320,
+        "rpoMinutes": 1440,
+        "budget": 10000,
+        "answer": "backup-restore",
+        "why": "A big budget does not change the answer. Choose the cheapest strategy that meets the targets, not the fastest one."
+      },
+      {
+        "id": "order-history",
+        "text": "The order history search. Customers can wait 4 hours for it to return, and it may lose 15 minutes of data. The budget is 2,000 dollars a month.",
+        "rtoMinutes": 240,
+        "rpoMinutes": 15,
+        "budget": 2000,
+        "answer": "pilot-light",
+        "why": "A 15-minute RPO needs continuous replication, which nightly backups cannot give. Four hours leaves time to switch the compute on, so pilot light is enough."
+      },
+      {
+        "id": "warehouse-management",
+        "text": "The warehouse management system runs on servers in a Brightwater data centre. Jonas Feld does not want to re-architect it. It must be back in 2 hours with at most 5 minutes of data lost, for 1,500 dollars a month.",
+        "rtoMinutes": 120,
+        "rpoMinutes": 5,
+        "budget": 1500,
+        "answer": "pilot-light",
+        "why": "Whole servers that must not change point to AWS Elastic Disaster Recovery, which follows the pilot light model: replicated data, compute started on demand."
+      },
+      {
+        "id": "storefront",
+        "text": "The storefront. Noor Haddad wants it back within 30 minutes after losing a Region, losing at most 5 minutes of orders. The budget is 6,000 dollars a month.",
+        "rtoMinutes": 30,
+        "rpoMinutes": 5,
+        "budget": 6000,
+        "answer": "warm-standby",
+        "why": "Pilot light would take longer than 30 minutes to switch on and scale the compute. A scaled-down working copy that scales up meets the RTO without paying for a full second site."
+      },
+      {
+        "id": "inventory-api",
+        "text": "The inventory API that the warehouses call. It must recover within an hour and lose at most 5 minutes of stock updates. The budget is 5,000 dollars a month.",
+        "rtoMinutes": 60,
+        "rpoMinutes": 5,
+        "budget": 5000,
+        "answer": "warm-standby",
+        "why": "Switching on and scaling compute takes longer than an hour in pilot light. A standby that already serves traffic can be scaled up in time."
+      },
+      {
+        "id": "checkout",
+        "text": "Card checkout during a flash sale. Aiko Tanaka and Noor Haddad say a Region failure may cost at most a minute of downtime and about a minute of orders. The budget is 25,000 dollars a month.",
+        "rtoMinutes": 1,
+        "rpoMinutes": 1,
+        "budget": 25000,
+        "answer": "active-active",
+        "why": "Only full capacity in several Regions gives a near-zero RTO and RPO, with no failover event. The budget allows it."
+      },
+      {
+        "id": "fraud-scoring",
+        "text": "Fraud scoring for card payments must recover within 15 minutes and lose at most a minute of data, but Bea Kowalski's budget is only 5,000 dollars a month.",
+        "rtoMinutes": 15,
+        "rpoMinutes": 1,
+        "budget": 5000,
+        "answer": "active-active",
+        "why": "Warm standby can take up to 30 minutes, so it misses a 15-minute RTO. The targets win: active-active is the only strategy that meets them, and the business must raise the budget or relax a target."
+      }
+    ]
+  }
+}

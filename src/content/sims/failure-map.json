@@ -1,0 +1,167 @@
+{
+  "id": "failure-map",
+  "title": "Failure map",
+  "description": "Place Brightwater's shop in one AZ, two AZs or two Regions, then break a server, the database, an AZ or a Region and see what stays up.",
+  "intro": "Start with everything in one AZ and break a web server: the other server keeps serving while Auto Scaling replaces the failed one. Now take down AZ A and the whole shop goes with it. Move the web tier to two AZs, then repeat. Next fail the database, first with a single-AZ database and then with Multi-AZ. Try AZ A again with one shared NAT gateway and watch AZ B lose its outbound access. Finally lose a whole Region and see why the second Region needs a replica that a person promotes. Then place the 9 requirements below.",
+  "objectives": ["2.2.1", "2.2.3", "2.2.8", "2.2.9", "2.2.14", "2.2.16"],
+  "takeaways": [
+    "A Multi-AZ design protects against an AZ failure, not a Region failure. If the stem says the whole Region, the answer needs a second Region.",
+    "Spread each tier over at least two AZs and put a load balancer in front. Its health checks take failed targets out of rotation, and Auto Scaling replaces instances that fail health checks.",
+    "RDS Multi-AZ fails over automatically to a standby in another AZ with the same endpoint. A read replica is not automatic: you promote it by hand, and writes that had not replicated yet can be lost. Aurora promotes a replica that shares the cluster storage, so no data has to be copied first.",
+    "A zonal NAT gateway lives in one AZ. If other AZs route to it, losing that AZ cuts their outbound access too. Use one NAT gateway per AZ, each route table pointing at its local one, or a regional NAT gateway that expands across AZs by itself.",
+    "Route 53 failover records and health checks steer users to the standby Region. Cached DNS answers last for the TTL, so keep it short on records that need to fail over.",
+    "A health check that only reads a static page passes while the database connection is dead. Make it deep enough to matter without making it fragile."
+  ],
+  "tryItems": ["2.2-001", "2.2-004", "2.2-064"],
+  "links": [
+    { "title": "Health checks for Application Load Balancer target groups", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html" },
+    { "title": "Health checks for instances in an Auto Scaling group", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html" },
+    { "title": "Multi-AZ DB instance deployments for Amazon RDS", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html" },
+    { "title": "High availability for Amazon Aurora", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html" },
+    { "title": "Working with DB instance read replicas", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html" },
+    { "title": "Route 53 active-active and active-passive failover", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html" },
+    { "title": "Regional NAT gateways for automatic multi-AZ expansion", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html" }
+  ],
+  "params": {
+    "webOptions": [
+      { "id": "one-az", "label": "One AZ" },
+      { "id": "two-az", "label": "Two AZs behind a load balancer" },
+      { "id": "two-region", "label": "Two Regions with Route 53 failover" }
+    ],
+    "dbOptions": [
+      { "id": "single", "label": "RDS, single AZ" },
+      { "id": "multi-az", "label": "RDS Multi-AZ" },
+      { "id": "aurora", "label": "Aurora with a replica in another AZ" }
+    ],
+    "natOptions": [
+      { "id": "one", "label": "One NAT gateway in AZ A" },
+      { "id": "per-az", "label": "One NAT gateway per AZ" },
+      { "id": "regional", "label": "Regional NAT gateway" }
+    ],
+    "failureOptions": [
+      { "id": "none", "label": "Nothing fails" },
+      { "id": "instance", "label": "A web server fails" },
+      { "id": "database", "label": "Database primary fails" },
+      { "id": "az-a", "label": "AZ A goes down" },
+      { "id": "az-b", "label": "AZ B goes down" },
+      { "id": "region", "label": "Region goes down" }
+    ],
+    "notes": {
+      "lb.up": "Health checks watch each server and take unhealthy ones out of rotation.",
+      "lb.down": "Lost with its AZ. The load balancer node in the other AZ keeps working.",
+      "web.up": "Serving requests.",
+      "web.recovering": "One server failed its health check and was taken out of rotation. Auto Scaling replaces it while the other server keeps serving.",
+      "web.down": "Lost with its AZ.",
+      "web.cutoff": "Still serving pages, but its private subnet routes outbound traffic to a NAT gateway that is gone.",
+      "nat.up": "Gives the private subnets that route to it outbound internet access.",
+      "nat.regional": "Expands across AZs by itself, with one route entry for all of them.",
+      "nat.down": "Gone. Every subnet that routes to it loses outbound internet access.",
+      "db.up": "Primary. Takes the writes.",
+      "db.primaryDown": "The primary failed. The standby takes over automatically.",
+      "db.noStandby": "The primary failed and nothing is there to take over.",
+      "db.standby": "Waiting in another AZ as the failover target.",
+      "db.failover": "Taking over automatically, with the same endpoint. No person is needed.",
+      "db.standbyLost": "Lost with its AZ. The primary still runs, but nothing is left to fail over to.",
+      "web2.standby": "Waiting. Route 53 sends users here only when the health check on the primary Region fails.",
+      "web2.failover": "Route 53 marks the primary Region unhealthy and answers with this one. Users arrive as cached DNS answers expire, after the TTL.",
+      "replica.standby": "Cross-Region read replica. Replication is asynchronous, so it can lag behind the primary.",
+      "replica.manual": "Failover to a replica is not automatic. A person has to promote it.",
+      "replica.promoting": "Promotion takes a few minutes and includes a reboot. Writes that had not replicated yet can be lost.",
+      "headline.up": "Everything the shop uses is still running.",
+      "headline.degraded": "The shop is still selling, but part of it is down or recovering. Check the map.",
+      "headline.cutoff": "Pages still load, but servers that lost their NAT gateway cannot reach the card payment provider.",
+      "headline.noWeb": "No web server is left running, so nobody can reach the shop.",
+      "headline.needsPerson": "Route 53 has moved users to Region 2, but orders wait until a person promotes the replica.",
+      "headline.noDbR2": "Region 2 has web servers but no database, so the shop cannot take orders.",
+      "headline.noDb": "The web servers answer, but the database is gone and nothing takes over, so the shop cannot take orders."
+    },
+    "designs": [
+      { "id": "one-az", "label": "One AZ", "settings": { "web": "one-az", "db": "single", "nat": "one", "replica": false, "promoted": false } },
+      { "id": "multi-az", "label": "Two AZs", "settings": { "web": "two-az", "db": "multi-az", "nat": "per-az", "replica": false, "promoted": false } },
+      { "id": "multi-region", "label": "Two Regions", "settings": { "web": "two-region", "db": "multi-az", "nat": "per-az", "replica": true, "promoted": false } }
+    ],
+    "cards": [
+      {
+        "id": "web-crash",
+        "text": "One of the two web servers crashes at night. Jonas Feld wants the shop to keep selling with nobody woken up.",
+        "failure": "instance",
+        "allowManual": false,
+        "needsOutbound": false,
+        "answer": "one-az",
+        "why": "The other server keeps serving while Auto Scaling replaces the failed one. A single failed instance needs no extra AZ."
+      },
+      {
+        "id": "health-swap",
+        "text": "A web server starts failing its health check. The load balancer must stop sending it customers and a replacement must appear on its own.",
+        "failure": "instance",
+        "allowManual": false,
+        "needsOutbound": false,
+        "answer": "one-az",
+        "why": "Health checks take the target out of rotation and Auto Scaling replaces instances that fail them. Both work inside one AZ."
+      },
+      {
+        "id": "db-primary",
+        "text": "The database primary fails. Orders must keep flowing after an automatic failover, with the same endpoint.",
+        "failure": "database",
+        "allowManual": false,
+        "needsOutbound": false,
+        "answer": "multi-az",
+        "why": "A single-AZ database has no standby. RDS Multi-AZ (or Aurora with a replica) fails over automatically. This is a database fix, so no second Region is needed."
+      },
+      {
+        "id": "db-host",
+        "text": "Aiko Tanaka asks what happens when the database host dies: the order data must still be served by a standby in another AZ.",
+        "failure": "database",
+        "allowManual": false,
+        "needsOutbound": false,
+        "answer": "multi-az",
+        "why": "A standby in another AZ takes over. A read replica in the same AZ or a nightly snapshot would not."
+      },
+      {
+        "id": "az-a-loss",
+        "text": "Noor Haddad asks that losing the AZ with the primary database never takes the shop offline, and no engineer should have to act.",
+        "failure": "az-a",
+        "allowManual": false,
+        "needsOutbound": false,
+        "answer": "multi-az",
+        "why": "Web servers in a second AZ behind a load balancer and a Multi-AZ database survive an AZ loss automatically. One AZ cannot."
+      },
+      {
+        "id": "az-a-pay",
+        "text": "AZ A fails. The servers in AZ B must still reach the card payment provider on the internet.",
+        "failure": "az-a",
+        "allowManual": false,
+        "needsOutbound": true,
+        "answer": "multi-az",
+        "why": "A NAT gateway in each AZ, with each route table pointing at its local one, keeps AZ B's outbound access. One shared NAT gateway in AZ A would cut it off."
+      },
+      {
+        "id": "az-power",
+        "text": "A power event takes out one data centre. The storefront, its database and its load balancer must all carry on in the remaining AZ.",
+        "failure": "az-a",
+        "allowManual": false,
+        "needsOutbound": false,
+        "answer": "multi-az",
+        "why": "Each tier needs a copy in at least two AZs: web servers, a load balancer node and a database standby. That is a Multi-AZ design, not a Region move."
+      },
+      {
+        "id": "region-out",
+        "text": "Brightwater's board wants the shop back if the whole Region is lost. An engineer may promote the database replica by hand.",
+        "failure": "region",
+        "allowManual": true,
+        "needsOutbound": false,
+        "answer": "multi-region",
+        "why": "A Multi-AZ design protects against an AZ failure, not a Region failure. A second Region needs web servers, Route 53 failover and a replica that a person promotes."
+      },
+      {
+        "id": "region-rule",
+        "text": "A regulator asks Brightwater to prove it can run after a Region-wide outage. The runbook has a manual promotion step.",
+        "failure": "region",
+        "allowManual": true,
+        "needsOutbound": false,
+        "answer": "multi-region",
+        "why": "Only a second Region survives a Region loss. The replica is asynchronous and promoted by hand, so recent writes may be lost: that is the cost of this design."
+      }
+    ]
+  }
+}
