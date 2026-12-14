@@ -1,0 +1,128 @@
+{
+  "id": "payment-data-protection",
+  "title": "Protecting order and payment data",
+  "description": "Encrypt Brightwater's order exports and database with keys the company controls, keep database passwords out of the code, and serve the shop over TLS with a certificate that renews itself.",
+  "brief": "The PCI review is eight weeks away. Aiko Tanaka, the security lead, wants order exports in S3 and the order database encrypted at rest with keys that Brightwater controls and whose use is logged. The application's database password must not sit in application config, and it must change on a schedule without a redeployment. Jonas Feld, the platform lead, wants the public storefront on HTTPS with a certificate that renews itself. Rafael Ortiz's nightly job reads millions of export objects, and Bea Kowalski, the FinOps analyst, wants KMS request charges kept low. The team is small, so choose the design with the LEAST operational overhead.",
+  "objectives": ["1.3.4", "1.3.6", "1.3.7", "1.3.11"],
+  "slots": [
+    { "id": "public-a", "label": "Public subnet, AZ a", "zone": "public", "az": "a" },
+    { "id": "public-b", "label": "Public subnet, AZ b", "zone": "public", "az": "b" },
+    { "id": "app-a", "label": "Private app subnet, AZ a", "zone": "private", "az": "a" },
+    { "id": "app-b", "label": "Private app subnet, AZ b", "zone": "private", "az": "b" },
+    { "id": "data", "label": "Private data subnets, AZ a and AZ b", "zone": "data", "max": 1 },
+    { "id": "bucket", "label": "Order exports bucket", "zone": "regional", "max": 1 },
+    { "id": "keys", "label": "Encryption keys", "zone": "controls", "max": 2 },
+    { "id": "secrets", "label": "Database credentials", "zone": "controls", "max": 1 },
+    { "id": "certs", "label": "Certificate for the HTTPS listener", "zone": "controls", "max": 1 }
+  ],
+  "palette": [
+    { "id": "alb", "label": "Application Load Balancer", "service": "alb", "zones": ["public"], "note": "Internet-facing, with an HTTPS listener" },
+    { "id": "asg-app", "label": "App servers (Auto Scaling group)", "service": "ec2-auto-scaling", "zones": ["private"] },
+    { "id": "env-creds", "label": "Database password in environment variables on the app servers", "service": "ec2", "zones": ["private"], "note": "Set when the servers launch" },
+    { "id": "rds-enc", "label": "RDS database, encrypted with the customer managed key", "service": "rds", "zones": ["data"] },
+    { "id": "rds-plain", "label": "RDS database, encryption off", "service": "rds", "zones": ["data"] },
+    { "id": "s3-sse-s3", "label": "S3 bucket, SSE-S3 (the default)", "service": "s3", "zones": ["regional"], "note": "Keys managed by S3" },
+    { "id": "s3-kms", "label": "S3 bucket, SSE-KMS with the customer managed key", "service": "s3", "zones": ["regional"] },
+    { "id": "s3-kms-bk", "label": "S3 bucket, SSE-KMS with the customer managed key and an S3 Bucket Key", "service": "s3", "zones": ["regional"] },
+    { "id": "cmk", "label": "KMS customer managed key", "service": "kms", "zones": ["controls"], "note": "Created and owned by Brightwater" },
+    { "id": "aws-key", "label": "AWS managed KMS key (aws/s3)", "service": "kms", "zones": ["controls"], "note": "Created by the service in your account" },
+    { "id": "cloudhsm", "label": "CloudHSM cluster behind the key", "service": "cloudhsm", "zones": ["controls"], "note": "Single-tenant hardware security modules in your VPC" },
+    { "id": "secrets-manager", "label": "Secrets Manager secret with automatic rotation", "service": "secrets-manager", "zones": ["controls"] },
+    { "id": "param", "label": "Parameter Store parameter (String type)", "service": "parameter-store", "zones": ["controls"] },
+    { "id": "acm", "label": "ACM public certificate, DNS validated", "service": "acm", "zones": ["controls"] },
+    { "id": "imported", "label": "Certificate imported into ACM", "service": "acm", "zones": ["controls"], "note": "Issued by another certificate authority" }
+  ],
+  "requirements": [
+    {
+      "id": "keys-control",
+      "text": "Order exports in S3 and the order database are encrypted at rest with a key Brightwater controls, and every use of the key is logged.",
+      "rule": {
+        "all": [
+          { "has": ["cmk"], "in": ["keys"] },
+          { "has": ["s3-kms", "s3-kms-bk"], "in": ["bucket"] },
+          { "has": ["rds-enc"], "in": ["data"] }
+        ]
+      },
+      "pass": "A customer managed KMS key gives Brightwater full control of its key policy, rotation and deletion, and CloudTrail logs each use. S3 uses it through SSE-KMS and the database encrypts with it, so both stores sit behind one key policy that Aiko's team owns.",
+      "miss": "Either the S3 bucket or the database is not encrypted with a key Brightwater controls. Every new S3 object is already encrypted, but with S3-managed keys that carry no key policy or audit trail of your own, and an AWS managed key cannot have its policy changed."
+    },
+    {
+      "id": "bucket-key",
+      "text": "KMS request charges stay low while the nightly job reads and writes millions of export objects.",
+      "rule": { "has": ["s3-kms-bk"], "in": ["bucket"] },
+      "pass": "With an S3 Bucket Key, S3 gets a short-lived bucket-level key from KMS and creates data keys for new objects from it. That can cut KMS request costs by up to 99 percent, and the clients need no change.",
+      "miss": "Plain SSE-KMS can call KMS for every object, which is expensive at millions of objects. There is a bucket setting that cuts those calls without changing the clients, and it needs SSE-KMS to be in use."
+    },
+    {
+      "id": "db-credentials",
+      "text": "The database password is kept out of application config and rotates on a schedule without a redeployment.",
+      "rule": {
+        "all": [
+          { "has": ["secrets-manager"], "in": ["secrets"] },
+          { "none": ["param", "env-creds"] }
+        ]
+      },
+      "pass": "The app role reads the password from Secrets Manager at start-up, so nothing sits in config or on disk. Secrets Manager rotates RDS credentials on a schedule, changing the password in the secret and the database together, so no redeployment is needed.",
+      "miss": "The password lives somewhere that cannot rotate by itself. Environment variables are fixed when a server launches, and Parameter Store has no automatic rotation (a String parameter is not even encrypted). A service built for secrets rotates database credentials."
+    },
+    {
+      "id": "tls-renew",
+      "text": "The public storefront is served over HTTPS with a certificate that renews itself.",
+      "rule": {
+        "all": [
+          { "has": ["alb"], "zone": "public" },
+          { "has": ["acm"], "in": ["certs"] }
+        ]
+      },
+      "pass": "The ALB terminates TLS with an ACM public certificate, so the private key never sits on an instance. Because the certificate is DNS validated and in use, ACM renews it on its own, starting 45 days before it expires.",
+      "miss": "There is no HTTPS listener with a certificate ACM can renew. An imported certificate is not eligible for managed renewal: someone has to get a new one from the issuer and reimport it before it expires."
+    },
+    {
+      "id": "least-ops",
+      "text": "LEAST operational overhead: Brightwater runs no extra key hardware or key software.",
+      "rule": { "none": ["cloudhsm"] },
+      "pass": "KMS is a managed service that most AWS services integrate with, so there is no cluster to size, keep highly available or manage users for. CloudHSM is the answer when a regulation or contract requires single-tenant HSMs, and nothing in the brief does.",
+      "miss": "A CloudHSM cluster gives dedicated hardware, but Brightwater would manage its users and high availability, outside IAM. With no single-tenant requirement in the brief, that is overhead the qualifier rules out."
+    }
+  ],
+  "reference": {
+    "board": {
+      "public-a": ["alb"],
+      "public-b": ["alb"],
+      "app-a": ["asg-app"],
+      "app-b": ["asg-app"],
+      "data": ["rds-enc"],
+      "bucket": ["s3-kms-bk"],
+      "keys": ["cmk"],
+      "secrets": ["secrets-manager"],
+      "certs": ["acm"]
+    },
+    "why": "One customer managed KMS key protects both the order exports (SSE-KMS with a Bucket Key to keep request costs down) and the database, and its key policy and CloudTrail log give Aiko control and evidence. Secrets Manager holds the database password and rotates it, so the app fetches it with its role at start-up. An ACM public certificate on the ALB, validated by DNS, renews itself. Every piece is managed, which keeps the overhead low."
+  },
+  "alternatives": [],
+  "traps": [
+    { "id": "sse-s3-only", "label": "The bucket left on SSE-S3: the data is encrypted, but with keys S3 manages, so Brightwater has no key policy to control and no key-use log of its own. It also has no Bucket Key to apply.", "change": { "bucket": ["s3-sse-s3"] }, "fails": ["keys-control", "bucket-key"] },
+    { "id": "aws-managed-key", "label": "The AWS managed key instead of a customer managed key: use is logged, but its policy cannot be changed and it cannot be disabled or shared across accounts.", "change": { "keys": ["aws-key"] }, "fails": ["keys-control"] },
+    { "id": "db-unencrypted", "label": "The database left unencrypted: the exports are protected but the order records in the database are not.", "change": { "data": ["rds-plain"] }, "fails": ["keys-control"] },
+    { "id": "no-bucket-key", "label": "SSE-KMS without a Bucket Key: the control is in place, but KMS can be called for each object, so the nightly job's request charges grow with the object count.", "change": { "bucket": ["s3-kms"] }, "fails": ["bucket-key"] },
+    { "id": "param-string", "label": "The password in a Parameter Store String parameter: it is outside the code, but it is plain text and Parameter Store has no automatic rotation.", "change": { "secrets": ["param"] }, "fails": ["db-credentials"] },
+    { "id": "env-vars", "label": "The password in environment variables: it is easy to deploy, but it is baked into every server and changing it means a redeployment.", "change": { "app-a": ["asg-app", "env-creds"], "app-b": ["asg-app", "env-creds"], "secrets": [] }, "fails": ["db-credentials"] },
+    { "id": "imported-cert", "label": "A certificate imported into ACM: HTTPS works, but ACM will not renew it, so a person must reimport it before it expires.", "change": { "certs": ["imported"] }, "fails": ["tls-renew"] },
+    { "id": "cloudhsm-cluster", "label": "A CloudHSM cluster behind the key: it adds single-tenant hardware that nothing in the brief asks for, and the team must run it.", "change": { "keys": ["cmk", "cloudhsm"] }, "fails": ["least-ops"] }
+  ],
+  "takeaways": [
+    "Every new S3 object is encrypted with SSE-S3 by default, so \"encrypted\" alone is never the deciding point. Key policy control and an audit trail of key use mean a customer managed KMS key.",
+    "\"High volume of objects with SSE-KMS and KMS request costs too high\" has one answer: enable an S3 Bucket Key. It needs no client change.",
+    "Secrets Manager rotates database credentials. Parameter Store is for configuration, and its String type is plain text with no rotation.",
+    "ACM renews DNS-validated certificates that are in use, starting 45 days before expiry. Imported certificates are never renewed by ACM.",
+    "Pick KMS almost always. CloudHSM is for stems that say dedicated, single-tenant HSMs or full control of the HSM."
+  ],
+  "tryItems": ["1.3-034", "1.3-022", "1.3-043"],
+  "links": [
+    { "title": "AWS KMS key concepts", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html" },
+    { "title": "Reducing the cost of SSE-KMS with S3 Bucket Keys", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html" },
+    { "title": "Managed certificate renewal in ACM", "url": "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html" },
+    { "title": "What is AWS CloudHSM?", "url": "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html" },
+    { "title": "What is AWS Secrets Manager?", "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html" }
+  ]
+}

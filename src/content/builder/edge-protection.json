@@ -1,0 +1,167 @@
+{
+  "id": "edge-protection",
+  "title": "Protect the storefront at the edge",
+  "description": "Serve product images privately through CloudFront, filter web attacks with WAF, and keep the load balancer and web servers reachable only from the layer in front of them.",
+  "brief": "Brightwater's storefront and product images are under attack during flash sales: SQL injection strings in form fields, scraper bots and traffic floods. Aiko Tanaka, the security lead, wants the images in an S3 bucket that is not public and is served only through CloudFront, and the dynamic pages served by an Application Load Balancer in public subnets with the web servers in private subnets, in two Availability Zones. SQL injection and bad bots must be blocked at the edge, before requests reach the VPC. Only CloudFront may reach the load balancer, and only the load balancer may reach the web servers. Bea Kowalski, the FinOps analyst, asks for the MOST cost-effective DDoS protection, with no paid subscription.",
+  "objectives": ["1.2.3", "1.2.6", "1.2.8", "1.2.9"],
+  "slots": [
+    { "id": "edge", "label": "Edge", "zone": "edge", "max": 4 },
+    { "id": "images", "label": "Regional services: product images", "zone": "regional", "max": 2 },
+    { "id": "vpc", "label": "VPC-wide: gateway, firewall and security groups", "zone": "vpc", "max": 4 },
+    { "id": "public-a", "label": "Public subnet, AZ a", "zone": "public", "az": "a" },
+    { "id": "public-b", "label": "Public subnet, AZ b", "zone": "public", "az": "b" },
+    { "id": "app-a", "label": "Private app subnet, AZ a", "zone": "private", "az": "a" },
+    { "id": "app-b", "label": "Private app subnet, AZ b", "zone": "private", "az": "b" }
+  ],
+  "palette": [
+    { "id": "cf", "label": "CloudFront distribution", "service": "cloudfront", "zones": ["edge"], "note": "Caches the images and forwards dynamic requests to the load balancer" },
+    { "id": "waf-edge", "label": "AWS WAF web ACL on CloudFront", "service": "waf", "zones": ["edge"], "note": "AWS managed rule groups for SQL injection and bots, plus a rate-based rule" },
+    { "id": "shield-adv", "label": "AWS Shield Advanced on the distribution", "service": "shield", "zones": ["edge"], "note": "A paid subscription with expert response and cost protection" },
+    { "id": "s3-private", "label": "S3 bucket with Block Public Access on", "service": "s3", "zones": ["regional"], "note": "The product image bucket" },
+    { "id": "s3-public", "label": "S3 bucket with public read access", "service": "s3", "zones": ["regional"], "note": "The product image bucket" },
+    { "id": "igw", "label": "Internet gateway", "service": "internet-gateway", "zones": ["vpc"], "note": "The VPC's route to and from the internet" },
+    { "id": "sg-alb-cf", "label": "ALB security group: allows only CloudFront", "service": "security-groups", "zones": ["vpc"], "note": "Inbound HTTPS from CloudFront and nothing else" },
+    { "id": "sg-alb-open", "label": "ALB security group: HTTP and HTTPS from 0.0.0.0/0", "service": "security-groups", "zones": ["vpc"], "note": "Inbound from any address" },
+    { "id": "sg-web-alb", "label": "Web server security group: allows only the ALB's security group", "service": "security-groups", "zones": ["vpc"], "note": "The source is the load balancer's group, not an address range" },
+    { "id": "sg-web-open", "label": "Web server security group: all traffic from 0.0.0.0/0", "service": "security-groups", "zones": ["vpc"], "note": "Inbound from any address" },
+    { "id": "waf-orphan", "label": "AWS WAF web ACL, not associated with any resource", "service": "waf", "zones": ["vpc", "regional"], "note": "A web ACL with rules, left on its own" },
+    { "id": "netfw", "label": "AWS Network Firewall in the VPC", "service": "network-firewall", "zones": ["vpc"], "note": "A stateful firewall with intrusion prevention, using firewall endpoints in the VPC" },
+    { "id": "alb", "label": "Application Load Balancer", "service": "alb", "zones": ["public", "private"], "note": "Internet-facing; place it in each subnet you enable it in" },
+    { "id": "web", "label": "Web servers (Auto Scaling group)", "service": "ec2-auto-scaling", "zones": ["public", "private"], "note": "One group; place it in each zone it should span" }
+  ],
+  "requirements": [
+    {
+      "id": "images",
+      "text": "Product images are served only through CloudFront, from an S3 bucket that is not public.",
+      "rule": { "all": [{ "has": ["cf"], "in": ["edge"] }, { "has": ["s3-private"], "in": ["images"] }, { "none": ["s3-public"] }] },
+      "pass": "The bucket keeps Block Public Access on, so nobody can read it directly from the internet. Customers get the images from CloudFront edge locations, which also cache them and take load off the origin.",
+      "miss": "Either the images are not served through CloudFront, or the bucket can be read directly from the internet. A public bucket lets anyone skip the edge and its protections."
+    },
+    {
+      "id": "waf",
+      "text": "SQL injection and bad bots are blocked at the edge, before requests reach the VPC.",
+      "rule": { "all": [{ "has": ["cf"], "in": ["edge"] }, { "has": ["waf-edge"], "in": ["edge"] }] },
+      "pass": "AWS WAF filters HTTP and HTTPS requests in a web ACL attached to the CloudFront distribution. Managed rule groups cover SQL injection and bots, and a rate-based rule slows floods of valid requests. Bad requests are rejected at the edge location, and the VPC never sees them.",
+      "miss": "No web ACL is attached to the distribution. A web ACL protects only the resources it is associated with, so one that stands alone filters nothing. Network Firewall inspects traffic inside the VPC and is not where SQL injection and bot rules belong."
+    },
+    {
+      "id": "tiers",
+      "text": "The load balancer sits in public subnets and the web servers in private subnets, in both Availability Zones.",
+      "rule": {
+        "all": [
+          { "has": ["igw"], "zone": "vpc" },
+          { "spansAZs": ["alb"], "zone": "public" },
+          { "spansAZs": ["web"], "zone": "private" },
+          { "none": ["web"], "zone": "public" }
+        ]
+      },
+      "pass": "The internet-facing load balancer is in a public subnet in each zone behind the internet gateway, and the web servers are in private subnets with no direct route from the internet. If one zone fails, the other keeps serving.",
+      "miss": "A tier is in the wrong subnet type or in only one zone. The load balancer needs public subnets and an internet gateway, and web servers in a public subnet are exposed in a way the segmentation is meant to prevent."
+    },
+    {
+      "id": "origin-lock",
+      "text": "Only CloudFront can reach the load balancer, and only the load balancer can reach the web servers.",
+      "rule": {
+        "all": [
+          { "has": ["sg-alb-cf"], "zone": "vpc" },
+          { "has": ["sg-web-alb"], "zone": "vpc" },
+          { "none": ["sg-alb-open", "sg-web-open"] }
+        ]
+      },
+      "pass": "The load balancer's security group lets in only CloudFront, so nobody can skip the WAF by calling the load balancer directly. The web servers' security group names the load balancer's security group as its source, which keeps working as instances come and go.",
+      "miss": "A security group lets in traffic from anywhere, or a tier has no tight rule. An ALB open to every address can be called directly, around the edge protections. Web servers should accept traffic only from the load balancer's security group."
+    },
+    {
+      "id": "ddos-cost",
+      "text": "DDoS protection at the MOST cost-effective level: absorbed at the edge, with no paid subscription.",
+      "rule": { "all": [{ "has": ["cf"], "in": ["edge"] }, { "none": ["shield-adv"] }] },
+      "pass": "Shield Standard is on automatically for every AWS customer at no additional charge and protects against common network and transport layer attacks, with the most benefit on CloudFront. The WAF rate-based rule covers floods of valid web requests at layer 7.",
+      "miss": "The design either has no CloudFront in front, where Shield Standard helps most, or buys Shield Advanced. Advanced adds expert help and cost protection and is the right answer when a stem asks for those, but this brief asks for no paid subscription."
+    }
+  ],
+  "reference": {
+    "board": {
+      "edge": ["cf", "waf-edge"],
+      "images": ["s3-private"],
+      "vpc": ["igw", "sg-alb-cf", "sg-web-alb"],
+      "public-a": ["alb"],
+      "public-b": ["alb"],
+      "app-a": ["web"],
+      "app-b": ["web"]
+    },
+    "why": "This is edge-first design from lesson 1.2, on the three-tier pattern from lesson 3.4. CloudFront is the only public entrance: it serves cached images from a private bucket and forwards dynamic requests to the load balancer, with AWS WAF attached to filter SQL injection and bots before they reach the VPC. The load balancer lives in public subnets in two zones, and its security group admits only CloudFront. The web servers sit in private subnets, and their security group admits only the load balancer's group. Shield Standard comes with CloudFront at no cost, which meets the budget."
+  },
+  "alternatives": [],
+  "traps": [
+    {
+      "id": "public-bucket",
+      "label": "A public S3 bucket for the images: CloudFront can still serve them, but anyone can also fetch them straight from S3, around the cache and the edge protections.",
+      "change": { "images": ["s3-public"] },
+      "fails": ["images"]
+    },
+    {
+      "id": "waf-on-nothing",
+      "label": "A WAF web ACL created in the VPC but not associated with any resource: the rules exist, but they filter no requests.",
+      "change": { "edge": ["cf"], "vpc": ["igw", "sg-alb-cf", "sg-web-alb", "waf-orphan"] },
+      "fails": ["waf"]
+    },
+    {
+      "id": "network-firewall",
+      "label": "Network Firewall in the VPC in place of WAF: it inspects traffic inside the VPC, but SQL injection and bot rules are AWS WAF's job, and the requests would already be inside the VPC.",
+      "change": { "edge": ["cf"], "vpc": ["igw", "sg-alb-cf", "sg-web-alb", "netfw"] },
+      "fails": ["waf"]
+    },
+    {
+      "id": "alb-open",
+      "label": "The ALB's security group open to 0.0.0.0/0: customers still reach the shop through CloudFront, but an attacker can call the load balancer directly and skip the WAF.",
+      "change": { "vpc": ["igw", "sg-alb-open", "sg-web-alb"] },
+      "fails": ["origin-lock"]
+    },
+    {
+      "id": "web-open",
+      "label": "A web server security group open to 0.0.0.0/0: the servers are in private subnets, but the rule admits any address that can reach them, not only the load balancer.",
+      "change": { "vpc": ["igw", "sg-alb-cf", "sg-web-open"] },
+      "fails": ["origin-lock"]
+    },
+    {
+      "id": "web-public",
+      "label": "Web servers in the public subnets: the security groups still filter traffic, but the servers sit on a route to the internet gateway, and a layer of segmentation is gone.",
+      "change": { "public-a": ["alb", "web"], "public-b": ["alb", "web"], "app-a": [], "app-b": [] },
+      "fails": ["tiers"]
+    },
+    {
+      "id": "web-one-az",
+      "label": "Web servers in one Availability Zone only: the load balancer spans both, but a zone failure takes all web capacity with it.",
+      "change": { "app-b": [] },
+      "fails": ["tiers"]
+    },
+    {
+      "id": "alb-private",
+      "label": "The load balancer placed in the private subnets next to the web servers: it breaks the tier layout the brief asks for, with the internet-facing load balancer in public subnets and nothing else there.",
+      "change": { "public-a": [], "public-b": [], "app-a": ["alb", "web"], "app-b": ["alb", "web"] },
+      "fails": ["tiers"]
+    },
+    {
+      "id": "shield-advanced",
+      "label": "Shield Advanced added to the distribution: it gives expert help and cost protection, but it is a paid subscription and the brief asks for none.",
+      "change": { "edge": ["cf", "waf-edge", "shield-adv"] },
+      "fails": ["ddos-cost"]
+    }
+  ],
+  "takeaways": [
+    "Edge first: put CloudFront in front, attach AWS WAF to it, and keep the origin private so attacks are absorbed before they reach the VPC.",
+    "SQL injection, cross-site scripting and bad bots are AWS WAF (layer 7). Network Firewall inspects traffic inside the VPC and does not replace it.",
+    "A web ACL protects only the resources it is associated with. WAF attaches to CloudFront, an ALB, API Gateway and a few others, not to EC2 instances or Network Load Balancers.",
+    "Shield Standard is automatic and free, with the most benefit on CloudFront and Route 53. Shield Advanced is for expert response, cost protection and layer 7 mitigation, at a price.",
+    "Chain security groups by source: the load balancer admits only the edge, the web servers admit only the load balancer's group. Never leave 0.0.0.0/0 open on a tier that should be private."
+  ],
+  "tryItems": ["1.2-052", "1.2-056", "1.2-071"],
+  "links": [
+    { "title": "Security groups", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html" },
+    { "title": "Configure subnets (public and private)", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html" },
+    { "title": "AWS Shield Standard overview", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-standard-summary.html" },
+    { "title": "AWS WAF", "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html" },
+    { "title": "What is AWS Network Firewall?", "url": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html" },
+    { "title": "What is Amazon CloudFront?", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html" }
+  ]
+}

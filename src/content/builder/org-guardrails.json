@@ -1,0 +1,149 @@
+{
+  "id": "org-guardrails",
+  "title": "A multi-account organization with guardrails",
+  "description": "Move Brightwater from one shared account to separate accounts under OUs, with guardrails nobody can override, central sign-in and a protected audit log.",
+  "brief": "Brightwater runs everything in one AWS account: eleven IAM users with long-term access keys, and no way to stop a developer from working in any Region. Aiko Tanaka, the security lead, wants workloads split into production and development accounts under organizational units, with guardrails that member accounts cannot override, such as denying unapproved Regions and denying leaving the organization. Staff must sign in through one central single sign-on service with no long-lived IAM user access keys, and the audit trail for the whole organization must sit in a separate log archive account that workload administrators cannot change. Noor Haddad, the CTO, adds that the platform team is small, so the setup should have the LEAST operational overhead.",
+  "objectives": ["1.1.1", "1.1.2", "1.1.6", "1.1.9"],
+  "slots": [
+    { "id": "mgmt", "label": "Management account", "zone": "controls", "max": 3 },
+    { "id": "policies", "label": "Organization root and OUs: policies", "zone": "controls", "max": 3 },
+    { "id": "people", "label": "Workforce sign-in", "zone": "controls", "max": 2 },
+    { "id": "logs", "label": "Security OU: log archive account", "zone": "controls", "max": 3 },
+    { "id": "prod", "label": "Workloads OU: production accounts", "zone": "controls", "max": 3 },
+    { "id": "dev", "label": "Workloads OU: development accounts", "zone": "controls", "max": 3 }
+  ],
+  "palette": [
+    { "id": "ct", "label": "AWS Control Tower landing zone", "service": "control-tower", "note": "Builds the OU structure, a log archive account and baseline controls" },
+    { "id": "orgs", "label": "AWS Organizations, set up by hand", "service": "organizations", "note": "You create the OUs, shared accounts and policies yourself" },
+    { "id": "scp", "label": "SCP: deny unapproved Regions and leaving the organization", "service": "scps", "note": "A policy attached to the organization root or an OU" },
+    { "id": "iam-deny", "label": "IAM policy denying other Regions, in each account", "service": "iam", "note": "Attached to the groups and roles of one account" },
+    { "id": "boundary", "label": "Permissions boundary on every role", "service": "permissions-boundaries", "note": "Set on each IAM user or role separately" },
+    { "id": "idc", "label": "IAM Identity Center with the company identity provider", "service": "iam-identity-center", "note": "Permission sets give people temporary role sessions in each account" },
+    { "id": "iam-users", "label": "IAM users with access keys, in each account", "service": "iam", "note": "A password and long-term keys for each person" },
+    { "id": "trail-central", "label": "CloudTrail logs delivered to the log archive account", "service": "cloudtrail", "note": "One audit trail for the whole organization, stored in a separate account" },
+    { "id": "trail-local", "label": "CloudTrail trail in each account, bucket in the same account", "service": "cloudtrail", "note": "Each account owns its trail and its log bucket" },
+    { "id": "workloads", "label": "Storefront and card-payment workloads", "service": "ec2", "note": "The applications Brightwater runs" }
+  ],
+  "requirements": [
+    {
+      "id": "accounts",
+      "text": "Workloads run in separate production and development accounts under OUs, and none run in the management account.",
+      "rule": {
+        "all": [
+          { "any": [{ "has": ["ct"], "in": ["mgmt"] }, { "has": ["orgs"], "in": ["mgmt"] }] },
+          { "has": ["workloads"], "in": ["prod"] },
+          { "has": ["workloads"], "in": ["dev"] },
+          { "none": ["workloads"], "in": ["mgmt"] }
+        ]
+      },
+      "pass": "The management account only governs: it creates the organization, the OUs and the policies. Production and development each get their own accounts in the Workloads OU, so access, quotas and blast radius are separate. Keeping workloads out of the management account matters because SCPs do not restrict it.",
+      "miss": "Either there is no organization with member accounts to put workloads in, or a workload runs in the management account, or production and development still share one place. SCPs never apply to the management account, so work done there has no guardrails."
+    },
+    {
+      "id": "guardrails",
+      "text": "Guardrails that member accounts cannot override: no unapproved Regions, and no leaving the organization.",
+      "rule": { "has": ["scp"], "in": ["policies"] },
+      "pass": "An SCP on the root or an OU sets the maximum permissions for every IAM user and role in the member accounts below it, administrators and the root user included, and new accounts inherit it. A deny at any level wins. Remember that an SCP never grants anything: people still need identity-based policies, here from their permission sets.",
+      "miss": "The guardrail is missing or sits in the wrong place. Policies written inside an account can be changed by that account's administrators, and a permissions boundary limits one identity at a time. A limit that member accounts cannot lift is set from the organization above them."
+    },
+    {
+      "id": "sso",
+      "text": "Staff sign in through central single sign-on, with no long-lived IAM user access keys.",
+      "rule": { "all": [{ "has": ["idc"], "in": ["people"] }, { "none": ["iam-users"] }] },
+      "pass": "IAM Identity Center connects to the company identity provider, and each person gets a permission set that creates a role in the accounts they may use. Sessions are temporary, and offboarding means disabling one account in the identity provider.",
+      "miss": "People are not signing in through Identity Center, or IAM users with access keys still exist somewhere. Long-term keys can leak and must be rotated in every account. Workforce access should use federation and temporary credentials."
+    },
+    {
+      "id": "audit",
+      "text": "The organization's audit trail is kept in a separate log archive account that workload administrators cannot change.",
+      "rule": { "all": [{ "has": ["trail-central"], "in": ["logs"] }, { "none": ["trail-local"] }] },
+      "pass": "The audit logs land in the log archive account in the Security OU. Administrators of the production and development accounts have no rights there, so they cannot edit or delete the evidence of their own actions. A preventive control can also stop changes to the log bucket's policy.",
+      "miss": "The logs are not kept in a separate account, or each account holds its own trail and bucket. An administrator of that account could change or delete its own audit trail, which defeats the purpose."
+    },
+    {
+      "id": "least-ops",
+      "text": "LEAST operational overhead for setting up and running the multi-account environment.",
+      "rule": { "has": ["ct"], "in": ["mgmt"] },
+      "pass": "Control Tower orchestrates Organizations, Service Catalog and IAM Identity Center into a landing zone with the OUs, the log archive account, controls and Account Factory already in place. The team adds its own SCP only for the custom guardrail Control Tower does not offer.",
+      "miss": "Everything can be built by hand in Organizations, but then the team designs, builds and maintains the OU layout, shared accounts and baseline controls itself. For a best-practice multi-account setup with the least effort, a managed landing zone exists."
+    }
+  ],
+  "reference": {
+    "board": {
+      "mgmt": ["ct"],
+      "policies": ["scp"],
+      "people": ["idc"],
+      "logs": ["trail-central"],
+      "prod": ["workloads"],
+      "dev": ["workloads"]
+    },
+    "why": "A Control Tower landing zone creates the organization's OU structure and the log archive account, so the management account only governs and Account Factory gives each team its own production or development account. An SCP on the root or OU tree denies other Regions and leaving the organization, and no member-account administrator can lift it. IAM Identity Center replaces IAM users and access keys with temporary role sessions from permission sets. Audit logs go to the log archive account, where workload administrators have no rights. This is the pattern in lesson 1.1."
+  },
+  "alternatives": [],
+  "traps": [
+    {
+      "id": "iam-policies",
+      "label": "IAM policies that deny other Regions, written in each account: the policy has to be kept up to date per account, and an account administrator can change or remove it. It is not a guardrail from above.",
+      "change": { "policies": [], "prod": ["workloads", "iam-deny"], "dev": ["workloads", "iam-deny"] },
+      "fails": ["guardrails"]
+    },
+    {
+      "id": "boundaries",
+      "label": "A permissions boundary on every role instead of an SCP: it limits one identity at a time, so each new role must be given it, and it is not an organization-wide guardrail.",
+      "change": { "policies": ["boundary"] },
+      "fails": ["guardrails"]
+    },
+    {
+      "id": "iam-users-keys",
+      "label": "IAM users with access keys in every account instead of Identity Center: it works, but it creates long-term credentials to rotate, leak and clean up in each account.",
+      "change": { "people": ["iam-users"] },
+      "fails": ["sso"]
+    },
+    {
+      "id": "sso-and-keys",
+      "label": "Identity Center for the console but IAM users with keys left in the workload accounts for scripts: the leftover long-term keys are the risk the brief wants removed.",
+      "change": { "prod": ["workloads", "iam-users"], "dev": ["workloads", "iam-users"] },
+      "fails": ["sso"]
+    },
+    {
+      "id": "local-trails",
+      "label": "A CloudTrail trail per account, written to a bucket in that account: each account can see its own activity, but its administrators can change or delete the trail.",
+      "change": { "logs": [], "prod": ["workloads", "trail-local"], "dev": ["workloads", "trail-local"] },
+      "fails": ["audit"]
+    },
+    {
+      "id": "workloads-in-mgmt",
+      "label": "Workloads kept in the management account: it avoids new accounts, but SCPs do not restrict the management account, and production and development share one boundary again.",
+      "change": { "mgmt": ["ct", "workloads"], "prod": [], "dev": [] },
+      "fails": ["accounts"]
+    },
+    {
+      "id": "one-workload-account",
+      "label": "Production and development together in one member account: workloads are out of the management account, but a mistake in development can still reach production.",
+      "change": { "dev": [] },
+      "fails": ["accounts"]
+    },
+    {
+      "id": "by-hand",
+      "label": "Organizations set up by hand, without a landing zone: OUs, shared accounts and the audit setup are all built and maintained by the team, which misses the operational overhead target.",
+      "change": { "mgmt": ["orgs"] },
+      "fails": ["least-ops"]
+    }
+  ],
+  "takeaways": [
+    "An SCP never grants permissions. It only sets the maximum for member accounts, so people still need identity-based or resource-based policies that allow the action.",
+    "SCPs restrict member accounts, including their root users, but not the management account. Keep workloads out of the management account.",
+    "A guardrail that account administrators must not override is an SCP (or a Control Tower preventive control, which is built on SCPs). IAM policies and permissions boundaries are set inside an account or per identity.",
+    "Workforce access across many accounts is IAM Identity Center with temporary credentials. IAM users with access keys are the exception, not the design.",
+    "\"Secure multi-account environment with the LEAST operational effort\" points to Control Tower. A custom guardrail it does not offer points back to an SCP in Organizations."
+  ],
+  "tryItems": ["1.1-072", "1.1-076", "1.1-093"],
+  "links": [
+    { "title": "Service control policies (SCPs)", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html" },
+    { "title": "SCP evaluation", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html" },
+    { "title": "What is AWS Control Tower?", "url": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html" },
+    { "title": "How controls work in AWS Control Tower", "url": "https://docs.aws.amazon.com/controltower/latest/userguide/how-controls-work.html" },
+    { "title": "What is IAM Identity Center?", "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html" },
+    { "title": "Security best practices in IAM", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html" }
+  ]
+}

@@ -45,6 +45,8 @@ describe('architecture builder scenarios', () => {
   it.each(SCENARIOS.map((s) => [s.id, s]))('%s: ids are unique and line up', (_, s) => {
     const unique = (ids: string[]) => expect(ids.length, ids.join()).toBe(new Set(ids).size)
     unique(s.slots.map((x) => x.id))
+    unique(s.slots.map((x) => x.label))
+    unique(s.palette.map((x) => x.label))
     unique(s.palette.map((x) => x.id))
     unique(s.requirements.map((x) => x.id))
     unique([...s.traps.map((x) => x.id), ...s.alternatives.map((x) => x.id)])

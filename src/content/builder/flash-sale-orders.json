@@ -1,0 +1,123 @@
+{
+  "id": "flash-sale-orders",
+  "title": "Taking every order in a flash sale",
+  "description": "Put a queue between checkout and order processing, scale the workers on the backlog, set failing orders aside and fan each order out to the teams that need it.",
+  "brief": "During the autumn flash sale, orders arrived at many times the normal rate and the order service fell over, so orders were dropped. Jonas Feld, the platform lead, wants the storefront to accept every order even while processing lags. The order workers must scale on the work waiting, orders that keep failing must be set aside for inspection instead of blocking the rest, and each confirmed order must reach inventory, email and analytics, each at its own pace. Orders do not need to be processed in strict order. Choose the design with the LEAST operational overhead.",
+  "objectives": ["2.1.11", "2.1.19", "3.2.3", "3.2.7", "3.2.8"],
+  "slots": [
+    { "id": "public-a", "label": "Public subnet, AZ a", "zone": "public", "az": "a" },
+    { "id": "public-b", "label": "Public subnet, AZ b", "zone": "public", "az": "b" },
+    { "id": "app-a", "label": "Private app subnet, AZ a", "zone": "private", "az": "a" },
+    { "id": "app-b", "label": "Private app subnet, AZ b", "zone": "private", "az": "b" },
+    { "id": "intake", "label": "Order intake (Regional)", "zone": "regional", "max": 1 },
+    { "id": "failed", "label": "Failed orders (Regional)", "zone": "regional", "max": 1 },
+    { "id": "serverless", "label": "Order processing without servers (Regional)", "zone": "regional", "max": 1 },
+    { "id": "fanout", "label": "Order events for other teams (Regional)", "zone": "regional", "max": 3 }
+  ],
+  "palette": [
+    { "id": "alb", "label": "Application Load Balancer", "service": "alb", "zones": ["public"], "note": "Internet-facing" },
+    { "id": "web-asg", "label": "Web servers (Auto Scaling group)", "service": "ec2-auto-scaling", "zones": ["private"] },
+    { "id": "workers-backlog", "label": "Order workers, scaled on queue backlog per instance", "service": "ec2-auto-scaling", "zones": ["private"] },
+    { "id": "workers-cpu", "label": "Order workers, scaled on average CPU", "service": "ec2-auto-scaling", "zones": ["private"] },
+    { "id": "order-alb", "label": "Internal load balancer in front of an order service", "service": "alb", "zones": ["private"], "note": "The web tier calls the order service through it" },
+    { "id": "broker", "label": "Message broker on EC2 instances", "service": "ec2", "zones": ["private"], "note": "You install, patch and fail it over yourself" },
+    { "id": "lambda-workers", "label": "Lambda function reading the order queue", "service": "lambda", "zones": ["regional"] },
+    { "id": "sqs-std", "label": "SQS standard queue", "service": "sqs", "zones": ["regional"] },
+    { "id": "sqs-fifo", "label": "SQS FIFO queue", "service": "sqs", "zones": ["regional"] },
+    { "id": "kinesis", "label": "Kinesis Data Streams stream", "service": "kinesis", "zones": ["regional"] },
+    { "id": "dlq", "label": "SQS dead-letter queue", "service": "sqs", "zones": ["regional"] },
+    { "id": "sns", "label": "SNS topic", "service": "sns", "zones": ["regional"] },
+    { "id": "sqs-consumers", "label": "One SQS queue per consuming team", "service": "sqs", "zones": ["regional"], "note": "Inventory, email and analytics" },
+    { "id": "eventbridge", "label": "EventBridge event bus with a rule per team", "service": "eventbridge", "zones": ["regional"] }
+  ],
+  "requirements": [
+    {
+      "id": "buffer",
+      "text": "Checkout accepts every order during a spike, even when processing lags, and orders can be handled in any order.",
+      "rule": { "has": ["sqs-std"], "in": ["intake"] },
+      "pass": "Checkout writes the order to an SQS standard queue and returns at once. The queue holds messages until a worker takes them, so a spike or a slow back end makes the queue grow, not orders disappear. Standard queues have nearly unlimited throughput, and Brightwater's orders do not need strict order.",
+      "miss": "Orders do not wait in a standard queue. A direct call to the order service fails when it is overloaded, a FIFO queue's default throughput limits are low for a sale peak, and a stream is built for ordered events that several apps read or replay, not for independent work items."
+    },
+    {
+      "id": "scale-backlog",
+      "text": "Order workers scale on the work waiting, not on CPU.",
+      "rule": {
+        "any": [
+          { "spansAZs": ["workers-backlog"], "zone": "private" },
+          { "has": ["lambda-workers"], "in": ["serverless"] }
+        ]
+      },
+      "pass": "The workers' Auto Scaling group tracks backlog per instance (the queue's visible messages divided by the running instances), so capacity grows when the queue grows and spans both zones. A Lambda function reading the queue scales with it automatically.",
+      "miss": "The workers do not follow the queue. A worker that waits on an external call can leave CPU low while the queue grows, so a CPU policy adds capacity too late or never. Scale on backlog per instance, and spread the group across both zones."
+    },
+    {
+      "id": "dlq",
+      "text": "Orders that keep failing are set aside for inspection.",
+      "rule": { "has": ["dlq"], "in": ["failed"] },
+      "pass": "After a set number of failed receives, SQS moves the message to a dead-letter queue. One poison order no longer bounces between workers forever, and the team can inspect it and redrive it after a fix.",
+      "miss": "There is nowhere for failing orders to go. Without a dead-letter queue, a message that can never be processed keeps returning to the queue and wastes worker time."
+    },
+    {
+      "id": "fan-out",
+      "text": "Each confirmed order reaches inventory, email and analytics, each at its own pace.",
+      "rule": {
+        "any": [
+          { "all": [{ "has": ["sns"], "in": ["fanout"] }, { "has": ["sqs-consumers"], "in": ["fanout"] }] },
+          { "has": ["eventbridge"], "in": ["fanout"] },
+          { "has": ["broker"] }
+        ]
+      },
+      "pass": "The order is published once to an SNS topic and each team's SQS queue subscribes to it. Every queue holds its own copy, so a slow email system builds a backlog in its own queue and nothing else is affected. An EventBridge bus with a rule per team also routes one event to many targets.",
+      "miss": "One order does not reach all three teams at their own pace. A topic alone pushes a copy and then forgets it, dropping a delivery to a broken endpoint after its retries. Calling each system directly couples the order flow to the slowest of them."
+    },
+    {
+      "id": "least-ops",
+      "text": "LEAST operational overhead: no messaging servers for the team to patch, scale or fail over.",
+      "rule": { "none": ["broker"] },
+      "pass": "SQS, SNS and EventBridge are managed and scale by themselves. The team looks after no broker servers, and the queue and topic have no capacity to size.",
+      "miss": "A broker on EC2 instances can queue and route messages, but the team installs, patches, scales and fails it over. The qualifier asks for the managed services that do the same job."
+    }
+  ],
+  "reference": {
+    "board": {
+      "public-a": ["alb"],
+      "public-b": ["alb"],
+      "app-a": ["web-asg", "workers-backlog"],
+      "app-b": ["web-asg", "workers-backlog"],
+      "intake": ["sqs-std"],
+      "failed": ["dlq"],
+      "fanout": ["sns", "sqs-consumers"]
+    },
+    "why": "Checkout writes each order to an SQS standard queue and answers the customer at once, so a spike or a slow order service only makes the queue grow. The workers' Auto Scaling group scales on backlog per instance, and a dead-letter queue catches orders that keep failing. When an order is confirmed, one SNS topic fans it out to an SQS queue per team, so each consumer works at its own pace and a slow email system hurts only its own queue. This is the loose-coupling pattern from lessons 2.1 and 3.2."
+  },
+  "alternatives": [
+    { "id": "lambda-consumer", "label": "A Lambda function reads the queue instead of EC2 workers: it scales with the queue and there are no worker servers to manage.", "change": { "app-a": ["web-asg"], "app-b": ["web-asg"], "serverless": ["lambda-workers"] } },
+    { "id": "eventbridge-fan-out", "label": "An EventBridge event bus with a rule per team instead of an SNS topic and queues: it routes one order event to many targets by its content.", "change": { "fanout": ["eventbridge"] } }
+  ],
+  "traps": [
+    { "id": "direct-call", "label": "The web tier calls the order service directly through a load balancer: it is simple, but a spike overloads the order service and orders fail while it is down. With no queue there is nothing to scale on or to dead-letter.", "change": { "app-a": ["web-asg", "order-alb"], "app-b": ["web-asg", "order-alb"], "intake": [], "failed": [] }, "fails": ["buffer", "scale-backlog", "dlq"] },
+    { "id": "fifo-queue", "label": "A FIFO queue for orders: it keeps strict order, which Brightwater does not need, and its default throughput (300 transactions per second per API action, 3,000 messages per second with batching) is a ceiling a sale peak can hit.", "change": { "intake": ["sqs-fifo"] }, "fails": ["buffer"] },
+    { "id": "kinesis-intake", "label": "A Kinesis stream as the order buffer: it holds records, but it is built for ordered events several apps read or replay. Independent orders handed to a worker pool are the job of a queue.", "change": { "intake": ["kinesis"] }, "fails": ["buffer"] },
+    { "id": "cpu-scaling", "label": "Workers scaled on average CPU: if each order waits on an external call, CPU stays low while the queue grows, so scaling lags behind the backlog.", "change": { "app-a": ["web-asg", "workers-cpu"], "app-b": ["web-asg", "workers-cpu"] }, "fails": ["scale-backlog"] },
+    { "id": "no-dlq", "label": "No dead-letter queue: a malformed order fails on every receive and keeps returning to the queue.", "change": { "failed": [] }, "fails": ["dlq"] },
+    { "id": "sns-only", "label": "An SNS topic with no queues behind it: each consumer gets a push, but a delivery to a broken endpoint is dropped after its retries, and no consumer can fall behind and catch up.", "change": { "fanout": ["sns"] }, "fails": ["fan-out"] },
+    { "id": "direct-fan-out", "label": "The order service calls inventory, email and analytics one after another: a slow email provider delays everything, and the services must scale together.", "change": { "fanout": [] }, "fails": ["fan-out"] },
+    { "id": "self-run-broker", "label": "A message broker that Brightwater runs on EC2 does the fan-out: the routing works, but the team patches, scales and fails over the broker.", "change": { "app-a": ["web-asg", "workers-backlog", "broker"], "fanout": [] }, "fails": ["least-ops"] }
+  ],
+  "takeaways": [
+    "A queue absorbs a spike: the producer returns at once and the consumers drain the backlog at their own speed. \"Never lose an order when the back end is slow or overloaded\" points to SQS.",
+    "Scale queue workers on backlog per instance, not on CPU. Workers that wait on other services can be overloaded while CPU stays low.",
+    "A dead-letter queue sets aside messages that keep failing after a maximum number of receives, so one bad message cannot block the rest.",
+    "One event to many different consumers is SNS fanned out to SQS queues, one per consumer. EventBridge fits when events are routed by content to many targets.",
+    "Choose a standard queue unless order or no-duplicates is required. FIFO trades throughput for order. Use Kinesis for ordered streams that several apps read or replay, not for work items."
+  ],
+  "tryItems": ["2.1-091", "3.2-014", "2.1-085"],
+  "links": [
+    { "title": "Amazon SQS dead-letter queues", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html" },
+    { "title": "Amazon SQS FIFO queues", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html" },
+    { "title": "Fanout Amazon SNS notifications to Amazon SQS queues", "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html" },
+    { "title": "Scale based on Amazon SQS (backlog per instance)", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html" },
+    { "title": "Amazon EventBridge event bus", "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html" },
+    { "title": "Amazon Kinesis Data Streams key concepts", "url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html" }
+  ]
+}
